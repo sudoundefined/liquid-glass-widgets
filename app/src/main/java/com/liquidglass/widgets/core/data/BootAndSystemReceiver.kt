@@ -1,9 +1,12 @@
 package com.liquidglass.widgets.core.data
 
+import android.Manifest
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import com.liquidglass.widgets.widgets.system.BatteryRingsWidget
 import com.liquidglass.widgets.widgets.system.QuickTogglesWidget
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +33,15 @@ class BootAndSystemReceiver : BroadcastReceiver() {
                     "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" -> {
                         val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
                         val level = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1)
-                        val name = runCatching { device?.alias ?: device?.name }.getOrNull()
+                        val hasBtPerm = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.BLUETOOTH_CONNECT
+                        ) == PackageManager.PERMISSION_GRANTED
+                        val name = if (hasBtPerm) {
+                            runCatching { device?.alias ?: device?.name }.getOrNull()
+                        } else {
+                            null
+                        }
                         if (!name.isNullOrBlank() && level in 0..100) {
                             prefs.updateBluetoothBattery(name.take(12), level)
                         }
