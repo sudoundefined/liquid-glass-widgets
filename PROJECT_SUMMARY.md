@@ -72,16 +72,16 @@ Zero `WebView` — native Jetpack Compose built on the Liquid Glass Material 3 E
 | :--- | :--- | :--- |
 | **Static cross-file verifier (Python)** | **PASS** | `XML_CHECKED=63`, `PARITY_WIDGETS=34`, `LAUNCH_WIDGETS=22`, `MODIFIED_KT=24`, `ERRORS=0`, `WARNINGS=0`, zero banned tokens, balanced braces, valid JSON manifest. |
 | **Sideload script syntax (`bash -n`)** | **PASS** | `SIDELOAD_SCRIPT_SYNTAX=OK` |
-| **Online Gradle compile / unit tests / lint / font & APK verify** | **PASS (CI `#51524054631`)** | Passed on GitHub Actions (`p0/initial-import`, commit `d089f57`, `BUILD SUCCESSFUL in 3m 8s`): verified & committed OFL `manrope_variable.ttf` (`164,700` B) + `roboto_flex_variable.ttf` (`1,787,292` B) + `assets/licenses/*_OFL.txt` bound to `PrismaticFonts` via `FontVariation.Settings`, `compileDebugKotlin` (API 36), `testDebugUnitTest` (`22/22` pass), `lintDebug` (`0` errors, `153` warnings), `assembleDebug` (`65,172,960` B, SHA-256 `27c63eeccdf2176586a23ef0d4a11a5fc5dedae98364eb06a5d3dcb67cbef30b`), `zipalign -c 4: OK`, `apksigner verify` v2 = `true`. |
+| **Online Gradle compile / unit tests / lint / font & APK verify** | **PASS (CI `#51531290662`)** | Passed on GitHub Actions (`p1/feature-parity`, commit `eafafd4`, `BUILD SUCCESSFUL in 2m 54s`): **29 Kotlin widgets** + P1 screens (`WidgetDetailScreen`, `InstalledWidgetsSheet`, `StandByActivity`/`Tile`, `SmartStackScreen`, `ComposerScreen`), OFL Manrope & Roboto Flex bound in `PrismaticFonts`, `compileDebugKotlin` (API 36), `testDebugUnitTest` (`22/22` pass), `lintDebug` (`0` errors, `185` warnings, `2` info), `assembleDebug` (`65,569,518` B, SHA-256 `b6b5e8a635a81d6525cab0f4c3d19f917c070c53a50b42088b514f169a2b805e`), `zipalign -c 4: OK`, `apksigner verify` v2 = `true`. |
 | **Signed release AAB (API 36)** | **NOT RUN (needs keystore)** | Tag `v1.0.0` once `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` secrets are configured in GitHub Actions. |
-| **Physical device / multi-launcher QA** | **NOT RUN** | Test `2×2`/`4×1`/`4×2`, reboot, time/alarm change, offline/cached weather, Battery Saver, and Arctic contrast on Pixel Launcher, One UI Home, and Nova Launcher (Android 14–16). |
+| **Physical device / multi-launcher QA** | **NOT RUN** | Test `2×2`/`4×1`/`4×2`, Smart Stack, Bedside Mode, Pomodoro, reboot, time/alarm change, offline/cached weather, Battery Saver, and Arctic contrast on Pixel Launcher, One UI Home, and Nova Launcher (Android 14–16). |
 
 ---
 
 ## 6. Remaining Blockers Before Public Play Launch (`LG-008`)
 
-1. Merge `p0/initial-import` into `main` on GitHub; optionally commit `gradlew`/`gradle-wrapper.jar` (`gradle wrapper --gradle-version 8.8`), run `scripts/download_prismatic_fonts.sh` if embedding OFL Manrope/Roboto Flex `.ttf` files, and verify R8 release shrinking (`bundleRelease`).
+1. Merge `p1/feature-parity` into `main` on GitHub (and optionally commit `gradlew`/`gradle-wrapper.jar` via `gradle wrapper --gradle-version 8.8`) and verify R8 release shrinking (`bundleRelease`).
 2. Generate a production **upload keystore** (never ship `liquidglass-debug.keystore`) and build/test the signed API 36 `.aab`.
 3. Complete **Play Console** prerequisites: hosted Privacy Policy URL, truthful Data Safety form (no Health Connect declaration needed for v1.0), store screenshots/icon/metadata, and 12-tester × 14-day closed testing if applicable.
-4. Execute physical-device & multi-launcher QA matrix across all 22 `v1.0_launch` widgets.
-5. **P1/v1.1 follow-ups:** `WidgetDetailScreen` (`LG-010`), `SmartStack` (`LG-011`), `Home Composer` (`LG-012`), `Bedside Mode` (`LG-013`), real-data ports for `Tasks`/`Notes`/`Pomodoro`/`ShortcutsDock`/`MediaPlayer`/`Agenda` (`LG-014`), installed widgets manager (`LG-016`), and `QR` sharing (`LG-018`).
+4. Execute physical-device & multi-launcher QA matrix across all 29 implemented Kotlin widgets.
+5. **P2/v1.2 follow-ups:** `ExpenseRing` (parameterized currency), `NetworkSpeed`, `Breathing`, `RainRadar`, `CityCompare` (real dual-city fetch) (`LG-017`), `QR` preset sharing (`LG-018`), compare slider / type scale (`LG-020`), and local diagnostics (`LG-021`).
