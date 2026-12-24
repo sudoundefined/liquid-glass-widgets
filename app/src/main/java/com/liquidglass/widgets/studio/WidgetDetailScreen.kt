@@ -238,7 +238,7 @@ fun WidgetDetailScreen(
                         Text("Placement & interactions", style = MaterialTheme.typography.titleSmall, color = c.ink)
                         Text(
                             text = "• Tap Add to home screen to open your launcher's pin prompt.\n" +
-                                "• If your launcher cancels or does not support pinning, long-press your home screen → Widgets → Liquid Glass Widgets.\n" +
+                                "• If your launcher cancels or does not support pinning, long-press your home screen → Widgets → Glasora.\n" +
                                 "• Resize between ${entry.sizeLabel} directly on the launcher.\n" +
                                 "• Customise glass material per instance once placed.",
                             style = MaterialTheme.typography.bodySmall,
@@ -267,7 +267,7 @@ fun WidgetDetailScreen(
                         )
                     } else {
                         StudioGhostButton(
-                            text = "Glass Studio",
+                            text = com.liquidglass.widgets.core.GlasoraBrand.STUDIO_NAME,
                             onClick = onOpenStudio,
                             modifier = Modifier.weight(1f)
                         )

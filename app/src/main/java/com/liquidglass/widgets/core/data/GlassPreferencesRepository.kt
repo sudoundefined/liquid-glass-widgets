@@ -111,6 +111,13 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.UI_PREFS] = json.encodeToString(prefsValue) }
     }
 
+    suspend fun markOnboardingDone() {
+        context.glassDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
+            prefs[Keys.UI_PREFS] = json.encodeToString(current.copy(onboardingDone = true))
+        }
+    }
+
     suspend fun getSavedPresets(): List<SavedGlassPreset> = savedPresetsFlow.first()
     suspend fun saveSavedPresets(presets: List<SavedGlassPreset>) {
         context.glassDataStore.edit { it[Keys.SAVED_PRESETS] = json.encodeToString(presets) }
@@ -394,8 +401,8 @@ class GlassPreferencesRepository(private val context: Context) {
             prefs[Keys.NOTES],
             listOf(
                 "Keep your home screen calm and focused.",
-                "Tap Smart Stack to cycle live cards.",
-                "Use Glass Studio to tune blur & opacity."
+                "Tap Glasora Stack to cycle live cards.",
+                "Use Glasora Studio to tune blur & opacity."
             )
         )
     }

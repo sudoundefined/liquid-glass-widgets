@@ -497,7 +497,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Tip: Add the “Liquid Glass Bedside” tile in Quick Settings for one-swipe launch.",
+                        text = "Tip: Add the “Glasora Bedside” tile in Quick Settings for one-swipe launch.",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.sub
                     )

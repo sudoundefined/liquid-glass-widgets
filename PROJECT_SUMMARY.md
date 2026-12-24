@@ -1,12 +1,13 @@
-# Liquid Glass Widgets (Android) — Project Summary
+# Glasora: Glass Widgets (Android) — Project Summary
 
+**Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
 **Version:** `1.0` (`versionCode = 1`)  
-**SDK Targets (Kotlin canonical app):** `minSdk = 34` (Android 14) · `targetSdk = 36` (Android 16) · `compileSdk = 36`  
-**SDK Targets (Java transitional sideload):** `minSdk = 34` · `targetSdk = 35` (non-destructive `--sideload-suffix` helper added)  
-**Latest Verified Sideload APK (Java):** `/home/antigravity/output/LiquidGlassWidgets-verified.apk` (`306,260` bytes / `300K`, signed v3, verified)  
-**APK SHA-256:** `07171d784ddc5dcc53464f5dabeace16402bb817dfc0e9fed735ee5ff8be060d`  
-**Output Deliverables:** `/home/antigravity/output/` (`LiquidGlassWidgets-verified.apk`, `FEATURE_PARITY_REPORT.md`, `QA_REPORT.md`, `BUILD_REPORT.md`, `CHANGELOG.md`, `PRODUCT_ROADMAP.md`, `PROJECT_SUMMARY.md`)  
-**Parity Registry:** [widget-parity-manifest.json](file:///home/antigravity/LiquidGlassWidgets/registry/widget-parity-manifest.json) (`34` Java widgets mapped → `22` `v1.0_launch` Kotlin + `12` deferred P1/P2)
+**SDK Targets (Kotlin canonical app):** `minSdk = 34` (Android 14) · `targetSdk = 36` (Android 16) · `compileSdk = 36` · **`29` widgets**  
+**SDK Targets (Java transitional sideload):** `minSdk = 34` · `targetSdk = 35` · **`34` widgets**  
+**Latest Verified Sideload APK (Java):** `/home/antigravity/output/Glasora-v1.0-rebranded.apk` (`548,864` bytes / `536K`, v3-signed, `zipalign` + `apksigner` verified)  
+**APK SHA-256:** `72233d34ee7c0f2ee7d0b64ed437c966f4191948264c9caf3aecb87f4000eaf7`  
+**Output Deliverables:** `/home/antigravity/output/` (`Glasora-v1.0-rebranded.apk`, `glasora_icon_512.png`, `BRAND_GUIDELINES.md`, `FEATURE_PARITY_REPORT.md`, `QA_REPORT.md`, `BUILD_REPORT.md`, `CHANGELOG.md`, `PRODUCT_ROADMAP.md`, `PROJECT_SUMMARY.md`)  
+**Parity Registry:** [widget-parity-manifest.json](file:///home/antigravity/LiquidGlassWidgets/registry/widget-parity-manifest.json) (`34` Java widgets mapped → **`29` implemented in Kotlin**, `5` deferred to v1.2)
 
 ---
 

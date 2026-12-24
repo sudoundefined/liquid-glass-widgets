@@ -90,7 +90,7 @@ object WidgetRegistry {
         WidgetCatalogEntry("shortcuts_dock", "Shortcuts Dock", "Phone, Camera, Web & Studio pills", "4×1", WidgetCategory.UTILITY, ShortcutsDockWidget::class.java),
 
         // Productivity & Smart (6)
-        WidgetCatalogEntry("smart_stack", "Smart Stack", "Rotating weather, clock, battery & more", "4×2", WidgetCategory.CUSTOM, SmartStackWidget::class.java, dataSourceNote = "Multi-source"),
+        WidgetCatalogEntry("smart_stack", "Glasora Stack", "Rotating weather, clock, battery & more", "4×2", WidgetCategory.CUSTOM, SmartStackWidget::class.java, dataSourceNote = "Multi-source"),
         WidgetCatalogEntry("tasks", "Tasks Checklist", "Interactive 3-item local checklist", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, TasksWidget::class.java),
         WidgetCatalogEntry("notes", "Glass Notes", "3-note frosted deck with tap-cycle", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, NotesWidget::class.java),
         WidgetCatalogEntry("pomodoro", "Pomodoro Focus", "Native focus/break countdown timer", "4×2", WidgetCategory.PRODUCTIVITY, PomodoroWidget::class.java),

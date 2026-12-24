@@ -1,34 +1,45 @@
-# Liquid Glass Widgets (Android 14+)
+# Glasora: Glass Widgets (Android 14+)
 
-A standalone, ad-free native Android 14+ (`minSdk = 34`, `targetSdk = 35`) widget pack featuring **22 distinct responsive home-screen widgets** across 5 categories, rendered in an **Apple iOS 26 "Liquid Glass"** aesthetic with a **Hybrid Liquid Glass Engine** and a full **Jetpack Compose Companion Studio**.
+> *Your screen, in a new light.*  
+> A premium, privacy-first Android home-screen personalization studio.
 
-## Build & Sideload
+Formerly developed under the working title *Liquid Glass*, **Glasora** is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **29 distinct responsive Kotlin/Compose home-screen widgets** (`34` in the Java sideload reference), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
 
-1. *(Optional)* Bundle open-source **Inter** TTF font weights:
-   ```bash
-   ./scripts/download_inter_fonts.sh
-   ```
-2. Build the debug APK and run unit tests (requires internet on first build to fetch Gradle/Maven dependencies):
-   ```bash
-   gradle testDebugUnitTest assembleDebug
-   ```
-3. Install on your connected Android 14+ device:
-   ```bash
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
+See [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) for official brand identity, naming conventions, icon specifications, and the pre-release trademark verification notice.
 
-## Widget Pack Lineup (22 Providers)
+## Product Naming
 
-- **Time & Date (4):** Analog Clock, Digital Pill Clock, World Clock, Flip Clock & Minimal Date (`4×2` / `2×2`)
-- **Weather (5):** Current Weather, Hourly Forecast (6h), 5-Day Forecast (Apple-style gradient bars), UV & Air Quality, Sun & Moon Arc (`Open-Meteo` keyless API)
-- **System & Battery (4):** Battery Rings (phone + BT accessories), Storage Gauge, RAM Monitor, Quick Toggles (Torch, DND, Ringer, Auto-Rotate, Internet Panel, BT Settings)
-- **Health & Lifestyle (5):** Step Counter (Health Connect → `TYPE_STEP_COUNTER` fallback), Water & Habit Tracker (`+250ml` / `−250ml`), Glass Photo Frame, Daily Quotes, Event Countdown
-- **Smart Utility (4):** Interactive Glass Calculator, Screen Time (`UsageStatsManager`), Wi-Fi & Mobile Data Usage (`NetworkStatsManager`), Currency & Unit Converter (`Frankfurter` + `open.er-api.com` fallback)
+- **Glasora** — Main app & widget pack
+- **Glasora Studio** — Optical material, blur, opacity, rim & finish customizer
+- **Glasora Compose** — Simulated 4-column home-screen layout planner
+- **Glasora Stack** — Rotating multi-slide smart widget
+- **Glasora Themes** — Saved themes, presets & wallpaper-matched palettes
+- **Glasora Bedside** — Landscape dim night clock & Quick Settings tile
+- **Glasora Pro** — Reserved future tier naming
 
-## Glass Modes & Blur Strategy
+## Build & Verify (Kotlin / Compose — API 36)
 
-- **Adaptive Auto** (follows system light/dark mode)
-- **Liquid Clear** (airy translucent Apple glass)
-- **Smoked Dark** (obsidian translucent glass with crisp white specular rims)
-- **Material You** (Android 14 dynamic wallpaper accent tinting)
-- **Optional Wallpaper-Crop Frosted Blur:** Pick your wallpaper via the permission-free Android Photo Picker (or select one of 6 procedural aurora/mesh wallpapers) inside **Glass Studio**.
+OFL variable fonts (**Manrope** and **Roboto Flex**) and licenses are bundled directly inside `app/src/main/res/font/` and `app/src/main/assets/licenses/`.
+
+```bash
+gradle testDebugUnitTest lintDebug assembleDebug
+```
+
+Install the debug build on an Android 14+ device:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+> **Note:** Internal package ID (`com.liquidglass.widgets`), widget provider component identifiers, DataStore/SharedPreferences keys, and backup schemas are preserved for seamless upgrade compatibility.
+
+## Widget Lineup (29 Kotlin Providers)
+
+- **Time & Date (4):** Analog Clock, Digital Pill Clock, World Clock, Flip Clock & Minimal Date
+- **Weather (5):** Current Weather, Hourly Forecast (6h), 5-Day Forecast, UV & Air Quality, Sun & Moon Arc (`Open-Meteo` keyless API)
+- **System & Battery (4):** Battery Rings, Storage Gauge, RAM Monitor, Quick Toggles
+- **Health & Lifestyle (5):** Step Counter (on-device `TYPE_STEP_COUNTER`), Water & Habit Tracker, Glass Photo Frame, Daily Quotes, Event Countdown
+- **Smart Utility (4):** Interactive Glass Calculator, Screen Time (`UsageStatsManager`), Wi-Fi & Mobile Data Usage (`NetworkStatsManager`), Currency & Unit Converter
+- **Productivity, Media & Smart (7):** Glasora Stack, Tasks Checklist, Quick Notes, Pomodoro Timer, Shortcuts Dock, Media Player (zero-perm `AudioManager`), Agenda Shortcut (zero-perm Calendar launch)
+
+*Five additional Java-only widgets (`ExpenseRing`, `NetworkSpeed`, `Breathing`, `RainRadar`, `CityCompare`) remain tracked for v1.2 in [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md).*

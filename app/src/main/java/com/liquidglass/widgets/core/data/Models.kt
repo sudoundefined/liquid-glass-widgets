@@ -112,7 +112,7 @@ data class PresetSharePayload(
 
 @Serializable
 data class LiquidGlassBackupPayload(
-    val name: String = "Liquid Glass backup",
+    val name: String = "Glasora backup",
     val version: Int = 1,
     val snapshot: GlassPresetSnapshot,
     val appearance: AppAppearance,

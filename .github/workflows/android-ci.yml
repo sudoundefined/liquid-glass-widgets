@@ -1,4 +1,4 @@
-name: Android CI (Liquid Glass Widgets)
+name: Android CI (Glasora)
 
 on:
   push:
