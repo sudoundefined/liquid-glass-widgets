@@ -383,5 +383,90 @@
                 android:resource="@xml/widget_currency_unit_info" />
         </receiver>
 
+        <!-- P1 Widgets (LG-011 Smart Stack & LG-014 Productivity/Media/Shortcuts) -->
+        <receiver
+            android:name=".widgets.smart.SmartStackWidget"
+            android:exported="true"
+            android:label="@string/widget_smart_stack">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_smart_stack_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.productivity.TasksWidget"
+            android:exported="true"
+            android:label="@string/widget_tasks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tasks_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.productivity.NotesWidget"
+            android:exported="true"
+            android:label="@string/widget_notes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_notes_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.productivity.PomodoroWidget"
+            android:exported="true"
+            android:label="@string/widget_pomodoro">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pomodoro_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.utility.ShortcutsDockWidget"
+            android:exported="true"
+            android:label="@string/widget_shortcuts_dock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_shortcuts_dock_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.media.MediaPlayerWidget"
+            android:exported="true"
+            android:label="@string/widget_media_player">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_player_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.productivity.AgendaWidget"
+            android:exported="true"
+            android:label="@string/widget_agenda">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_agenda_info" />
+        </receiver>
+
     </application>
 </manifest>

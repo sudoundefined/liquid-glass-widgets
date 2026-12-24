@@ -348,6 +348,88 @@ class GlassPreferencesRepository(private val context: Context) {
         return decode(prefs[Keys.BT_BATTERY_MAP], emptyMap())
     }
 
+    val smartStackFlow: Flow<SmartStackConfig> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.SMART_STACK], SmartStackConfig())
+    }
+
+    suspend fun getSmartStackConfig(): SmartStackConfig = smartStackFlow.first()
+    suspend fun saveSmartStackConfig(config: SmartStackConfig) {
+        val safeSlides = config.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
+        val safeIdx = Math.floorMod(config.activeIndex, safeSlides.size)
+        context.glassDataStore.edit {
+            it[Keys.SMART_STACK] = json.encodeToString(config.copy(slides = safeSlides, activeIndex = safeIdx))
+        }
+    }
+
+    suspend fun cycleSmartStackNext() {
+        val cur = getSmartStackConfig()
+        saveSmartStackConfig(cur.copy(activeIndex = cur.activeIndex + 1))
+    }
+
+    suspend fun getTasks(): List<TaskItem> {
+        val prefs = context.glassDataStore.data.first()
+        return decode(
+            prefs[Keys.TASKS],
+            listOf(
+                TaskItem("Plan today's priorities"),
+                TaskItem("Drink water"),
+                TaskItem("Review quick notes")
+            )
+        )
+    }
+
+    suspend fun saveTasks(tasks: List<TaskItem>) {
+        context.glassDataStore.edit { it[Keys.TASKS] = json.encodeToString(tasks) }
+    }
+
+    suspend fun getNotes(): List<String> {
+        val prefs = context.glassDataStore.data.first()
+        return decode(
+            prefs[Keys.NOTES],
+            listOf(
+                "Keep your home screen calm and focused.",
+                "Tap Smart Stack to cycle live cards.",
+                "Use Glass Studio to tune blur & opacity."
+            )
+        )
+    }
+
+    suspend fun getNoteIndex(): Int = context.glassDataStore.data.first()[Keys.NOTE_INDEX] ?: 0
+
+    suspend fun saveNotes(notes: List<String>) {
+        context.glassDataStore.edit { it[Keys.NOTES] = json.encodeToString(notes.ifEmpty { listOf("") }) }
+    }
+
+    suspend fun cycleNoteNext() {
+        val notes = getNotes().ifEmpty { listOf("") }
+        val next = (getNoteIndex() + 1) % notes.size
+        context.glassDataStore.edit { it[Keys.NOTE_INDEX] = next }
+    }
+
+    suspend fun getPomodoroState(): PomodoroState {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.POMODORO], PomodoroState())
+    }
+
+    suspend fun savePomodoroState(state: PomodoroState) {
+        context.glassDataStore.edit { it[Keys.POMODORO] = json.encodeToString(state) }
+    }
+
+    val composerSlotsFlow: Flow<List<ComposerSlot>> = context.glassDataStore.data.map { prefs ->
+        decode(
+            prefs[Keys.COMPOSER_SLOTS],
+            listOf(
+                ComposerSlot("slot_1", "digital_pill", 4, 1),
+                ComposerSlot("slot_2", "current_weather", 2, 2),
+                ComposerSlot("slot_3", "battery_rings", 2, 2)
+            )
+        )
+    }
+
+    suspend fun saveComposerSlots(slots: List<ComposerSlot>) {
+        context.glassDataStore.edit { it[Keys.COMPOSER_SLOTS] = json.encodeToString(slots) }
+    }
+
     private fun defaultUnitsForLocale(): UnitsConfig {
         val country = Locale.getDefault().country.uppercase(Locale.US)
         val imperial = country in setOf("US", "LR", "MM")

@@ -24,6 +24,14 @@ import com.liquidglass.widgets.widgets.weather.FiveDayForecastWidget
 import com.liquidglass.widgets.widgets.weather.HourlyForecastWidget
 import com.liquidglass.widgets.widgets.weather.SunMoonArcWidget
 import com.liquidglass.widgets.widgets.weather.UvAqiWidget
+import android.media.AudioManager
+import android.view.KeyEvent
+import com.liquidglass.widgets.core.data.PomodoroState
+import com.liquidglass.widgets.widgets.media.MediaPlayerWidget
+import com.liquidglass.widgets.widgets.productivity.NotesWidget
+import com.liquidglass.widgets.widgets.productivity.PomodoroWidget
+import com.liquidglass.widgets.widgets.productivity.TasksWidget
+import com.liquidglass.widgets.widgets.smart.SmartStackWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,7 +58,17 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_TOGGLE_DND = "com.liquidglass.widgets.ACTION_TOGGLE_DND"
         const val ACTION_TOGGLE_RINGER = "com.liquidglass.widgets.ACTION_TOGGLE_RINGER"
         const val ACTION_TOGGLE_ROTATE = "com.liquidglass.widgets.ACTION_TOGGLE_ROTATE"
+        const val ACTION_STACK_NEXT = "com.liquidglass.widgets.ACTION_STACK_NEXT"
+        const val ACTION_TASK_TOGGLE = "com.liquidglass.widgets.ACTION_TASK_TOGGLE"
+        const val ACTION_NOTE_NEXT = "com.liquidglass.widgets.ACTION_NOTE_NEXT"
+        const val ACTION_POMO_TOGGLE = "com.liquidglass.widgets.ACTION_POMO_TOGGLE"
+        const val ACTION_POMO_RESET = "com.liquidglass.widgets.ACTION_POMO_RESET"
+        const val ACTION_POMO_MODE = "com.liquidglass.widgets.ACTION_POMO_MODE"
+        const val ACTION_MEDIA_PREV = "com.liquidglass.widgets.ACTION_MEDIA_PREV"
+        const val ACTION_MEDIA_PLAY_PAUSE = "com.liquidglass.widgets.ACTION_MEDIA_PLAY_PAUSE"
+        const val ACTION_MEDIA_NEXT = "com.liquidglass.widgets.ACTION_MEDIA_NEXT"
         const val EXTRA_CALC_KEY = "extra_calc_key"
+        const val EXTRA_ITEM_INDEX = "extra_item_index"
         private const val WEATHER_REFRESH_DEBOUNCE_MS = 15_000L
         @Volatile private var lastManualWeatherRefreshMs: Long = 0L
     }
@@ -151,10 +169,73 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         sys.toggleAutoRotate()
                         SyncWorkers.refreshProviders(context, listOf(QuickTogglesWidget::class.java))
                     }
+                    ACTION_STACK_NEXT -> {
+                        prefs.cycleSmartStackNext()
+                        SyncWorkers.refreshProviders(context, listOf(SmartStackWidget::class.java))
+                    }
+                    ACTION_TASK_TOGGLE -> {
+                        val idx = intent.getStringExtra(EXTRA_ITEM_INDEX)?.toIntOrNull() ?: return@launch
+                        val tasks = prefs.getTasks().toMutableList()
+                        if (idx in tasks.indices) {
+                            tasks[idx] = tasks[idx].copy(done = !tasks[idx].done)
+                            prefs.saveTasks(tasks)
+                        }
+                        SyncWorkers.refreshProviders(context, listOf(TasksWidget::class.java))
+                    }
+                    ACTION_NOTE_NEXT -> {
+                        prefs.cycleNoteNext()
+                        SyncWorkers.refreshProviders(context, listOf(NotesWidget::class.java))
+                    }
+                    ACTION_POMO_TOGGLE -> {
+                        val cur = prefs.getPomodoroState()
+                        val now = System.currentTimeMillis()
+                        val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
+                        val next = if (cur.running) {
+                            val rem = (cur.endEpochMs - now).coerceIn(0L, totalMs)
+                            cur.copy(running = false, remainingMs = rem, endEpochMs = 0L)
+                        } else {
+                            val rem = if (cur.remainingMs <= 0L) totalMs else cur.remainingMs
+                            cur.copy(running = true, remainingMs = rem, endEpochMs = now + rem)
+                        }
+                        prefs.savePomodoroState(next)
+                        SyncWorkers.refreshProviders(context, listOf(PomodoroWidget::class.java))
+                    }
+                    ACTION_POMO_RESET -> {
+                        val cur = prefs.getPomodoroState()
+                        val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
+                        prefs.savePomodoroState(PomodoroState(running = false, isBreak = cur.isBreak, remainingMs = totalMs, endEpochMs = 0L))
+                        SyncWorkers.refreshProviders(context, listOf(PomodoroWidget::class.java))
+                    }
+                    ACTION_POMO_MODE -> {
+                        val nextBreak = !prefs.getPomodoroState().isBreak
+                        val totalMs = if (nextBreak) 5 * 60_000L else 25 * 60_000L
+                        prefs.savePomodoroState(PomodoroState(running = false, isBreak = nextBreak, remainingMs = totalMs, endEpochMs = 0L))
+                        SyncWorkers.refreshProviders(context, listOf(PomodoroWidget::class.java))
+                    }
+                    ACTION_MEDIA_PREV -> {
+                        dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                        SyncWorkers.refreshProviders(context, listOf(MediaPlayerWidget::class.java))
+                    }
+                    ACTION_MEDIA_PLAY_PAUSE -> {
+                        dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                        SyncWorkers.refreshProviders(context, listOf(MediaPlayerWidget::class.java))
+                    }
+                    ACTION_MEDIA_NEXT -> {
+                        dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
+                        SyncWorkers.refreshProviders(context, listOf(MediaPlayerWidget::class.java))
+                    }
                 }
             } finally {
                 pending.finish()
             }
+        }
+    }
+
+    private fun dispatchMediaKey(context: Context, keyCode: Int) {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        runCatching {
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
         }
     }
 }

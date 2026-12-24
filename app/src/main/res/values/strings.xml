@@ -36,7 +36,7 @@
 
     <!-- Health & Lifestyle (5) -->
     <string name="widget_step_counter">Step Counter</string>
-    <string name="widget_step_counter_desc">Health Connect &amp; hardware sensor steps ring</string>
+    <string name="widget_step_counter_desc">Hardware step sensor ring</string>
     <string name="widget_water_habit">Water &amp; Habit Tracker</string>
     <string name="widget_water_habit_desc">Interactive +250ml / -250ml hydration &amp; habit buttons</string>
     <string name="widget_photo_frame">Glass Photo Frame</string>
@@ -55,4 +55,20 @@
     <string name="widget_data_usage_desc">Daily and monthly Wi-Fi vs mobile data pills</string>
     <string name="widget_currency_unit">Currency &amp; Unit Converter</string>
     <string name="widget_currency_unit_desc">Live INR/USD rates and quick unit conversion modes</string>
+
+    <!-- P1 Additions (7) -->
+    <string name="widget_smart_stack">Smart Stack</string>
+    <string name="widget_smart_stack_desc">Rotating glass stack of weather, clock, battery, steps, quotes &amp; data</string>
+    <string name="widget_tasks">Tasks Checklist</string>
+    <string name="widget_tasks_desc">Interactive 3-item local checklist on your home screen</string>
+    <string name="widget_notes">Glass Notes</string>
+    <string name="widget_notes_desc">3-note frosted deck with tap-to-cycle</string>
+    <string name="widget_pomodoro">Pomodoro Focus</string>
+    <string name="widget_pomodoro_desc">Native countdown chronometer with Start, Pause &amp; Break toggle</string>
+    <string name="widget_shortcuts_dock">Shortcuts Dock</string>
+    <string name="widget_shortcuts_dock_desc">4-slot capsule dock for Phone, Camera, Web &amp; Studio</string>
+    <string name="widget_media_player">Media Controls</string>
+    <string name="widget_media_player_desc">Universal play/pause/skip controls with zero notification permission</string>
+    <string name="widget_agenda">Agenda Shortcut</string>
+    <string name="widget_agenda_desc">Zero-permission date card that opens your Calendar app</string>
 </resources>

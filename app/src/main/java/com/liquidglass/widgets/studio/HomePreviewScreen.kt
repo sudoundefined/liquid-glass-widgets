@@ -39,6 +39,10 @@ fun HomePreviewScreen(
     glassConfig: GlassStyleConfig,
     onRefreshAll: () -> Unit,
     onPinWidget: (Class<*>) -> Unit,
+    onOpenDetail: (com.liquidglass.widgets.core.data.WidgetCatalogEntry) -> Unit = { onPinWidget(it.providerClass) },
+    onOpenInstalled: () -> Unit = {},
+    onOpenSmartStack: () -> Unit = {},
+    onOpenComposer: () -> Unit = {},
     onOpenWidgets: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
     onOpenWallpapers: () -> Unit = {},
@@ -165,6 +169,20 @@ fun HomePreviewScreen(
                             title = "Refresh widgets",
                             subtitle = "Sync all $widgetCount widgets",
                             onClick = onRefreshAll,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickToolTile(
+                            title = "Smart Stack",
+                            subtitle = "Order rotating slides",
+                            onClick = onOpenSmartStack,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickToolTile(
+                            title = "Home Composer",
+                            subtitle = "Plan & pin layout",
+                            onClick = onOpenComposer,
                             modifier = Modifier.weight(1f)
                         )
                     }

@@ -17,6 +17,13 @@ import com.liquidglass.widgets.widgets.utility.CalculatorWidget
 import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
 import com.liquidglass.widgets.widgets.utility.DataUsageWidget
 import com.liquidglass.widgets.widgets.utility.ScreenTimeWidget
+import com.liquidglass.widgets.widgets.media.MediaPlayerWidget
+import com.liquidglass.widgets.widgets.productivity.AgendaWidget
+import com.liquidglass.widgets.widgets.productivity.NotesWidget
+import com.liquidglass.widgets.widgets.productivity.PomodoroWidget
+import com.liquidglass.widgets.widgets.productivity.TasksWidget
+import com.liquidglass.widgets.widgets.smart.SmartStackWidget
+import com.liquidglass.widgets.widgets.utility.ShortcutsDockWidget
 import com.liquidglass.widgets.widgets.weather.CurrentWeatherWidget
 import com.liquidglass.widgets.widgets.weather.FiveDayForecastWidget
 import com.liquidglass.widgets.widgets.weather.HourlyForecastWidget
@@ -75,11 +82,20 @@ object WidgetRegistry {
         WidgetCatalogEntry("daily_quotes", "Daily Quotes", "Curated quotes with tap shuffle", "2×2 / 4×2", WidgetCategory.HEALTH, DailyQuotesWidget::class.java),
         WidgetCatalogEntry("countdown", "Event Countdown", "Days remaining & progress pill", "2×2 / 4×2", WidgetCategory.HEALTH, CountdownWidget::class.java),
 
-        // Smart Utility (4)
+        // Smart Utility (5)
         WidgetCatalogEntry("calculator", "Calculator", "Quick calculations on home screen", "4×4", WidgetCategory.UTILITY, CalculatorWidget::class.java),
         WidgetCatalogEntry("screen_time", "Screen Time", "Today's usage ring & top 3 apps", "2×2 / 4×2", WidgetCategory.UTILITY, ScreenTimeWidget::class.java, permissionNote = "Optional Usage Access", dataSourceNote = "UsageStats"),
         WidgetCatalogEntry("data_usage", "Data Usage", "Daily & monthly Wi-Fi vs mobile", "2×2 / 4×1 / 4×2", WidgetCategory.UTILITY, DataUsageWidget::class.java, permissionNote = "Optional Usage Access", dataSourceNote = "NetworkStats"),
-        WidgetCatalogEntry("currency_unit", "Currency & Units", "Live rates & unit converter", "2×2 / 4×2", WidgetCategory.UTILITY, CurrencyUnitWidget::class.java, dataSourceNote = "Frankfurter / er-api")
+        WidgetCatalogEntry("currency_unit", "Currency & Units", "Live rates & unit converter", "2×2 / 4×2", WidgetCategory.UTILITY, CurrencyUnitWidget::class.java, dataSourceNote = "Frankfurter / er-api"),
+        WidgetCatalogEntry("shortcuts_dock", "Shortcuts Dock", "Phone, Camera, Web & Studio pills", "4×1", WidgetCategory.UTILITY, ShortcutsDockWidget::class.java),
+
+        // Productivity & Smart (6)
+        WidgetCatalogEntry("smart_stack", "Smart Stack", "Rotating weather, clock, battery & more", "4×2", WidgetCategory.CUSTOM, SmartStackWidget::class.java, dataSourceNote = "Multi-source"),
+        WidgetCatalogEntry("tasks", "Tasks Checklist", "Interactive 3-item local checklist", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, TasksWidget::class.java),
+        WidgetCatalogEntry("notes", "Glass Notes", "3-note frosted deck with tap-cycle", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, NotesWidget::class.java),
+        WidgetCatalogEntry("pomodoro", "Pomodoro Focus", "Native focus/break countdown timer", "4×2", WidgetCategory.PRODUCTIVITY, PomodoroWidget::class.java),
+        WidgetCatalogEntry("agenda", "Agenda Shortcut", "Date card opening Calendar app", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, AgendaWidget::class.java),
+        WidgetCatalogEntry("media_player", "Media Controls", "Universal play, pause & skip keys", "4×2", WidgetCategory.CUSTOM, MediaPlayerWidget::class.java, dataSourceNote = "AudioManager")
     )
 
     val count: Int get() = catalog.size
@@ -100,8 +116,8 @@ object WidgetRegistry {
         return catalog.filter { entry ->
             val catOk = when (category) {
                 WidgetCategory.ALL -> true
-                WidgetCategory.PRODUCTIVITY -> entry.id in setOf("countdown", "daily_quotes", "screen_time", "world_clock")
-                WidgetCategory.CUSTOM -> entry.id in setOf("photo_frame", "daily_quotes", "flip_date", "countdown")
+                WidgetCategory.PRODUCTIVITY -> entry.category == WidgetCategory.PRODUCTIVITY || entry.id in setOf("countdown", "screen_time", "world_clock")
+                WidgetCategory.CUSTOM -> entry.category == WidgetCategory.CUSTOM || entry.id in setOf("photo_frame", "daily_quotes", "flip_date")
                 else -> entry.category == category
             }
             val favOk = !favoritesOnly || entry.id in canonicalFavs

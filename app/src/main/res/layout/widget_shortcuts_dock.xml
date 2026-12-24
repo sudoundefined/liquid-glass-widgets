@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/sc_1"
+            style="@style/Widget.GlassLabel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:background="@drawable/bg_glass_pill"
+            android:layout_marginEnd="6dp"
+            android:text="Phone" />
+
+        <TextView
+            android:id="@+id/sc_2"
+            style="@style/Widget.GlassLabel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:background="@drawable/bg_glass_pill"
+            android:layout_marginEnd="6dp"
+            android:text="Camera" />
+
+        <TextView
+            android:id="@+id/sc_3"
+            style="@style/Widget.GlassLabel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:background="@drawable/bg_glass_pill"
+            android:layout_marginEnd="6dp"
+            android:text="Web" />
+
+        <TextView
+            android:id="@+id/sc_4"
+            style="@style/Widget.GlassLabel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:background="@drawable/bg_glass_pill"
+            android:text="Studio" />
+    </LinearLayout>
+</FrameLayout>
