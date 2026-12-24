@@ -16,7 +16,7 @@ curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.
   -o "$LICENSE_DIR/MANROPE_OFL.txt"
 
 echo "Downloading Roboto Flex variable font + OFL license..."
-curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/robotoflex/RobotoFlex%5BGRAD%2CXOPQ%2CXTRA%2CYOPQ%2CYTAS%2CYTDE%2CYTFI%2CYTLC%2CYTUC%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf" \
+curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/robotoflex/RobotoFlex%5BGRAD%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf" \
   -o "$FONT_DIR/roboto_flex_variable.ttf"
 curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/robotoflex/OFL.txt" \
   -o "$LICENSE_DIR/ROBOTOFLEX_OFL.txt"
