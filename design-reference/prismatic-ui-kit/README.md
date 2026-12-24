@@ -1,4 +1,4 @@
-# Liquid Glass — Prismatic UI Kit
+# Glasora — Prismatic UI Kit
 
 A visual design system for the existing LiquidGlassWidgets Kotlin/Compose project and its native RemoteViews widgets. The UI kit preserves the documented graphite/mint identity. It does not replace the approved screen prototype or the codebase.
 
@@ -10,7 +10,7 @@ A visual design system for the existing LiquidGlassWidgets Kotlin/Compose projec
 
 ## Design direction: Prismatic
 
-Use matte graphite surfaces in the companion app, reserving layered translucent optics for home-screen widget previews and the Glass Studio. Use warm mint as the primary action/selection color, with semantic colors for statuses. Keep light/dark mode selectable and optional wallpaper-derived dynamic color.
+Use matte graphite surfaces in the companion app, reserving layered translucent optics for home-screen widget previews and the Glasora Studio. Use warm mint as the primary action/selection color, with semantic colors for statuses. Keep light/dark mode selectable and optional wallpaper-derived dynamic color.
 
 ### Fonts
 
@@ -39,7 +39,7 @@ The semantic light/dark palettes preserve the source application’s graphite, l
 1. Copy this directory into the Antigravity project, for example `design-reference/prismatic-ui-kit/`.
 2. Audit existing files in `LiquidGlassWidgets` and the Java reference app to find canonical theme, typography, shapes, palette resolver and shared renderer. Compare token names and values before making changes.
 3. Import roles into the current Material3 theme, using the starter only as a mapping example. Set Manrope/Roboto Flex via a verified bundled-font FontFamily; if unavailable, retain FontFamily.Default. Preserve dynamic color behavior, widget providers, settings and business logic.
-4. Use the same color roles and spacing semantics in Glass Studio preview, widget configuration screens, settings, and native widget renderers. Implement component variants once.
+4. Use the same color roles and spacing semantics in Glasora Studio preview, widget configuration screens, settings, and native widget renderers. Implement component variants once.
 5. Add the proposed Widget Detail pattern from the UI kit only according to the product roadmap; maintain the existing feature parity priorities.
 6. Compile and test in the actual Android project. Check the smallest supported widget, launcher resize, native rendering, minimum touch areas, scale/font settings and low-memory fallback.
 7. Never introduce a WebView, duplicate design tokens across codebases without an explicit migration plan, or change signing identity.

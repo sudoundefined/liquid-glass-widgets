@@ -1,6 +1,7 @@
-# Liquid Glass — Product Management Roadmap (Updated 2026-12-23)
+# Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-24)
 
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, API 36)  
+**Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
+**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, API 36, `29` widgets)  
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
 **Baseline:** [LIQUID_GLASS_PRODUCT_ROADMAP.md](file:///home/antigravity/upload/dcff5121-faf8-49e7-b5e3-b713e472977e/LIQUID_GLASS_PRODUCT_ROADMAP.md)
 
@@ -32,3 +33,4 @@
 
 ## Design System Milestone
 - **Prismatic UI Kit v1.0.0 Integrated & Fonts Bound (CI Verified):** Canonical tokens (`PrismaticTokens.kt`, `M3Theme.java`, `colors.xml`, `themes.xml`, `bg_glass_*.xml` system radii) with SIL OFL 1.1 **Manrope** (`manrope_variable.ttf`) and **Roboto Flex** (`roboto_flex_variable.ttf`) committed, license-bundled (`assets/licenses/*_OFL.txt`), and bound in `PrismaticFonts` via `FontVariation.Settings`.
+- **Glasora Rebrand & Cold-Start Onboarding Fix (2026-12-24):** Rebranded user-facing strings, launcher icons (`512×512`, adaptive foreground/background/monochrome, legacy `mdpi`–`xxxhdpi`), native splash screen, UI kit copy, and docs to **Glasora** (`Glasora: Glass Widgets`); fixed DataStore cold-start onboarding race in `MainActivity.kt` + `GlassPreferencesRepository.kt`. Internal package ID (`com.liquidglass.widgets`), signing keystore, provider classes, and storage schemas preserved. **Trademark & Play Store name availability verification required before public release.**

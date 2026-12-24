@@ -71,7 +71,7 @@ fun ComposerScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
-            title = "Home Composer",
+            title = com.liquidglass.widgets.core.GlasoraBrand.COMPOSE_NAME,
             subtitle = "Plan your layout before pinning.",
             showBack = true,
             onBack = onBack,

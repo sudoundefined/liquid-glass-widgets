@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -73,7 +75,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = GlassPreferencesRepository(applicationContext)
         setContent {
-            val uiPrefs by prefs.uiPrefsFlow.collectAsState(initial = StudioUiPrefs())
+            val loadedUiPrefs by prefs.uiPrefsFlow.collectAsState(initial = null)
+            val uiPrefs = loadedUiPrefs ?: StudioUiPrefs()
             val systemDark = isSystemInDarkTheme()
             val useDark = when (uiPrefs.appearance) {
                 AppAppearance.SYSTEM -> systemDark
@@ -100,9 +103,41 @@ class MainActivity : ComponentActivity() {
                 appearance = uiPrefs.appearance,
                 dynamicColor = uiPrefs.dynamicColor
             ) {
-                LiquidGlassAppRoot(prefs = prefs, uiPrefs = uiPrefs)
+                val readyPrefs = loadedUiPrefs
+                if (readyPrefs == null) {
+                    GlasoraSplash()
+                } else {
+                    LiquidGlassAppRoot(prefs = prefs, uiPrefs = readyPrefs)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun GlasoraSplash() {
+    androidx.compose.foundation.layout.Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PrismaticColors.Dark.background),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.liquidglass.widgets.R.drawable.ic_launcher_foreground_art),
+            contentDescription = com.liquidglass.widgets.core.GlasoraBrand.APP_NAME,
+            modifier = Modifier.size(96.dp)
+        )
+        androidx.compose.material3.Text(
+            text = com.liquidglass.widgets.core.GlasoraBrand.APP_NAME,
+            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+            color = PrismaticColors.Dark.onBackground
+        )
+        androidx.compose.material3.Text(
+            text = com.liquidglass.widgets.core.GlasoraBrand.TAGLINE,
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+            color = PrismaticColors.Dark.onSurfaceVariant
+        )
     }
 }
 
@@ -123,20 +158,12 @@ private fun LiquidGlassAppRoot(
     val appearancePrev by prefs.appearancePreviousFlow.collectAsState(initial = AppearanceSnapshot())
 
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
-    var initializedRoute by remember { mutableStateOf(false) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
     var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
     var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }
     var showInstalledSheet by remember { mutableStateOf(false) }
     var studioTab by remember { mutableStateOf(StudioEditorTab.MATERIAL) }
     var modalState by remember { mutableStateOf<PresetModalState?>(null) }
-
-    LaunchedEffect(uiPrefs.onboardingDone) {
-        if (!initializedRoute) {
-            route = if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING
-            initializedRoute = true
-        }
-    }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -302,7 +329,7 @@ private fun LiquidGlassAppRoot(
                         onPinFirstWidget = { cls, id -> pinWidget(cls, id) },
                         onFinish = {
                             scope.launch {
-                                prefs.saveUiPrefs(uiPrefs.copy(onboardingDone = true))
+                                prefs.markOnboardingDone()
                                 route = AppRoute.HOME
                             }
                         }

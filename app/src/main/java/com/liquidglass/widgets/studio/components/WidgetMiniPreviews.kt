@@ -470,7 +470,7 @@ fun WidgetLibraryMiniPreview(
         "screen_time" -> MetricGlassPreview("SCREEN TIME", "2h 18m", "TODAY", lightBackdrop, modifier)
         "data_usage" -> MetricGlassPreview("DATA USAGE", "1.4 GB", "WI-FI TODAY", lightBackdrop, modifier)
         "currency_unit" -> MetricGlassPreview("INR → USD", "84.1", "LIVE RATE", lightBackdrop, modifier)
-        "smart_stack" -> MetricGlassPreview("SMART STACK", "● ○ ○", "WEATHER · CLOCK", lightBackdrop, modifier)
+        "smart_stack" -> MetricGlassPreview("GLASORA STACK", "● ○ ○", "WEATHER · CLOCK", lightBackdrop, modifier)
         "tasks" -> MetricGlassPreview("TASKS", "1 / 3", "LOCAL CHECKLIST", lightBackdrop, modifier)
         "notes" -> MetricGlassPreview("GLASS NOTE", "1 / 3", "TAP TO CYCLE", lightBackdrop, modifier)
         "pomodoro" -> MetricGlassPreview("POMODORO", "25:00", "FOCUS TIMER", lightBackdrop, modifier)

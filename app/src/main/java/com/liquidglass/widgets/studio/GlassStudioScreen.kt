@@ -127,7 +127,7 @@ fun GlassStudioScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
-            title = "Glass Studio",
+            title = com.liquidglass.widgets.core.GlasoraBrand.STUDIO_NAME,
             subtitle = "Fine-tune how your widgets feel.",
             onOpenSettings = onOpenSettings
         )
@@ -482,7 +482,7 @@ fun GlassStudioScreen(
                     item {
                         StudioBannerCard(
                             icon = Icons.Rounded.Layers,
-                            title = "Theme manager",
+                            title = com.liquidglass.widgets.core.GlasoraBrand.THEMES_NAME,
                             subtitle = "Save, import and organize your glass looks.",
                             buttonLabel = "All themes",
                             onButtonClick = onOpenThemeManager

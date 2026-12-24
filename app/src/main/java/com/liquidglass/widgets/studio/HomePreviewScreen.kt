@@ -60,8 +60,8 @@ fun HomePreviewScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
-            title = "Liquid Glass",
-            subtitle = "Make your home screen yours.",
+            title = com.liquidglass.widgets.core.GlasoraBrand.APP_NAME,
+            subtitle = com.liquidglass.widgets.core.GlasoraBrand.TAGLINE,
             onOpenSettings = onOpenSettings
         )
 
@@ -146,7 +146,7 @@ fun HomePreviewScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickToolTile(
-                            title = "Glass Studio",
+                            title = com.liquidglass.widgets.core.GlasoraBrand.STUDIO_NAME,
                             subtitle = "Tune your glass",
                             onClick = onOpenStudio,
                             modifier = Modifier.weight(1f)
@@ -174,13 +174,13 @@ fun HomePreviewScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickToolTile(
-                            title = "Smart Stack",
+                            title = com.liquidglass.widgets.core.GlasoraBrand.STACK_NAME,
                             subtitle = "Order rotating slides",
                             onClick = onOpenSmartStack,
                             modifier = Modifier.weight(1f)
                         )
                         QuickToolTile(
-                            title = "Home Composer",
+                            title = com.liquidglass.widgets.core.GlasoraBrand.COMPOSE_NAME,
                             subtitle = "Plan & pin layout",
                             onClick = onOpenComposer,
                             modifier = Modifier.weight(1f)
