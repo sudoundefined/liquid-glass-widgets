@@ -126,7 +126,10 @@ fun HomePreviewScreen(
                                 color = c.sub
                             )
                         }
-                        StudioChip(label = "Edit", selected = false, onClick = onOpenStudio)
+                        Row(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)) {
+                            StudioChip(label = "Installed", selected = false, onClick = onOpenInstalled)
+                            StudioChip(label = "Edit", selected = false, onClick = onOpenStudio)
+                        }
                     }
                 }
             }
@@ -183,7 +186,7 @@ fun HomePreviewScreen(
                         widgetId = recommendedDigital.id,
                         wallKey = activeWall.collectionKey,
                         lightBackdrop = activeWall.isLight,
-                        onClick = { onPinWidget(recommendedDigital.providerClass) },
+                        onClick = { onOpenDetail(recommendedDigital) },
                         modifier = Modifier.weight(1f)
                     )
                     RecommendedWidgetTile(
@@ -192,7 +195,7 @@ fun HomePreviewScreen(
                         widgetId = recommendedWeather.id,
                         wallKey = activeWall.collectionKey,
                         lightBackdrop = activeWall.isLight,
-                        onClick = { onPinWidget(recommendedWeather.providerClass) },
+                        onClick = { onOpenDetail(recommendedWeather) },
                         modifier = Modifier.weight(1f)
                     )
                 }

@@ -467,17 +467,37 @@ fun SettingsScreen(
                 }
             }
 
-            // 5. Bedside Mode (full StandByActivity planned for v1.1)
+            // 5. Bedside Mode (LG-013)
             item {
                 SettingsAccordionGroup(
                     title = "Bedside Mode",
-                    subtitle = "Available in v1.1",
+                    subtitle = uiPrefs.bedsideMode,
                     icon = Icons.Rounded.DarkMode,
                     expanded = "Bedside Mode" in openGroups,
                     onToggle = { toggleGroup("Bedside Mode") }
                 ) {
                     Text(
-                        text = "Full-screen dimmed bedside clock and Quick Settings tile will arrive in v1.1. Existing preferences are preserved safely.",
+                        text = "Full-screen landscape bedside clock with OLED pixel shift and battery/cached weather display. Screen stays awake only while Bedside Mode is open.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    StudioSegmentedControl(
+                        options = listOf("Standard Dim", "Extra Dim"),
+                        selected = if (uiPrefs.bedsideMode.equals("Extra Dim", ignoreCase = true)) "Extra Dim" else "Standard Dim",
+                        onSelect = { onUpdatePrefs(uiPrefs.copy(bedsideMode = it)) }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    StudioPrimaryButton(
+                        text = "Open Bedside Mode",
+                        onClick = {
+                            context.startActivity(Intent(context, StandByActivity::class.java))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Tip: Add the “Liquid Glass Bedside” tile in Quick Settings for one-swipe launch.",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.sub
                     )

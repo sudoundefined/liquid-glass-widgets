@@ -58,6 +58,7 @@ private enum class AppRoute {
     ONBOARDING,
     HOME,
     WIDGETS,
+    WIDGET_DETAIL,
     STUDIO,
     WALLPAPERS,
     THEMES,
@@ -122,6 +123,9 @@ private fun LiquidGlassAppRoot(
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var initializedRoute by remember { mutableStateOf(false) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
+    var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
+    var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }
+    var showInstalledSheet by remember { mutableStateOf(false) }
     var studioTab by remember { mutableStateOf(StudioEditorTab.MATERIAL) }
     var modalState by remember { mutableStateOf<PresetModalState?>(null) }
 
@@ -144,6 +148,12 @@ private fun LiquidGlassAppRoot(
             settingsBackRoute = if (route == AppRoute.ONBOARDING || route == AppRoute.SETTINGS) AppRoute.HOME else route
         }
         route = target
+    }
+
+    fun openWidgetDetail(entry: com.liquidglass.widgets.core.data.WidgetCatalogEntry) {
+        detailBackRoute = if (route == AppRoute.WIDGET_DETAIL) detailBackRoute else route
+        selectedWidgetDetail = entry
+        route = AppRoute.WIDGET_DETAIL
     }
 
     fun recordUndo() {
@@ -217,6 +227,7 @@ private fun LiquidGlassAppRoot(
     BackHandler(enabled = route != AppRoute.HOME && route != AppRoute.ONBOARDING) {
         route = when (route) {
             AppRoute.SETTINGS -> settingsBackRoute
+            AppRoute.WIDGET_DETAIL -> detailBackRoute
             AppRoute.THEMES -> AppRoute.WALLPAPERS
             else -> AppRoute.HOME
         }
@@ -232,7 +243,7 @@ private fun LiquidGlassAppRoot(
 
     val activeNavDestination = when (route) {
         AppRoute.HOME -> MainNavDestination.HOME
-        AppRoute.WIDGETS -> MainNavDestination.WIDGETS
+        AppRoute.WIDGETS, AppRoute.WIDGET_DETAIL -> MainNavDestination.WIDGETS
         AppRoute.STUDIO -> MainNavDestination.STUDIO
         AppRoute.WALLPAPERS, AppRoute.THEMES -> MainNavDestination.WALLPAPERS
         else -> MainNavDestination.HOME
@@ -547,4 +558,13 @@ private fun LiquidGlassAppRoot(
             }
         }
     )
+
+    if (showInstalledSheet) {
+        InstalledWidgetsSheet(
+            prefs = prefs,
+            glassConfig = glassConfig,
+            onDismiss = { showInstalledSheet = false },
+            onToast = ::showMessage
+        )
+    }
 }
