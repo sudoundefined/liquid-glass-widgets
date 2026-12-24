@@ -72,15 +72,26 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                 rv.setTextViewText(R.id.stk_secondary, if (bat.isCharging) "Charging now" else "On battery")
             }
             "STEPS" -> {
-                val steps = StepRepository(context, prefs).getTodaySteps().coerceAtLeast(0L)
-                val frac = (steps / 10_000f).coerceIn(0f, 1f)
-                rv.setImageViewBitmap(
-                    R.id.stk_visual,
-                    CanvasGaugeRenderer.renderRing(144, frac, "${(frac * 100).toInt()}%", "STEP", Color.parseColor("#30D158"), Color.parseColor("#5AC8FA"), palette)
-                )
-                rv.setTextViewText(R.id.stk_kicker, "DAILY STEPS")
-                rv.setTextViewText(R.id.stk_primary, "${NumberFormat.getIntegerInstance(Locale.getDefault()).format(steps)} steps")
-                rv.setTextViewText(R.id.stk_secondary, "Goal 10,000 · ${prefs.getHydrationState().consumedMl} ml water")
+                val summary = StepRepository(context, prefs).getTodaySteps()
+                if (summary.hasPermission) {
+                    val steps = summary.steps.coerceAtLeast(0L)
+                    val frac = summary.progress
+                    rv.setImageViewBitmap(
+                        R.id.stk_visual,
+                        CanvasGaugeRenderer.renderRing(144, frac, "${(frac * 100).toInt()}%", "STEP", Color.parseColor("#30D158"), Color.parseColor("#5AC8FA"), palette)
+                    )
+                    rv.setTextViewText(R.id.stk_kicker, "DAILY STEPS")
+                    rv.setTextViewText(R.id.stk_primary, "${NumberFormat.getIntegerInstance(Locale.getDefault()).format(steps)} steps")
+                    rv.setTextViewText(R.id.stk_secondary, "Goal ${NumberFormat.getIntegerInstance(Locale.getDefault()).format(summary.goal)} · ${prefs.getHydrationState().consumedMl} ml water")
+                } else {
+                    rv.setImageViewBitmap(
+                        R.id.stk_visual,
+                        CanvasGaugeRenderer.renderRing(144, 0f, "—", "STEP", palette.accentColor, palette.accentSecondary, palette)
+                    )
+                    rv.setTextViewText(R.id.stk_kicker, "DAILY STEPS")
+                    rv.setTextViewText(R.id.stk_primary, "Activity access needed")
+                    rv.setTextViewText(R.id.stk_secondary, "Enable in Settings → Permissions")
+                }
             }
             "QUOTE" -> {
                 val q = prefs.getCurrentQuote()
@@ -124,13 +135,13 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                 rv.setImageViewBitmap(
                     R.id.stk_visual,
                     AppleStyleIconSet.renderWeatherGlyph(
-                        AppleStyleIconSet.wmoToGlyph(wx.weatherCode, wx.isDay),
+                        AppleStyleIconSet.wmoCodeToGlyph(wx.weatherCode, wx.isDay),
                         132
                     )
                 )
                 if (wx.hasData) {
                     rv.setTextViewText(R.id.stk_kicker, "WEATHER · ${wx.cityName.uppercase(Locale.getDefault())}")
-                    rv.setTextViewText(R.id.stk_primary, "${UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)} ${wx.conditionLabel}")
+                    rv.setTextViewText(R.id.stk_primary, "${UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)} ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}")
                     val aqiPart = wx.usAqi?.let { "US AQI $it · " } ?: ""
                     rv.setTextViewText(R.id.stk_secondary, "${aqiPart}Humidity ${wx.humidityPct}%")
                 } else {

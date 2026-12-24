@@ -62,6 +62,12 @@ class GlassPreferencesRepository(private val context: Context) {
         val SAVED_PRESETS = stringPreferencesKey("saved_glass_presets")
         val PREVIOUS_GLASS_SNAPSHOT = stringPreferencesKey("previous_glass_snapshot")
         val APPEARANCE_PREVIOUS = stringPreferencesKey("appearance_previous")
+        val SMART_STACK = stringPreferencesKey("smart_stack_config")
+        val TASKS = stringPreferencesKey("tasks_list")
+        val NOTES = stringPreferencesKey("quick_notes_list")
+        val NOTE_INDEX = intPreferencesKey("quick_note_index")
+        val POMODORO = stringPreferencesKey("pomodoro_state")
+        val COMPOSER_SLOTS = stringPreferencesKey("composer_slots")
         fun widgetOverride(id: Int) = stringPreferencesKey("widget_override_$id")
     }
 
