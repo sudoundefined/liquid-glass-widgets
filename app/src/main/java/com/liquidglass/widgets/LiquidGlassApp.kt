@@ -19,7 +19,7 @@ class LiquidGlassApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        SyncWorkers.scheduleAll(this)
+        appScope.launch { SyncWorkers.scheduleAll(this@LiquidGlassApp) }
         registerTorchCallback()
     }
 
