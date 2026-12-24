@@ -1,0 +1,54 @@
+package com.liquidglass.widgets.widgets.media
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+
+/**
+ * Play-Store-safe Media Controls widget using permission-free universal media key
+ * events (AudioManager.dispatchMediaKeyEvent) — requires no Notification Listener.
+ */
+class MediaPlayerWidget : BaseGlassWidgetProvider() {
+
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val rv = RemoteViews(context.packageName, R.layout.widget_media_player)
+        applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
+
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val active = audio?.isMusicActive == true
+
+        rv.setTextColor(R.id.mp_kicker, palette.accentColor)
+        rv.setTextViewText(R.id.mp_title, if (active) "Audio Playing" else "Media Controls")
+        rv.setTextViewText(R.id.mp_artist, if (active) "Tap controls or open music app" else "Universal play/pause/skip")
+        rv.setTextColor(R.id.mp_title, palette.primaryText)
+        rv.setTextColor(R.id.mp_artist, palette.secondaryText)
+        rv.setTextColor(R.id.mp_prev, palette.primaryText)
+        rv.setTextColor(R.id.mp_play, palette.accentColor)
+        rv.setTextColor(R.id.mp_next, palette.primaryText)
+
+        val musicIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)
+        if (musicIntent.resolveActivity(context.packageManager) != null) {
+            rv.setOnClickPendingIntent(R.id.mp_title, launchIntentPending(context, musicIntent, appWidgetId * 10 + 9))
+        }
+        rv.setOnClickPendingIntent(R.id.mp_prev, actionPendingIntent(context, WidgetActionReceiver.ACTION_MEDIA_PREV, appWidgetId, requestCodeOffset = 1))
+        rv.setOnClickPendingIntent(R.id.mp_play, actionPendingIntent(context, WidgetActionReceiver.ACTION_MEDIA_PLAY_PAUSE, appWidgetId, requestCodeOffset = 2))
+        rv.setOnClickPendingIntent(R.id.mp_next, actionPendingIntent(context, WidgetActionReceiver.ACTION_MEDIA_NEXT, appWidgetId, requestCodeOffset = 3))
+        return rv
+    }
+}

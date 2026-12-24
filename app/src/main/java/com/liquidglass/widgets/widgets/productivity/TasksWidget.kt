@@ -1,0 +1,55 @@
+package com.liquidglass.widgets.widgets.productivity
+
+import android.content.Context
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+
+class TasksWidget : BaseGlassWidgetProvider() {
+
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val rv = RemoteViews(context.packageName, R.layout.widget_tasks)
+        applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
+
+        val tasks = prefs.getTasks()
+        val rowIds = listOf(R.id.tsk_1, R.id.tsk_2, R.id.tsk_3)
+        var doneCount = 0
+        rowIds.forEachIndexed { idx, viewId ->
+            val item = tasks.getOrNull(idx)
+            if (item != null) {
+                if (item.done) doneCount++
+                rv.setTextViewText(viewId, "${if (item.done) "☑" else "☐"}  ${item.title}")
+                rv.setTextColor(viewId, if (item.done) palette.tertiaryText else palette.primaryText)
+                rv.setOnClickPendingIntent(
+                    viewId,
+                    actionPendingIntent(
+                        context,
+                        WidgetActionReceiver.ACTION_TASK_TOGGLE,
+                        appWidgetId,
+                        extraKey = WidgetActionReceiver.EXTRA_ITEM_INDEX,
+                        extraValue = idx.toString(),
+                        requestCodeOffset = idx + 1
+                    )
+                )
+            } else {
+                rv.setTextViewText(viewId, "")
+            }
+        }
+        rv.setTextViewText(R.id.tsk_header, "TASKS · $doneCount/${tasks.take(3).size} DONE")
+        rv.setTextColor(R.id.tsk_header, palette.accentColor)
+        return rv
+    }
+}

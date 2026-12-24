@@ -406,3 +406,35 @@ data class DataUsageSummary(
     val wifiMonthBytes: Long,
     val mobileMonthBytes: Long
 )
+
+@Serializable
+data class SmartStackConfig(
+    val slides: List<String> = listOf("WEATHER", "CLOCK", "BATTERY", "STEPS", "QUOTE"),
+    val activeIndex: Int = 0
+) {
+    companion object {
+        val ALL_SLIDES: List<String> = listOf("WEATHER", "CLOCK", "BATTERY", "STEPS", "QUOTE", "DATA")
+    }
+}
+
+@Serializable
+data class TaskItem(
+    val title: String,
+    val done: Boolean = false
+)
+
+@Serializable
+data class PomodoroState(
+    val running: Boolean = false,
+    val isBreak: Boolean = false,
+    val remainingMs: Long = 25 * 60_000L,
+    val endEpochMs: Long = 0L
+)
+
+@Serializable
+data class ComposerSlot(
+    val id: String,
+    val widgetId: String,
+    val spanCols: Int = 2,
+    val spanRows: Int = 2
+)

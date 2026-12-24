@@ -39,6 +39,10 @@ fun HomePreviewScreen(
     glassConfig: GlassStyleConfig,
     onRefreshAll: () -> Unit,
     onPinWidget: (Class<*>) -> Unit,
+    onOpenDetail: (com.liquidglass.widgets.core.data.WidgetCatalogEntry) -> Unit = { onPinWidget(it.providerClass) },
+    onOpenInstalled: () -> Unit = {},
+    onOpenSmartStack: () -> Unit = {},
+    onOpenComposer: () -> Unit = {},
     onOpenWidgets: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
     onOpenWallpapers: () -> Unit = {},
@@ -126,7 +130,10 @@ fun HomePreviewScreen(
                                 color = c.sub
                             )
                         }
-                        StudioChip(label = "Edit", selected = false, onClick = onOpenStudio)
+                        Row(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)) {
+                            StudioChip(label = "Installed", selected = false, onClick = onOpenInstalled)
+                            StudioChip(label = "Edit", selected = false, onClick = onOpenStudio)
+                        }
                     }
                 }
             }
@@ -165,6 +172,20 @@ fun HomePreviewScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickToolTile(
+                            title = "Smart Stack",
+                            subtitle = "Order rotating slides",
+                            onClick = onOpenSmartStack,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickToolTile(
+                            title = "Home Composer",
+                            subtitle = "Plan & pin layout",
+                            onClick = onOpenComposer,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
@@ -183,7 +204,7 @@ fun HomePreviewScreen(
                         widgetId = recommendedDigital.id,
                         wallKey = activeWall.collectionKey,
                         lightBackdrop = activeWall.isLight,
-                        onClick = { onPinWidget(recommendedDigital.providerClass) },
+                        onClick = { onOpenDetail(recommendedDigital) },
                         modifier = Modifier.weight(1f)
                     )
                     RecommendedWidgetTile(
@@ -192,7 +213,7 @@ fun HomePreviewScreen(
                         widgetId = recommendedWeather.id,
                         wallKey = activeWall.collectionKey,
                         lightBackdrop = activeWall.isLight,
-                        onClick = { onPinWidget(recommendedWeather.providerClass) },
+                        onClick = { onOpenDetail(recommendedWeather) },
                         modifier = Modifier.weight(1f)
                     )
                 }

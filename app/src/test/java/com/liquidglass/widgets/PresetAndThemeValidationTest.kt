@@ -85,7 +85,7 @@ class PresetAndThemeValidationTest {
         assertEquals("sunset_prism", ProceduralWallpaperGenerator.findByKey("dusk").id)
         assertEquals("arctic_mist", ProceduralWallpaperGenerator.findByKey("arctic").id)
         assertTrue(ProceduralWallpaperGenerator.findByKey("arctic").isLight)
-        assertEquals(22, WidgetRegistry.catalog.size)
+        assertEquals(29, WidgetRegistry.catalog.size)
         val favs = WidgetRegistry.filter(WidgetCategory.ALL, "", true, setOf("analog_clock", "uv_aqi"))
         assertEquals(2, favs.size)
     }
@@ -130,5 +130,11 @@ class PresetAndThemeValidationTest {
 
         assertTrue(com.liquidglass.widgets.core.data.BackupValidator.parseAndValidate("{\"version\":99}").isFailure)
         assertTrue(com.liquidglass.widgets.core.data.BackupValidator.parseAndValidate("{bad").isFailure)
+
+        listOf("smart_stack", "tasks", "notes", "pomodoro", "shortcuts_dock", "media_player", "agenda").forEach { id ->
+            assertTrue("Missing P1 widget $id", WidgetRegistry.resolveByIdOrAlias(id) != null)
+        }
+        assertTrue(com.liquidglass.widgets.core.data.SmartStackConfig().slides.isNotEmpty())
+        assertEquals(6, com.liquidglass.widgets.core.data.SmartStackConfig.ALL_SLIDES.size)
     }
 }

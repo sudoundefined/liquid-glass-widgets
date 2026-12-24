@@ -63,6 +63,7 @@ fun WidgetLibraryScreen(
     uiPrefs: StudioUiPrefs,
     onToggleFavorite: (String) -> Unit,
     onAddWidget: (WidgetCatalogEntry) -> Unit,
+    onOpenDetail: (WidgetCatalogEntry) -> Unit = onAddWidget,
     onOpenSettings: () -> Unit
 ) {
     val c = LocalStudioColors.current
@@ -271,10 +272,12 @@ private fun WidgetLibraryTile(
     isAdded: Boolean,
     onToggleFav: () -> Unit,
     onAdd: () -> Unit,
+    onOpenDetail: () -> Unit = onAdd,
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
     Surface(
+        onClick = onOpenDetail,
         shape = RoundedCornerShape(PrismaticRadius.card),
         color = c.surface,
         border = BorderStroke(1.dp, c.edge),

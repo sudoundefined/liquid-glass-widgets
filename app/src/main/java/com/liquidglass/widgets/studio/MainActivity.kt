@@ -58,6 +58,9 @@ private enum class AppRoute {
     ONBOARDING,
     HOME,
     WIDGETS,
+    WIDGET_DETAIL,
+    SMART_STACK,
+    COMPOSER,
     STUDIO,
     WALLPAPERS,
     THEMES,
@@ -122,6 +125,9 @@ private fun LiquidGlassAppRoot(
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var initializedRoute by remember { mutableStateOf(false) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
+    var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
+    var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }
+    var showInstalledSheet by remember { mutableStateOf(false) }
     var studioTab by remember { mutableStateOf(StudioEditorTab.MATERIAL) }
     var modalState by remember { mutableStateOf<PresetModalState?>(null) }
 
@@ -144,6 +150,12 @@ private fun LiquidGlassAppRoot(
             settingsBackRoute = if (route == AppRoute.ONBOARDING || route == AppRoute.SETTINGS) AppRoute.HOME else route
         }
         route = target
+    }
+
+    fun openWidgetDetail(entry: com.liquidglass.widgets.core.data.WidgetCatalogEntry) {
+        detailBackRoute = if (route == AppRoute.WIDGET_DETAIL) detailBackRoute else route
+        selectedWidgetDetail = entry
+        route = AppRoute.WIDGET_DETAIL
     }
 
     fun recordUndo() {
@@ -217,6 +229,7 @@ private fun LiquidGlassAppRoot(
     BackHandler(enabled = route != AppRoute.HOME && route != AppRoute.ONBOARDING) {
         route = when (route) {
             AppRoute.SETTINGS -> settingsBackRoute
+            AppRoute.WIDGET_DETAIL -> detailBackRoute
             AppRoute.THEMES -> AppRoute.WALLPAPERS
             else -> AppRoute.HOME
         }
@@ -232,7 +245,7 @@ private fun LiquidGlassAppRoot(
 
     val activeNavDestination = when (route) {
         AppRoute.HOME -> MainNavDestination.HOME
-        AppRoute.WIDGETS -> MainNavDestination.WIDGETS
+        AppRoute.WIDGETS, AppRoute.WIDGET_DETAIL -> MainNavDestination.WIDGETS
         AppRoute.STUDIO -> MainNavDestination.STUDIO
         AppRoute.WALLPAPERS, AppRoute.THEMES -> MainNavDestination.WALLPAPERS
         else -> MainNavDestination.HOME
@@ -302,6 +315,10 @@ private fun LiquidGlassAppRoot(
                             showMessage("Refreshed all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widget providers")
                         },
                         onPinWidget = { cls -> pinWidget(cls) },
+                        onOpenDetail = ::openWidgetDetail,
+                        onOpenInstalled = { showInstalledSheet = true },
+                        onOpenSmartStack = { navigateTo(AppRoute.SMART_STACK) },
+                        onOpenComposer = { navigateTo(AppRoute.COMPOSER) },
                         onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
                         onOpenStudio = { navigateTo(AppRoute.STUDIO) },
                         onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
@@ -320,7 +337,50 @@ private fun LiquidGlassAppRoot(
                             scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWidgetIds = next)) }
                         },
                         onAddWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onOpenDetail = ::openWidgetDetail,
                         onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.WIDGET_DETAIL -> {
+                        val detailEntry = selectedWidgetDetail ?: com.liquidglass.widgets.core.data.WidgetRegistry.catalog.first()
+                        WidgetDetailScreen(
+                            entry = detailEntry,
+                            glassConfig = glassConfig,
+                            isFavorite = detailEntry.id in uiPrefs.favoriteWidgetIds,
+                            onBack = { route = detailBackRoute },
+                            onToggleFavorite = {
+                                val next = if (detailEntry.id in uiPrefs.favoriteWidgetIds) {
+                                    uiPrefs.favoriteWidgetIds - detailEntry.id
+                                } else {
+                                    uiPrefs.favoriteWidgetIds + detailEntry.id
+                                }
+                                scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWidgetIds = next)) }
+                            },
+                            onPinWidget = { pinWidget(detailEntry.providerClass, detailEntry.id) },
+                            onOpenStudio = { navigateTo(AppRoute.STUDIO) },
+                            onOpenInstalled = { showInstalledSheet = true },
+                            onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                        )
+                    }
+
+                    AppRoute.SMART_STACK -> SmartStackScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onBack = { route = AppRoute.HOME },
+                        onPinStack = {
+                            pinWidget(com.liquidglass.widgets.widgets.smart.SmartStackWidget::class.java, "smart_stack")
+                        },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
+                    )
+
+                    AppRoute.COMPOSER -> ComposerScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onBack = { route = AppRoute.HOME },
+                        onPinWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
                     )
 
                     AppRoute.STUDIO -> GlassStudioScreen(
@@ -547,4 +607,13 @@ private fun LiquidGlassAppRoot(
             }
         }
     )
+
+    if (showInstalledSheet) {
+        InstalledWidgetsSheet(
+            prefs = prefs,
+            glassConfig = glassConfig,
+            onDismiss = { showInstalledSheet = false },
+            onToast = ::showMessage
+        )
+    }
 }
