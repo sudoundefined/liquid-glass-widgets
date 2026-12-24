@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -25,6 +26,7 @@ import com.liquidglass.widgets.core.glass.SurfaceFinish
  *
  * Direction: Prismatic — matte companion surfaces, expressive glass widgets.
  */
+@OptIn(ExperimentalTextApi::class)
 object PrismaticFonts {
     /**
      * Expressive heading typeface: Manrope variable font (SIL OFL 1.1).
