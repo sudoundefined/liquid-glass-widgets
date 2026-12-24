@@ -188,8 +188,42 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.html
 
+      - name: Publish QA prerelease APK (direct mobile download)
+        if: success() && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-qa')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TAG="${{ github.ref_name }}"
+          SRC="app/build/outputs/apk/debug/app-debug.apk"
+          OUT="/tmp/LiquidGlassWidgets-${TAG}.apk"
+          cp "$SRC" "$OUT"
+          SIZE=$(stat -c %s "$OUT")
+          SHA=$(sha256sum "$OUT" | awk '{print $1}')
+          cat > /tmp/release-notes.md <<EOF
+          Direct Kotlin/Compose QA debug APK (no zip extraction required).
+
+          - **File:** \`LiquidGlassWidgets-${TAG}.apk\`
+          - **Size:** \`${SIZE}\` bytes
+          - **SHA-256:** \`${SHA}\`
+          - **SDK:** \`minSdk 34\` (Android 14+) · \`targetSdk 36\`
+          - **Fonts:** Manrope & Roboto Flex variable fonts (SIL OFL 1.1) bound & bundled
+          - **Signing:** Android Debug key (**QA sideload only, not for Google Play**)
+
+          ### Install on phone
+          1. If an older build with a different signing key (e.g. the Java sideload APK) is installed, **uninstall it first**.
+          2. Tap **\`LiquidGlassWidgets-${TAG}.apk\`** below to download and install directly.
+          3. Allow installing from your browser/Files app if prompted.
+          EOF
+          if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT" --clobber -R "${{ github.repository }}"
+            gh release edit "$TAG" --prerelease --title "Liquid Glass Widgets ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
+          else
+            gh release create "$TAG" "$OUT" --prerelease --title "Liquid Glass Widgets ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
+          fi
+
       - name: Build release AAB (unsigned unless RELEASE_STORE_FILE configured)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-qa')
         env:
           RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
