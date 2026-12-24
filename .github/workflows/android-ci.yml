@@ -33,11 +33,53 @@ jobs:
         with:
           gradle-version: "8.8"
 
+      - name: Download & verify OFL Prismatic fonts (Manrope & Roboto Flex)
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/download_prismatic_fonts.sh 2>&1 | tee /tmp/fonts-ci.log
+
       - name: Compile, unit test, lint, and assemble debug APK
         shell: bash
         run: |
           set -o pipefail
           gradle --no-daemon testDebugUnitTest lintDebug assembleDebug 2>&1 | tee /tmp/gradle-ci.log
+
+      - name: Verify built APK artifact (checksum, badging, permissions, zipalign, apksigner, fonts)
+        if: always()
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          if [ ! -f "$APK" ]; then
+            echo "APK missing: $APK" | tee /tmp/apk-verify.log
+            exit 0
+          fi
+          {
+            echo "### APK Verification"
+            echo "- Path: \`$APK\`"
+            echo "- Size: \`$(stat -c %s "$APK")\` bytes"
+            echo "- SHA-256: \`$(sha256sum "$APK" | awk '{print $1}')\`"
+            echo "- Build-tools: \`$(basename "$BUILD_TOOLS")\`"
+            echo ""
+            echo "**Bundled fonts & licenses:**"
+            echo '```text'
+            unzip -l "$APK" | grep -E "res/font/|assets/licenses/" || echo "NONE FOUND"
+            echo '```'
+            echo "**Badging:**"
+            echo '```text'
+            "$BUILD_TOOLS/aapt2" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label:|application-icon-|launchable-activity:)"
+            echo '```'
+            echo "**Permissions:**"
+            echo '```text'
+            "$BUILD_TOOLS/aapt2" dump permissions "$APK"
+            echo '```'
+            echo "**zipalign & apksigner:**"
+            echo '```text'
+            if "$BUILD_TOOLS/zipalign" -c 4 "$APK"; then echo "zipalign -c 4: OK"; else echo "zipalign -c 4: FAILED"; fi
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | head -n 25
+            echo '```'
+          } > /tmp/apk-verify.log 2>&1 || true
 
       - name: Post CI summary comment to commit
         if: always()
@@ -50,6 +92,12 @@ jobs:
 
           lines = []
           lines.append(f"### Android CI Summary (`${{ job.status }}`)")
+          if os.path.exists("/tmp/fonts-ci.log"):
+              with open("/tmp/fonts-ci.log", "r", errors="replace") as fh:
+                  flines = [l for l in fh.read().splitlines() if l.startswith(("FONT_OK", "LICENSE_OK", "Downloading", "curl:"))]
+              if flines:
+                  lines.append("\n**Font download & verification:**\n```text\n" + "\n".join(flines[:12]) + "\n```")
+
           apk_list = sorted(glob.glob("app/build/outputs/apk/debug/*.apk"))
           if apk_list:
               for p in apk_list:
@@ -94,13 +142,17 @@ jobs:
               lines.append(f"- Lint issues: `{sev_counts}`")
               lines.extend(err_items[:20])
 
+          if os.path.exists("/tmp/apk-verify.log"):
+              with open("/tmp/apk-verify.log", "r", errors="replace") as fh:
+                  lines.append("\n" + fh.read()[:12000])
+
           if os.path.exists("/tmp/gradle-ci.log"):
               with open("/tmp/gradle-ci.log", "r", errors="replace") as fh:
                   txt = fh.read().splitlines()
               interesting = [l for l in txt if any(k in l for k in ("e: file://", "ERROR:", "FAILURE:", "What went wrong:", "Could not ", "Execution failed for task"))]
               if interesting:
                   lines.append("\n**Key errors:**\n```text\n" + "\n".join(interesting[:40]) + "\n```")
-              lines.append("\n**Log tail:**\n```text\n" + "\n".join(txt[-80:]) + "\n```")
+              lines.append("\n**Log tail:**\n```text\n" + "\n".join(txt[-50:]) + "\n```")
 
           print("\n".join(lines)[:60000])
           PY
