@@ -9,10 +9,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.SurfaceFinish
 
@@ -24,18 +27,53 @@ import com.liquidglass.widgets.core.glass.SurfaceFinish
  */
 object PrismaticFonts {
     /**
-     * Expressive heading typeface: Manrope (OFL).
-     * Defaults to system sans-serif until verified font binaries are bundled via
-     * `scripts/download_prismatic_fonts.sh`.
+     * Expressive heading typeface: Manrope variable font (SIL OFL 1.1).
+     * Bundled at `res/font/manrope_variable.ttf` (license in `assets/licenses/MANROPE_OFL.txt`).
      */
-    val Display: FontFamily = FontFamily.SansSerif
+    val Display: FontFamily = FontFamily(
+        Font(
+            resId = R.font.manrope_variable,
+            weight = FontWeight(650),
+            variationSettings = FontVariation.Settings(FontVariation.weight(650))
+        ),
+        Font(
+            resId = R.font.manrope_variable,
+            weight = FontWeight(700),
+            variationSettings = FontVariation.Settings(FontVariation.weight(700))
+        )
+    )
 
     /**
-     * Body, controls, and tabular numerical typeface: Roboto Flex (OFL).
-     * Defaults to system sans-serif until verified font binaries are bundled via
-     * `scripts/download_prismatic_fonts.sh`.
+     * Body, controls, and tabular numerical typeface: Roboto Flex variable font (SIL OFL 1.1).
+     * Bundled at `res/font/roboto_flex_variable.ttf` (license in `assets/licenses/ROBOTOFLEX_OFL.txt`).
      */
-    val Body: FontFamily = FontFamily.SansSerif
+    val Body: FontFamily = FontFamily(
+        Font(
+            resId = R.font.roboto_flex_variable,
+            weight = FontWeight(400),
+            variationSettings = FontVariation.Settings(FontVariation.weight(400))
+        ),
+        Font(
+            resId = R.font.roboto_flex_variable,
+            weight = FontWeight(500),
+            variationSettings = FontVariation.Settings(FontVariation.weight(500))
+        ),
+        Font(
+            resId = R.font.roboto_flex_variable,
+            weight = FontWeight(550),
+            variationSettings = FontVariation.Settings(FontVariation.weight(550))
+        ),
+        Font(
+            resId = R.font.roboto_flex_variable,
+            weight = FontWeight(600),
+            variationSettings = FontVariation.Settings(FontVariation.weight(600))
+        ),
+        Font(
+            resId = R.font.roboto_flex_variable,
+            weight = FontWeight(700),
+            variationSettings = FontVariation.Settings(FontVariation.weight(700))
+        )
+    )
 }
 
 object PrismaticSpace {

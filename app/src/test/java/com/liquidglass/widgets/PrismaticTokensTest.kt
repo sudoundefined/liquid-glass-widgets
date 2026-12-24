@@ -75,4 +75,14 @@ class PrismaticTokensTest {
         assertEquals(20f, PrismaticRadius.card.value, 0.01f)
         assertEquals(16f, PrismaticSpace.lg.value, 0.01f)
     }
+
+    @Test
+    fun prismaticFontsBoundToBundledVariableResources() {
+        val display = com.liquidglass.widgets.studio.PrismaticFonts.Display
+        val body = com.liquidglass.widgets.studio.PrismaticFonts.Body
+        assertTrue(display is androidx.compose.ui.text.font.FontListFontFamily)
+        assertTrue(body is androidx.compose.ui.text.font.FontListFontFamily)
+        assertEquals(2, (display as androidx.compose.ui.text.font.FontListFontFamily).fonts.size)
+        assertEquals(5, (body as androidx.compose.ui.text.font.FontListFontFamily).fonts.size)
+    }
 }
