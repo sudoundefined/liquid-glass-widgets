@@ -1,0 +1,370 @@
+package com.liquidglass.widgets.core.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.util.CalculatorState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.LocalDate
+import java.util.Locale
+
+private val Context.glassDataStore: DataStore<Preferences> by preferencesDataStore(name = "liquid_glass_prefs")
+
+object DefaultQuotes {
+    val curated: List<QuoteItem> = listOf(
+        QuoteItem("Simplicity is about subtracting the obvious and adding the meaningful.", "John Maeda"),
+        QuoteItem("Details are not the details. They make the design.", "Charles Eames"),
+        QuoteItem("The best way to predict the future is to invent it.", "Alan Kay"),
+        QuoteItem("Small daily improvements over time lead to stunning results.", "Robin Sharma"),
+        QuoteItem("Clarity affords focus.", "Thomas Leonard"),
+        QuoteItem("Move calmly, build deliberately, keep what matters.", "Studio Note"),
+        QuoteItem("What you do every day matters more than what you do once in a while.", "Gretchen Rubin"),
+        QuoteItem("Design is the silent ambassador of your attention.", "Paul Rand"),
+        QuoteItem("Consistency turns tiny habits into lasting momentum.", "James Clear"),
+        QuoteItem("Make it simple, but significant.", "Don Draper")
+    )
+}
+
+class GlassPreferencesRepository(private val context: Context) {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private object Keys {
+        val GLASS_CONFIG = stringPreferencesKey("glass_config")
+        val UNITS_CONFIG = stringPreferencesKey("units_config")
+        val WEATHER_CACHE = stringPreferencesKey("weather_cache")
+        val CURRENCY_CACHE = stringPreferencesKey("currency_cache")
+        val HYDRATION_STATE = stringPreferencesKey("hydration_state")
+        val QUOTE_INDEX = intPreferencesKey("quote_index")
+        val CUSTOM_QUOTES = stringPreferencesKey("custom_quotes")
+        val COUNTDOWNS = stringPreferencesKey("countdowns")
+        val CALC_STATE = stringPreferencesKey("calc_state")
+        val TORCH_ON = booleanPreferencesKey("torch_on")
+        val STEP_DATE = stringPreferencesKey("step_date")
+        val STEP_BASELINE = longPreferencesKey("step_baseline")
+        val STEP_TODAY = longPreferencesKey("step_today")
+        val BT_BATTERY_MAP = stringPreferencesKey("bt_battery_map")
+        val UI_PREFS = stringPreferencesKey("studio_ui_prefs")
+        val SAVED_PRESETS = stringPreferencesKey("saved_glass_presets")
+        val PREVIOUS_GLASS_SNAPSHOT = stringPreferencesKey("previous_glass_snapshot")
+        val APPEARANCE_PREVIOUS = stringPreferencesKey("appearance_previous")
+        fun widgetOverride(id: Int) = stringPreferencesKey("widget_override_$id")
+    }
+
+    val glassConfigFlow: Flow<GlassStyleConfig> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.GLASS_CONFIG], GlassStyleConfig())
+    }
+
+    val unitsConfigFlow: Flow<UnitsConfig> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.UNITS_CONFIG], defaultUnitsForLocale())
+    }
+
+    val uiPrefsFlow: Flow<StudioUiPrefs> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
+    }
+
+    val savedPresetsFlow: Flow<List<SavedGlassPreset>> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.SAVED_PRESETS], emptyList())
+    }
+
+    val previousSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { prefs ->
+        val raw = prefs[Keys.PREVIOUS_GLASS_SNAPSHOT]
+        if (raw.isNullOrBlank()) null else runCatching { json.decodeFromString<GlassPresetSnapshot>(raw) }.getOrNull()
+    }
+
+    val appearancePreviousFlow: Flow<AppearanceSnapshot> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.APPEARANCE_PREVIOUS], AppearanceSnapshot())
+    }
+
+    suspend fun getGlassConfig(): GlassStyleConfig = glassConfigFlow.first()
+    suspend fun saveGlassConfig(config: GlassStyleConfig) {
+        context.glassDataStore.edit { it[Keys.GLASS_CONFIG] = json.encodeToString(config) }
+    }
+
+    suspend fun getUnitsConfig(): UnitsConfig = unitsConfigFlow.first()
+    suspend fun saveUnitsConfig(config: UnitsConfig) {
+        context.glassDataStore.edit { it[Keys.UNITS_CONFIG] = json.encodeToString(config) }
+    }
+
+    suspend fun getUiPrefs(): StudioUiPrefs = uiPrefsFlow.first()
+    suspend fun saveUiPrefs(prefsValue: StudioUiPrefs) {
+        context.glassDataStore.edit { it[Keys.UI_PREFS] = json.encodeToString(prefsValue) }
+    }
+
+    suspend fun getSavedPresets(): List<SavedGlassPreset> = savedPresetsFlow.first()
+    suspend fun saveSavedPresets(presets: List<SavedGlassPreset>) {
+        context.glassDataStore.edit { it[Keys.SAVED_PRESETS] = json.encodeToString(presets) }
+    }
+
+    suspend fun savePreviousSnapshot(snapshot: GlassPresetSnapshot?) {
+        context.glassDataStore.edit {
+            if (snapshot == null) it.remove(Keys.PREVIOUS_GLASS_SNAPSHOT)
+            else it[Keys.PREVIOUS_GLASS_SNAPSHOT] = json.encodeToString(snapshot)
+        }
+    }
+
+    suspend fun saveAppearancePrevious(snapshot: AppearanceSnapshot) {
+        context.glassDataStore.edit { it[Keys.APPEARANCE_PREVIOUS] = json.encodeToString(snapshot) }
+    }
+
+    suspend fun exportBackupJson(): String {
+        val glass = getGlassConfig()
+        val units = getUnitsConfig()
+        val ui = getUiPrefs()
+        val presets = getSavedPresets()
+        val pretty = Json { prettyPrint = true; encodeDefaults = true }
+        val payload = LiquidGlassBackupPayload(
+            snapshot = GlassPresetSnapshot.fromConfig(glass),
+            appearance = ui.appearance,
+            dynamicColor = ui.dynamicColor,
+            widgetSize = ui.defaultWidgetSize,
+            refreshMinutes = ui.refreshMinutes,
+            batterySaver = ui.batterySaver,
+            proPreview = false,
+            city = units.cityName,
+            useFahrenheit = units.useFahrenheit,
+            use24HourClock = units.use24HourClock,
+            dateFormat = ui.dateFormat,
+            baseCurrency = units.baseCurrency,
+            targetCurrency = units.targetCurrency,
+            bedsideMode = ui.bedsideMode,
+            bedsideEnabled = ui.bedsideEnabled,
+            bedsideQuickTile = ui.bedsideQuickTile,
+            presets = presets
+        )
+        return pretty.encodeToString(LiquidGlassBackupPayload.serializer(), payload)
+    }
+
+    suspend fun applyBackupPayload(payload: LiquidGlassBackupPayload, replacePresets: Boolean) {
+        val currentGlass = getGlassConfig()
+        val currentUnits = getUnitsConfig()
+        val currentUi = getUiPrefs()
+        val currentPresets = getSavedPresets()
+
+        saveGlassConfig(payload.snapshot.applyTo(currentGlass))
+        saveUnitsConfig(
+            currentUnits.copy(
+                cityName = payload.city,
+                useFahrenheit = payload.useFahrenheit,
+                use24HourClock = payload.use24HourClock,
+                baseCurrency = payload.baseCurrency,
+                targetCurrency = payload.targetCurrency
+            )
+        )
+        saveUiPrefs(
+            currentUi.copy(
+                appearance = payload.appearance,
+                dynamicColor = payload.dynamicColor,
+                defaultWidgetSize = payload.widgetSize,
+                refreshMinutes = if (payload.batterySaver && payload.refreshMinutes < 60) 60 else payload.refreshMinutes,
+                batterySaver = payload.batterySaver,
+                dateFormat = payload.dateFormat,
+                bedsideMode = payload.bedsideMode,
+                bedsideEnabled = payload.bedsideEnabled,
+                bedsideQuickTile = payload.bedsideQuickTile,
+                appliedThemeKey = payload.snapshot.theme
+            )
+        )
+        val mergedPresets = if (replacePresets) {
+            payload.presets
+        } else {
+            val existingIds = currentPresets.map { it.id }.toSet()
+            currentPresets + payload.presets.filterNot { it.id in existingIds }
+        }
+        saveSavedPresets(mergedPresets)
+    }
+
+    suspend fun getWidgetOverride(appWidgetId: Int): WidgetConfigOverride {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
+    }
+
+    suspend fun saveWidgetOverride(appWidgetId: Int, override: WidgetConfigOverride) {
+        context.glassDataStore.edit {
+            it[Keys.widgetOverride(appWidgetId)] = json.encodeToString(override)
+        }
+    }
+
+    suspend fun deleteWidgetOverride(appWidgetId: Int) {
+        context.glassDataStore.edit { it.remove(Keys.widgetOverride(appWidgetId)) }
+    }
+
+    suspend fun getEffectiveGlassConfig(appWidgetId: Int): GlassStyleConfig {
+        val base = getGlassConfig()
+        val over = getWidgetOverride(appWidgetId)
+        return if (over.preset != null) {
+            base.copy(
+                preset = over.preset,
+                glassMaterial = over.preset.toGlassMaterial()
+            )
+        } else {
+            base
+        }
+    }
+
+    suspend fun getWeatherCache(): WeatherSnapshot {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.WEATHER_CACHE], WeatherSnapshot())
+    }
+
+    suspend fun saveWeatherCache(snapshot: WeatherSnapshot) {
+        context.glassDataStore.edit { it[Keys.WEATHER_CACHE] = json.encodeToString(snapshot) }
+    }
+
+    suspend fun getCurrencyCache(): CurrencySnapshot {
+        val prefs = context.glassDataStore.data.first()
+        val units = getUnitsConfig()
+        val fallback = CurrencySnapshot(base = units.baseCurrency, target = units.targetCurrency)
+        return decode(prefs[Keys.CURRENCY_CACHE], fallback)
+    }
+
+    suspend fun saveCurrencyCache(snapshot: CurrencySnapshot) {
+        context.glassDataStore.edit { it[Keys.CURRENCY_CACHE] = json.encodeToString(snapshot) }
+    }
+
+    suspend fun getHydrationState(): HydrationState {
+        val today = LocalDate.now().toString()
+        val prefs = context.glassDataStore.data.first()
+        val current = decode(prefs[Keys.HYDRATION_STATE], HydrationState(dateKey = today))
+        return if (current.dateKey == today) current
+        else current.copy(dateKey = today, consumedMl = 0, habitDoneToday = false)
+    }
+
+    suspend fun saveHydrationState(state: HydrationState) {
+        context.glassDataStore.edit { it[Keys.HYDRATION_STATE] = json.encodeToString(state) }
+    }
+
+    suspend fun getQuotesDeck(): List<QuoteItem> {
+        val prefs = context.glassDataStore.data.first()
+        val custom = decode(prefs[Keys.CUSTOM_QUOTES], emptyList<QuoteItem>())
+        return custom + DefaultQuotes.curated
+    }
+
+    suspend fun addCustomQuote(text: String, author: String) {
+        if (text.isBlank()) return
+        context.glassDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.CUSTOM_QUOTES], emptyList<QuoteItem>())
+            val updated = listOf(QuoteItem(text.trim(), author.trim().ifBlank { "Personal" })) + current
+            prefs[Keys.CUSTOM_QUOTES] = json.encodeToString(updated)
+            prefs[Keys.QUOTE_INDEX] = 0
+        }
+    }
+
+    suspend fun getCurrentQuote(): QuoteItem {
+        val prefs = context.glassDataStore.data.first()
+        val deck = getQuotesDeck()
+        val idx = (prefs[Keys.QUOTE_INDEX] ?: 0).mod(deck.size.coerceAtLeast(1))
+        return deck.getOrElse(idx) { DefaultQuotes.curated.first() }
+    }
+
+    suspend fun shuffleQuote(): QuoteItem {
+        val deck = getQuotesDeck()
+        var nextQuote = DefaultQuotes.curated.first()
+        context.glassDataStore.edit { prefs ->
+            val nextIdx = ((prefs[Keys.QUOTE_INDEX] ?: 0) + 1).mod(deck.size.coerceAtLeast(1))
+            prefs[Keys.QUOTE_INDEX] = nextIdx
+            nextQuote = deck[nextIdx]
+        }
+        return nextQuote
+    }
+
+    suspend fun getCountdowns(): List<CountdownEvent> {
+        val prefs = context.glassDataStore.data.first()
+        val stored = decode(prefs[Keys.COUNTDOWNS], emptyList<CountdownEvent>())
+        if (stored.isNotEmpty()) return stored
+        val now = System.currentTimeMillis()
+        val newYearTarget = LocalDate.of(LocalDate.now().year + 1, 1, 1)
+            .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return listOf(
+            CountdownEvent(
+                id = "default_new_year",
+                title = "New Year ${LocalDate.now().year + 1}",
+                targetEpochMs = newYearTarget,
+                startEpochMs = now - 86_400_000L * 30L
+            )
+        )
+    }
+
+    suspend fun saveCountdowns(events: List<CountdownEvent>) {
+        context.glassDataStore.edit { it[Keys.COUNTDOWNS] = json.encodeToString(events) }
+    }
+
+    suspend fun getCalculatorState(): CalculatorState {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.CALC_STATE], CalculatorState())
+    }
+
+    suspend fun saveCalculatorState(state: CalculatorState) {
+        context.glassDataStore.edit { it[Keys.CALC_STATE] = json.encodeToString(state) }
+    }
+
+    suspend fun isTorchOn(): Boolean = context.glassDataStore.data.first()[Keys.TORCH_ON] ?: false
+    suspend fun setTorchOn(enabled: Boolean) {
+        context.glassDataStore.edit { it[Keys.TORCH_ON] = enabled }
+    }
+
+    suspend fun getStepSensorState(): Triple<String, Long, Long> {
+        val prefs = context.glassDataStore.data.first()
+        return Triple(
+            prefs[Keys.STEP_DATE] ?: "",
+            prefs[Keys.STEP_BASELINE] ?: -1L,
+            prefs[Keys.STEP_TODAY] ?: 0L
+        )
+    }
+
+    suspend fun saveStepSensorState(dateKey: String, baseline: Long, todaySteps: Long) {
+        context.glassDataStore.edit {
+            it[Keys.STEP_DATE] = dateKey
+            it[Keys.STEP_BASELINE] = baseline
+            it[Keys.STEP_TODAY] = todaySteps.coerceAtLeast(0L)
+        }
+    }
+
+    suspend fun updateBluetoothBattery(deviceName: String, levelPct: Int) {
+        if (levelPct !in 0..100) return
+        context.glassDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.BT_BATTERY_MAP], emptyMap<String, Int>()).toMutableMap()
+            current[deviceName] = levelPct
+            prefs[Keys.BT_BATTERY_MAP] = json.encodeToString(current)
+        }
+    }
+
+    suspend fun getCachedBluetoothBatteries(): Map<String, Int> {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.BT_BATTERY_MAP], emptyMap())
+    }
+
+    private fun defaultUnitsForLocale(): UnitsConfig {
+        val country = Locale.getDefault().country.uppercase(Locale.US)
+        val imperial = country in setOf("US", "LR", "MM")
+        return UnitsConfig(
+            useFahrenheit = imperial,
+            useMph = imperial,
+            use24HourClock = false,
+            cityName = if (imperial) "San Francisco" else "Bengaluru",
+            latitude = if (imperial) 37.7749 else 12.9716,
+            longitude = if (imperial) -122.4194 else 77.5946,
+            baseCurrency = if (country == "IN" || !imperial) "INR" else "USD",
+            targetCurrency = if (country == "IN" || !imperial) "USD" else "EUR"
+        )
+    }
+
+    private inline fun <reified T> decode(raw: String?, fallback: T): T {
+        if (raw.isNullOrBlank()) return fallback
+        return runCatching { json.decodeFromString<T>(raw) }.getOrDefault(fallback)
+    }
+}

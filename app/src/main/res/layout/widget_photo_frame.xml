@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/pf_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no" />
+    <TextView
+        android:id="@+id/pf_caption"
+        style="@style/Widget.GlassText.Medium"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="12dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:background="@drawable/bg_glass_pill"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="3dp"
+        android:textSize="10sp"
+        android:textColor="@color/ink_light_primary" />
+</FrameLayout>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Liquid Glass — Prismatic UI Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--background:#11141E;--surface:#1B2030;--surfaceRaised:#252C3E;--outline:#343C50;--outlineStrong:#78849B;--primary:#B8F3DF;--onPrimary:#102D32;--primaryContainer:#244F49;--onPrimaryContainer:#C9F8E8;--onBackground:#F4F5FA;--onSurface:#F4F5FA;--onSurfaceVariant:#AFB7CB;--success:#9BE8C3;--warning:#FFD37D;--error:#FFB4AB;--info:#A6CDFF;--display:Manrope,Arial,sans-serif;--body:"Roboto Flex",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--onBackground);background:var(--background);font-family:var(--body);font-size:14px;line-height:1.5}a{color:var(--primary);text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary);outline-offset:3px}h1,h2,h3,p{margin:0}h1,h2,h3,h4{font-family:var(--display)}h1{font-size:clamp(38px,5vw,64px);line-height:1.02;letter-spacing:-3px;font-weight:700}h2{font-size:30px;line-height:1.14;letter-spacing:-.8px}h3{font-size:18px;letter-spacing:-.35px}h4{margin:0;font-size:15px}p{color:var(--onSurfaceVariant)}.wrap{width:min(1160px,calc(100% - 44px));margin:0 auto}.masthead{position:sticky;top:0;z-index:10;background:var(--background);border-bottom:1px solid var(--outline)}.mast-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:72px}.brand{display:flex;align-items:center;gap:11px;color:var(--onBackground);font:700 15px var(--display)}.logo{width:35px;height:35px;border-radius:11px;background:linear-gradient(145deg,#e3fff3,#77c6b3 48%,#3d6382);position:relative;box-shadow:inset 0 1px 1px white,0 3px 9px #0003;flex:none}.logo:after{content:"";position:absolute;inset:8px;transform:rotate(34deg);border:2px solid white;border-radius:6px;box-shadow:0 0 8px #ffffff88}.desktopnav{display:flex;gap:19px}.desktopnav a{color:var(--onSurfaceVariant);font-size:12px;font-weight:600}.desktopnav a:hover{color:var(--primary)}.segment{display:flex;align-items:center;gap:3px;padding:4px;background:var(--surfaceRaised);border:1px solid var(--outline);border-radius:14px;flex:none}.segment button{border:0;background:transparent;color:var(--onSurfaceVariant);padding:8px 13px;border-radius:10px;white-space:nowrap;font-size:12px;font-weight:600}.segment button[aria-pressed=true]{background:var(--primary);color:var(--onPrimary)}
+main{padding:30px 0 64px}.hero{display:grid;grid-template-columns:1fr 1.16fr;gap:36px;align-items:center;min-height:360px;overflow:hidden}.hero-copy{display:grid;gap:18px}.eyeline{display:flex;align-items:center;gap:7px;color:var(--primary);font-weight:650;font-size:12px;letter-spacing:.035em}.eyeline:before{content:"";width:8px;height:8px;background:var(--primary);border-radius:50%}.hero-copy p{font-size:17px;line-height:1.55;max-width:460px}.hero-copy h1 span{color:var(--primary)}.hero-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{border:1px solid var(--outlineStrong);border-radius:16px;min-height:52px;padding:13px 20px;font-weight:650;color:var(--onSurface);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}.btn.primary{border-color:var(--primary);background:var(--primary);color:var(--onPrimary)}.btn.tonal{border-color:var(--primaryContainer);background:var(--primaryContainer);color:var(--onPrimaryContainer)}.btn.text{border-color:transparent;color:var(--primary);background:none}.btn.small{min-height:42px;padding:9px 13px;font-size:12px}.btn:disabled{opacity:.44;cursor:not-allowed}.btn:not(:disabled):active{transform:scale(.98)}
+.mesh{position:relative;isolation:isolate;border-radius:28px;overflow:hidden;background:radial-gradient(ellipse at 4% 0%,#4580cc,transparent 48%),radial-gradient(ellipse at 90% 14%,#6f5fbc,transparent 55%),radial-gradient(ellipse at 50% 100%,#2aafad,transparent 55%),#142e54}.mesh:after{position:absolute;inset:0;content:'';background:linear-gradient(130deg,#ffffff1a,transparent 45%,#abc6f35e 100%);z-index:-1}.mesh:before{content:'';position:absolute;width:90%;height:95%;left:-12%;top:10%;border-radius:50%;border:36px solid #dcf3ff20;transform:rotate(-38deg);filter:blur(9px);z-index:-1}.mesh[data-wall="Aurora"]{background:radial-gradient(ellipse at 0% 10%,#c37673,transparent 54%),radial-gradient(ellipse at 100% 20%,#8f4086,transparent 55%),radial-gradient(ellipse at 45% 100%,#497f9d,transparent 64%),#313256}.mesh[data-wall="Arctic"]{background:radial-gradient(ellipse at 0% 0%,#95d7f7,transparent 58%),radial-gradient(ellipse at 100% 10%,#cabff4,transparent 66%),radial-gradient(ellipse at 30% 100%,#a8ead8,transparent 59%),#e2eef6}.mesh[data-wall="Emerald"]{background:radial-gradient(ellipse at 0% 0%,#328b71,transparent 58%),radial-gradient(ellipse at 100% 10%,#0f707e,transparent 66%),radial-gradient(ellipse at 30% 100%,#2d4d9b,transparent 59%),#123c4b}.mesh[data-wall="Sunset"]{background:radial-gradient(ellipse at 0% 0%,#da9553,transparent 58%),radial-gradient(ellipse at 100% 10%,#b54c73,transparent 66%),radial-gradient(ellipse at 30% 100%,#694394,transparent 59%),#402941}.mesh[data-wall="Obsidian"]{background:radial-gradient(ellipse at 0% 0%,#47536b,transparent 58%),radial-gradient(ellipse at 100% 10%,#282c3e,transparent 66%),radial-gradient(ellipse at 30% 100%,#64778d,transparent 59%),#161d2b}
+.hero-mesh{padding:30px;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:340px;align-content:center}.widget{--wf:#f7faff;--ws:#d7e5f4;--wa:#b8f3df;position:relative;isolation:isolate;color:var(--wf);display:flex;flex-direction:column;justify-content:space-between;gap:9px;padding:17px;border-radius:24px;border:1px solid #eaf8ff94;background:linear-gradient(145deg,#e4efff3c,#c4dbf51c 60%,#d2edf333);box-shadow:inset 0 1px 1px #fff9,0 12px 22px #07182e40;overflow:hidden;backdrop-filter:blur(20px);min-width:0}.widget:before{content:"";position:absolute;inset:0;z-index:-1;background:#0d203b30;border-radius:inherit}.widget.light-glass{--wf:#102d46;--ws:#2d4d68;--wa:#156b5d;background:linear-gradient(145deg,#ffffffa6,#e5f1f968);border-color:#ffffffc9}.widget.light-glass:before{background:#fbfdff22}.widget.dark-glass{--wf:#f7faff;--ws:#d7e5f4;--wa:#b8f3df;background:linear-gradient(145deg,#0b1729c7,#17253ae0);border-color:#ffffff47}.widget.dark-glass:before{background:none}.widget.wide{grid-column:span 2;min-height:142px}.widget.square{min-height:146px}.widget-label{font-size:11px;line-height:1.2;color:var(--ws);font-weight:650;letter-spacing:.06em;text-transform:uppercase}.widget-sub{color:var(--ws);font-size:12px;line-height:1.3}.widget-value{font-size:46px;line-height:1;letter-spacing:-1.8px;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}.widget-row{display:flex;align-items:center;justify-content:space-between;gap:7px}.widget-accent{color:var(--wa);font-size:12px;font-weight:650}.weather-symbol{min-width:65px;height:57px;position:relative}.weather-symbol:before{content:"";position:absolute;right:1px;top:0;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 28% 25%,#fff9d0,#ffd367 65%,#f6b653);box-shadow:0 0 21px #ffda8b55}.weather-symbol:after{content:"";position:absolute;bottom:3px;left:3px;width:48px;height:20px;border-radius:18px;background:linear-gradient(#f5fcff,#bbd3e8);box-shadow:10px -10px 0 -2px #f6fbff,0 -7px 0 -3px #e3f1ff}.ring{--pct:78%;width:90px;height:90px;background:conic-gradient(from -90deg,var(--wa) 0 var(--pct),#ffffff2f var(--pct));padding:6px;border-radius:50%;display:grid;place-items:center;margin:auto;box-shadow:0 0 15px #c5f6d81a;color:var(--wf)}.ring-inner{width:100%;height:100%;border-radius:50%;background:#223a53;display:grid;place-items:center;align-content:center;gap:0;color:#f7faff}.ring-inner b{font-size:24px;line-height:1.1;letter-spacing:-1px}.ring-inner small{font-size:9px;color:#b9d8dd}.mini-clock{font-size:39px;letter-spacing:-1.9px;font-weight:550;font-variant-numeric:tabular-nums}.widget .bar{background:#ffffff25;height:6px;border-radius:12px;overflow:hidden}.widget .bar i{display:block;height:100%;width:64%;border-radius:inherit;background:var(--wa)}
+section{scroll-margin-top:90px;margin-top:44px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:18px}.section-head p{font-size:14px;margin-top:5px;max-width:660px}.panel{background:var(--surface);border:1px solid var(--outline);border-radius:24px;padding:20px;min-width:0}.panel h3{margin-bottom:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stack{display:grid;gap:14px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}.panel-head h3{margin:0}.sub{color:var(--onSurfaceVariant);font-size:12px}.color-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.swatch{min-width:0;border:1px solid var(--outline);border-radius:15px;overflow:hidden;text-align:left;background:var(--surfaceRaised);color:var(--onSurface);padding:0}.swatch .sample{height:72px;border-bottom:1px solid var(--outline);display:block}.swatch .swatch-info{display:block;padding:9px}.swatch b{font-size:12px;display:block;line-height:1.2}.swatch small{color:var(--onSurfaceVariant);font-size:10px;display:block;font-family:monospace;margin-top:4px}.swatch:hover{outline:1px solid var(--primary)}.type-line{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;border-bottom:1px solid var(--outline);padding:14px 0}.type-line:last-child{border-bottom:0}.type-line .meta{color:var(--onSurfaceVariant);font-size:11px}.type-line .meta strong{display:block;color:var(--onSurface);font-size:12px}.type-example{line-height:1.1;overflow-wrap:anywhere}.font-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.font-pair .font-card{padding:15px;background:var(--surfaceRaised);border-radius:16px;border:1px solid var(--outline)}.font-card .letter{font-size:52px;line-height:1;letter-spacing:-3px}.font-card small{color:var(--onSurfaceVariant)}.font-card h3{margin:8px 0 3px}.radii{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.radius-cell{text-align:center;display:grid;gap:6px;justify-items:center;color:var(--onSurfaceVariant);font-size:11px}.radius-shape{height:49px;width:min(100%,64px);background:var(--primaryContainer);border:1px solid var(--outlineStrong)}.space-row{display:grid;gap:10px}.space-line{display:grid;grid-template-columns:40px 1fr 40px;gap:10px;align-items:center;color:var(--onSurfaceVariant);font-size:11px}.space-line i{height:8px;max-width:100%;border-radius:5px;background:var(--primary)}.space-line b{text-align:right;color:var(--onSurface)}
+.action-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.component-canvas{padding:15px;border-radius:19px;background:var(--background);border:1px solid var(--outline);display:grid;gap:14px}.chip{min-height:40px;border:1px solid var(--outlineStrong);background:transparent;padding:8px 13px;border-radius:12px;color:var(--onSurfaceVariant);font-size:12px;font-weight:600}.chip[aria-pressed=true]{background:var(--primaryContainer);border-color:var(--primary);color:var(--onPrimaryContainer)}.chip:disabled{opacity:.4}.search-input{width:100%;min-height:48px;background:var(--surfaceRaised);color:var(--onSurface);border:1px solid var(--outlineStrong);border-radius:16px;padding:12px 16px}.search-input::placeholder{color:var(--onSurfaceVariant)}.control-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:3px 0}.control-row .desc{font-size:12px;color:var(--onSurfaceVariant)}.switch{flex:none;width:52px;height:32px;border:2px solid var(--outlineStrong);border-radius:20px;background:var(--surfaceRaised);padding:3px;display:flex;align-items:center}.switch:after{content:"";width:20px;height:20px;background:var(--onSurfaceVariant);border-radius:50%;transition:transform .18s}.switch[aria-checked=true]{background:var(--primary);border-color:var(--primary)}.switch[aria-checked=true]:after{background:var(--onPrimary);transform:translateX(20px)}input[type=range]{width:100%;accent-color:var(--primary);height:32px}.status-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.status{padding:5px 8px;border-radius:8px;font-size:11px;font-weight:600;background:var(--surfaceRaised);display:inline-flex;align-items:center;gap:5px}.status.success{color:var(--success)}.status.warning{color:var(--warning)}.status.error{color:var(--error)}.status.info{color:var(--info)}.status:before{content:"";height:6px;width:6px;background:currentColor;border-radius:50%}.mini-nav{display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px;background:var(--surfaceRaised);border-radius:18px;gap:4px}.mini-nav button{background:none;border:0;color:var(--onSurfaceVariant);display:grid;justify-items:center;gap:5px;padding:5px 2px;min-height:54px;font-size:11px}.mini-nav button[aria-pressed=true]{color:var(--primary);font-weight:650}.mini-nav button span{display:grid;place-items:center;width:47px;height:28px;border-radius:12px;font-size:21px;line-height:1}.mini-nav button[aria-pressed=true] span{background:var(--primaryContainer);color:var(--onPrimaryContainer)}.sample-card{padding:15px;border:1px solid var(--outline);border-radius:20px;background:var(--surfaceRaised);display:grid;gap:9px}.sample-card .row{display:flex;align-items:center;justify-content:space-between;gap:8px}.empty{border:1px dashed var(--outlineStrong);display:grid;gap:9px;justify-items:center;text-align:center;padding:19px;border-radius:18px}.empty p{font-size:12px}.empty strong{font-size:14px}.notice{display:flex;align-items:center;gap:9px;background:var(--primaryContainer);color:var(--onPrimaryContainer);padding:12px 14px;border-radius:13px;font-size:13px}.material-layout{display:grid;grid-template-columns:1.08fr 1fr;gap:14px}.material-preview{padding:22px;min-height:285px;display:flex;align-items:center;justify-content:center;isolation:isolate}.material-preview .widget{width:100%;max-width:390px;min-height:166px}.material-options{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.material-btn{border:1px solid var(--outline);border-radius:12px;background:var(--surfaceRaised);color:var(--onSurface);padding:5px;min-width:0;font-size:10px;text-align:center}.material-btn[aria-pressed=true]{border:2px solid var(--primary);padding:4px}.material-btn .chipvisual{display:block;height:42px;border-radius:7px;border:1px solid #fff6;background:linear-gradient(145deg,#4b6da4,#56748b)}.material-btn .chipvisual i{display:block;margin:4px;height:34px;border:1px solid #fff6;border-radius:6px}.material-btn span:last-child{display:block;padding:6px 1px 2px}.wall-options{display:flex;gap:6px;flex-wrap:wrap}.wall-option{height:34px;width:34px;border-radius:11px;border:2px solid var(--outline);padding:0}.wall-option[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}.specs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.spec{background:var(--surfaceRaised);padding:12px;border-radius:12px;display:grid;gap:3px}.spec span{font-size:11px;color:var(--onSurfaceVariant)}.spec b{font-size:15px;font-weight:650}.label-row{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--onSurface);font-weight:600;font-size:13px}.widget-board{padding:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.widget-sample{display:grid;gap:5px;min-width:0}.widget-sample.span2{grid-column:span 2}.widget-sample label{color:#f5f8ff;line-height:1.2;text-shadow:0 1px 4px #0a1a35;font-size:11px;font-weight:650}.widget-sample .widget{min-height:151px}.widget-sample.strip .widget{min-height:80px;justify-content:center}.widget-sample.strip .widget-row .widget-value{font-size:36px}.widget-sample.strip .widget-sub{font-size:11px}.widget-sample .widget-square .widget-value{font-size:35px}.aqi-track{height:6px;border-radius:10px;background:linear-gradient(90deg,#8ce5b1 0 17%,#b8e890 17% 34%,#ffd371 34% 50%,#f4ad72 50% 67%,#ef8a9e 67% 84%,#c99afb 84%);position:relative}.aqi-track:after{content:"";position:absolute;top:-3px;left:8.4%;height:12px;width:2px;background:#fff;box-shadow:0 0 0 1px #1115;border-radius:3px}.photo{width:47px;height:47px;border-radius:14px;background:radial-gradient(circle at 10% 20%,#f8bc9c,transparent 45%),linear-gradient(145deg,#8565ba,#45768b);flex:none}.play{width:34px;height:34px;border-radius:50%;background:var(--wa);color:#173547;display:grid;place-items:center;border:0;font-size:12px;font-weight:700}.pill{background:#ffffff22;color:var(--ws);padding:6px 9px;border-radius:14px;white-space:nowrap;font-size:11px}
+.phone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.phone-shell{border:1px solid var(--outlineStrong);border-radius:28px;background:var(--background);overflow:hidden;min-width:0}.phone-top{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px;font-size:11px;font-weight:650}.phone-body{padding:10px 15px 15px;display:grid;gap:12px}.phone-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.phone-head h3{margin:0;font-size:21px}.phone-head p{font-size:11px}.phone-screen-label{color:var(--onSurfaceVariant);font-size:12px;margin:8px 3px}.phone-shell .mesh{padding:10px;border-radius:17px}.phone-shell .widget{border-radius:18px;padding:12px;min-height:112px}.phone-shell .widget-value{font-size:38px}.phone-shell .btn{min-height:43px;padding:9px 12px;font-size:12px}.phone-shell .sample-card{padding:12px;border-radius:14px}.phone-shell .compact-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.phone-shell .compact-pair div{border:1px solid var(--outline);background:var(--surface);padding:10px;border-radius:13px;font-size:11px}.phone-shell .mini-nav{border-radius:0;padding:3px 5px}.phone-shell .mini-nav button{min-height:50px;font-size:9px}.phone-shell .chip{font-size:10px;min-height:33px;padding:7px 8px}.phone-shell .search-input{font-size:12px;min-height:39px;padding:8px 11px}.phone-shell .small-tool{font-size:12px;padding:7px 9px;background:var(--surfaceRaised);border-radius:11px;color:var(--onSurfaceVariant)}.phone-shell .small-row{display:flex;align-items:center;justify-content:space-between;gap:6px}.phone-shell .phone-gesture{width:75px;background:var(--onSurfaceVariant);height:3px;border-radius:10px;margin:6px auto 10px}.phone-shell .phone-body .w-title{color:var(--onSurface);font-size:13px;font-weight:650}.phone-shell .phone-body .sub{font-size:11px}.phone-shell .small-tab{display:flex;gap:4px;border-bottom:1px solid var(--outline);padding:4px 0;justify-content:space-between;font-size:10px;color:var(--onSurfaceVariant)}.phone-shell .small-tab b{color:var(--primary);border-bottom:2px solid var(--primary)}
+.guideline{display:grid;gap:13px}.guideline li{margin-bottom:8px;color:var(--onSurfaceVariant)}.guideline ul{padding-left:20px;margin:0}.guideline strong{color:var(--onSurface)}.foot{border-top:1px solid var(--outline);display:flex;justify-content:space-between;align-items:center;padding-top:22px;margin-top:44px;color:var(--onSurfaceVariant);font-size:12px;gap:16px}.copy-feedback{position:fixed;z-index:20;bottom:18px;left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:14px;background:var(--primary);color:var(--onPrimary);font-weight:650;box-shadow:0 7px 20px #0004;display:none}.copy-feedback.show{display:block}
+@media(max-width:940px){.desktopnav{display:none}.hero{grid-template-columns:1fr 1fr;gap:18px}.hero-mesh{padding:18px}.widget-board{grid-template-columns:1fr 1fr}.phone-grid{grid-template-columns:1fr 1fr}.phone-grid>div:last-child{grid-column:span 2;width:50%;margin:auto}.color-grid{grid-template-columns:repeat(3,1fr)}.material-options{grid-template-columns:repeat(4,1fr)}.type-line{grid-template-columns:102px 1fr}}
+@media(max-width:650px){.wrap{width:calc(100% - 28px)}.mast-inner{min-height:64px}.brand{font-size:13px}.logo{width:29px;height:29px}.segment button{padding:7px 10px;font-size:11px}main{padding-top:20px}.hero,.two,.three,.material-layout,.phone-grid{grid-template-columns:1fr}.hero{gap:20px;min-height:0}.hero-copy{gap:12px}.hero-copy p{font-size:15px}h1{font-size:44px;letter-spacing:-2px}.hero-mesh{min-height:275px;padding:14px;gap:9px}.hero-mesh .widget{padding:12px;min-height:123px}.hero-mesh .widget .ring{width:70px;height:70px}.hero-mesh .widget .ring b{font-size:20px}.widget-value{font-size:40px}.mini-clock{font-size:36px}section{margin-top:32px;scroll-margin-top:76px}h2{font-size:26px}.section-head{align-items:flex-start;gap:7px;flex-direction:column}.panel{padding:15px;border-radius:20px}.color-grid{grid-template-columns:repeat(3,1fr);gap:7px}.swatch b{font-size:11px}.swatch .sample{height:56px}.swatch .swatch-info{padding:7px}.type-line{grid-template-columns:86px 1fr;gap:9px}.type-line .type-example{font-size:clamp(17px,6.3vw,38px)!important}.font-card .letter{font-size:42px}.widget-board{padding:12px;gap:8px}.widget-sample .widget{padding:12px;gap:7px;min-height:132px}.widget-sample.strip .widget{min-height:74px}.widget-sample .widget-square .widget-value{font-size:31px}.widget .pill{font-size:10px;padding:5px 7px}.phone-grid>div:last-child{grid-column:auto;width:auto;margin:0}.phone-shell{width:min(100%,360px);margin:auto}.phone-screen-label{text-align:center}.foot{flex-wrap:wrap}.material-preview{min-height:230px;padding:17px}.material-options{grid-template-columns:repeat(4,1fr)}.btn{white-space:normal}.mini-nav button{min-height:49px}}
+@media(max-width:365px){.wrap{width:calc(100% - 20px)}.font-pair{gap:6px}.font-pair .font-card{padding:10px}.material-options{grid-template-columns:repeat(2,1fr)}.color-grid{grid-template-columns:repeat(2,1fr)}.widget-sample .widget{padding:10px}.mini-clock{font-size:32px}.hero-mesh .widget-value{font-size:36px}.hero-mesh .widget .widget-sub{font-size:10px}.widget-sub{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="masthead"><div class="wrap mast-inner"><a class="brand" href="#top"><span class="logo" aria-hidden="true"></span><span>Liquid Glass · UI Kit</span></a><nav class="desktopnav" aria-label="Sections"><a href="#foundations">Foundations</a><a href="#components">Components</a><a href="#materials">Glass</a><a href="#widgets">Widgets</a><a href="#patterns">Patterns</a></nav><div class="segment" aria-label="Appearance"><button data-theme="dark" aria-pressed="true">Dark</button><button data-theme="light" aria-pressed="false">Light</button></div></div></header>
+<main class="wrap" id="top">
+<div class="hero">
+<div class="hero-copy"><div class="eyeline">Prismatic · native Android design system</div><h1>Make it <span>yours.</span></h1><p>Quiet, intentional surfaces for the app. Luminous, expressive materials for the home screen. One coherent visual language.</p><div class="hero-actions"><a class="btn primary" href="#foundations">Explore the kit →</a><button class="btn" id="copy-all">Copy tokens</button></div><p class="sub">Manrope + Roboto Flex · Dark / Light · 8 materials</p></div>
+<div class="mesh hero-mesh" data-wall="Midnight"><div class="widget wide"><div class="widget-row"><span class="widget-label">Bengaluru</span><span class="widget-accent">Today</span></div><div class="widget-row"><div><div class="widget-value">26°</div><div class="widget-sub">Partly cloudy</div></div><span class="weather-symbol" aria-hidden="true"></span></div><div class="widget-row"><span class="widget-sub">H 28° · L 19°</span><span class="widget-sub">Feels 27°</span></div></div><div class="widget square"><span class="widget-label">Local time</span><div class="mini-clock">09:41</div><span class="widget-sub">Wed, 23 Dec</span></div><div class="widget square"><span class="widget-label">Battery</span><div class="ring"><div class="ring-inner"><b>78%</b><small>Remaining</small></div></div></div></div>
+</div>
+<section id="foundations"><div class="section-head"><div><h2>Foundations</h2><p>The existing Liquid Glass graphite and mint identity, refined into reusable semantic roles.</p></div><span class="sub" id="palette-mode">Dark palette</span></div>
+<div class="panel"><div class="panel-head"><h3>Color system</h3><span class="sub">Tap any swatch to copy its hex value</span></div><div class="color-grid" id="swatches"></div></div>
+<div class="two" style="margin-top:14px"><div class="panel"><h3>Typography</h3><div class="font-pair"><div class="font-card"><div class="letter" style="font-family:var(--display);font-weight:700">Aa</div><h3>Manrope</h3><small>Display & headlines</small></div><div class="font-card"><div class="letter" style="font-family:var(--body);font-weight:550">09:41</div><h3>Roboto Flex</h3><small>UI & numeric values</small></div></div><div id="type-specimen"></div></div><div class="stack"><div class="panel"><h3>Shape language</h3><p class="sub" style="margin-bottom:14px">A deliberate progression from precise controls to expressive cards.</p><div class="radii"><div class="radius-cell"><span class="radius-shape" style="border-radius:8px"></span>8 dp</div><div class="radius-cell"><span class="radius-shape" style="border-radius:12px"></span>12 dp</div><div class="radius-cell"><span class="radius-shape" style="border-radius:16px"></span>16 dp</div><div class="radius-cell"><span class="radius-shape" style="border-radius:20px"></span>20 dp</div><div class="radius-cell"><span class="radius-shape" style="border-radius:28px"></span>28 dp</div></div><p class="sub" style="margin-top:15px">Native rectangular widgets use the launcher-provided system radius; adjust only internal surfaces.</p></div><div class="panel"><h3>Spacing scale</h3><div class="space-row" id="spacing"></div><p class="sub" style="margin-top:12px">20 dp screen margins · 48 dp minimum touch target · 12–16 dp widget padding.</p></div><div class="panel"><h3>Motion</h3><div class="specs"><div class="spec"><span>Press</span><b>100 ms</b></div><div class="spec"><span>Selection</span><b>180 ms</b></div><div class="spec"><span>Transition</span><b>260 ms</b></div><div class="spec"><span>Reduced motion</span><b>0 ms</b></div></div></div></div></div>
+</section>
+<section id="components"><div class="section-head"><div><h2>Component library</h2><p>Flat, highly legible companion-app controls. Glass is reserved for preview and personalization.</p></div></div><div class="two">
+<div class="panel"><h3>Buttons & filters</h3><div class="component-canvas"><div class="action-row"><button class="btn primary" data-demo="Add widget">Add widget</button><button class="btn tonal" data-demo="Saved preset">Save preset</button></div><div class="action-row"><button class="btn" data-demo="Preview opened">Preview</button><button class="btn text" data-demo="Edit selected">Edit</button><button class="btn" disabled>Unavailable</button></div><div class="action-row" id="filters"><button class="chip" aria-pressed="true">All</button><button class="chip" aria-pressed="false">Time</button><button class="chip" aria-pressed="false">Weather</button><button class="chip" aria-pressed="false">Health</button></div><div class="control-row"><div><strong>Search</strong><div class="desc" id="search-summary">Search your widget collection</div></div></div><input type="search" class="search-input" id="sample-search" placeholder="Search widgets" aria-label="Example search"></div></div>
+<div class="panel"><h3>Settings & controls</h3><div class="component-canvas"><div class="control-row"><div><strong>Dynamic color</strong><div class="desc">Match your wallpaper palette</div></div><button class="switch" role="switch" aria-checked="true" aria-label="Dynamic color"></button></div><div class="control-row"><div><strong>Battery saver</strong><div class="desc">Use lighter optical effects</div></div><button class="switch" role="switch" aria-checked="false" aria-label="Battery saver"></button></div><div><div class="label-row"><span>Opacity</span><span id="example-opacity-label">28%</span></div><input id="example-opacity" type="range" min="10" max="85" value="28" aria-label="Example opacity"></div><div class="segment" id="appearance-control"><button aria-pressed="true">System</button><button aria-pressed="false">Dark</button><button aria-pressed="false">Light</button></div></div></div>
+<div class="panel"><h3>Navigation & feedback</h3><div class="component-canvas"><div class="mini-nav" id="component-nav"><button aria-pressed="true"><span>⌂</span>Home</button><button aria-pressed="false"><span>▦</span>Widgets</button><button aria-pressed="false"><span>◇</span>Studio</button><button aria-pressed="false"><span>▧</span>Wallpapers</button></div><div class="status-row"><span class="status success">Synced</span><span class="status warning">Stale data</span><span class="status error">Sync failed</span><span class="status info">Preview</span></div><div class="notice" id="feedback">Style saved to your presets.</div><p class="sub">Status never depends on color alone. Pair it with a descriptive label.</p></div></div>
+<div class="panel"><h3>Cards & empty states</h3><div class="component-canvas"><div class="sample-card"><div class="row"><div><p class="sub">Active glass theme</p><h4>Adaptive · Frosted</h4><p class="sub">28% opacity · 24 dp blur</p></div><button class="btn tonal small" data-demo="Studio opened">Edit</button></div></div><div class="empty"><strong>No saved presets yet</strong><p>Save your favorite glass look to reuse it on other widgets.</p><button class="btn primary small" data-demo="Preset editor opened">Save current</button></div></div></div>
+</div></section>
+<section id="materials"><div class="section-head"><div><h2>Glass materials</h2><p>Compare the existing eight glass materials on six wallpapers. Adjust the optical properties to inspect the intended visual treatment.</p></div></div><div class="material-layout"><div class="stack"><div class="mesh material-preview" id="material-stage" data-wall="Midnight"><div class="widget" id="material-widget"><div class="widget-row"><span class="widget-label">Bengaluru</span><span class="widget-accent">Today</span></div><div class="widget-row"><div><div class="widget-value">26°</div><div class="widget-sub">Partly cloudy</div></div><span class="weather-symbol"></span></div><div class="widget-row"><span class="widget-sub">H 28° · L 19°</span><span class="widget-sub">Feels 27°</span></div></div></div><div class="panel"><div class="panel-head"><h3>Wallpaper</h3><span id="wall-name" class="sub">Midnight</span></div><div class="wall-options" id="wall-options"></div></div></div><div class="panel"><div class="panel-head"><h3 id="material-name">Adaptive</h3><span class="sub" id="contrast-mode">Wallpaper-adaptive</span></div><div id="material-options" class="material-options"></div><div style="margin-top:16px"><div class="label-row"><span>Opacity</span><span id="opacity-label">28%</span></div><input type="range" id="opacity" min="10" max="90" value="28" aria-label="Material opacity"><div class="label-row"><span>Blur radius</span><span id="blur-label">24 dp</span></div><input type="range" id="blur" min="0" max="40" value="24" aria-label="Material blur radius"></div><div class="panel-head" style="margin:10px 0"><h4>Surface finish</h4><span class="sub" id="finish-label">Frosted</span></div><div class="action-row" id="finish-options"></div><div class="specs" style="margin-top:14px"><div class="spec"><span>Base rim</span><b id="rim">44%</b></div><div class="spec"><span>Micro-grain</span><b id="grain">8%</b></div></div><button class="btn primary" id="reset-material" style="margin-top:15px;width:100%">Reset to Adaptive</button><p class="sub" style="margin-top:12px">A protective tint stays behind text; native renderers should resolve contrast against actual wallpaper and fall back to opaque surfaces when needed.</p></div></div></section>
+<section id="widgets"><div class="section-head"><div><h2>Widget visual grammar</h2><p>Use a single optical surface, short labels and high-contrast values. These are representative widget designs, not the full 34-widget registry.</p></div></div>
+<div class="mesh widget-board" data-wall="Midnight">
+<div class="widget-sample span2 strip"><label>4×1 · Digital clock</label><div class="widget"><div class="widget-row"><span class="widget-value">09:41</span><div style="text-align:right"><span class="widget-label">Wednesday</span><div class="widget-sub">23 Dec · IST</div></div></div></div></div>
+<div class="widget-sample span2 strip"><label>4×1 · Data usage</label><div class="widget dark-glass"><div class="widget-row"><span class="widget-value">1.8 <span style="font-size:15px">GB</span></span><div style="text-align:right"><span class="widget-label">Mobile data</span><div class="widget-sub">Today · Sample value</div></div></div></div></div>
+<div class="widget-sample"><label>2×2 · Battery</label><div class="widget widget-square"><span class="widget-label">Battery</span><div class="ring"><div class="ring-inner"><b>78%</b><small>Remaining</small></div></div></div></div>
+<div class="widget-sample"><label>2×2 · Steps</label><div class="widget widget-square"><div class="widget-row"><span class="widget-label">Steps</span><span class="widget-accent">64%</span></div><span class="widget-value">6,420</span><div class="widget-sub">of 10,000 goal</div><span class="bar"><i></i></span></div></div>
+<div class="widget-sample"><label>2×2 · Air quality</label><div class="widget widget-square"><span class="widget-label">India AQI</span><div class="widget-row"><span class="widget-value">42</span><span class="widget-accent">Good</span></div><div class="aqi-track"></div><div class="widget-row"><span class="widget-sub">0</span><span class="widget-sub">500</span></div></div></div>
+<div class="widget-sample"><label>2×2 · Date</label><div class="widget widget-square light-glass"><span class="widget-label">December</span><span class="widget-value">23</span><span class="widget-sub">Wednesday</span></div></div>
+<div class="widget-sample span2"><label>4×2 · Weather</label><div class="widget"><div class="widget-row"><span class="widget-label">Bengaluru</span><span class="widget-accent">Updated now</span></div><div class="widget-row"><div><div class="widget-value">26°</div><div class="widget-sub">Partly cloudy · Feels 27°</div></div><span class="weather-symbol"></span></div><div class="widget-row"><span class="widget-sub">H 28° · L 19°</span><span class="widget-sub">Wind 12 km/h</span></div></div></div>
+<div class="widget-sample span2"><label>4×2 · Media player</label><div class="widget dark-glass"><div class="widget-row"><div class="widget-row" style="justify-content:flex-start"><span class="photo"></span><div><span class="widget-label">Now playing</span><div style="font-size:16px;font-weight:650">Late night</div><span class="widget-sub">Ambient session</span></div></div></div><span class="bar"><i style="width:38%"></i></span><div class="widget-row"><span class="widget-sub">1:24 / 3:40</span><button class="play" id="play-preview" aria-label="Pause preview" aria-pressed="true">Ⅱ</button></div></div></div>
+</div>
+<div class="three" style="margin-top:14px"><div class="panel"><h3>Compact square</h3><p>2×2 · one primary metric, one short label and an optional status. Omit dense detail.</p></div><div class="panel"><h3>Compact strip</h3><p>4×1 · one horizontal reading path. Target a high-contrast value and minimal metadata.</p></div><div class="panel"><h3>Expanded layouts</h3><p>4×2 / 4×4 · add supporting detail, lists or actions only when the measured host size allows it.</p></div></div></section>
+<section id="patterns"><div class="section-head"><div><h2>Screen patterns</h2><p>Apply these components to the existing Home, Widget Detail and Glass Studio screens without replacing working native functionality.</p></div></div>
+<div class="phone-grid">
+<div><div class="phone-shell"><div class="phone-top"><span>9:41</span><span>▮▰  ▰</span></div><div class="phone-body"><div class="phone-head"><div><h3>Liquid Glass</h3><p>Personalize your home screen.</p></div><span class="small-tool">⚙</span></div><div class="mesh" data-wall="Midnight"><div class="widget"><span class="widget-label">Smart Stack · Weather</span><div class="widget-row"><div><div class="widget-value">26°</div><span class="widget-sub">Partly cloudy</span></div><span class="weather-symbol" style="transform:scale(.75);transform-origin:right center"></span></div><span class="widget-sub">Bengaluru</span></div></div><div class="phone-head"><div><h4>Smart Stack</h4><p>Weather, clock & more</p></div><span class="small-tool">Explore</span></div><div class="sample-card"><div class="small-row"><div><p class="sub">Active theme</p><h4>Adaptive · Frosted</h4></div><span class="small-tool">Edit</span></div></div><h4>Quick tools</h4><div class="compact-pair"><div>◇ Glass Studio</div><div>▦ Composer</div><div>▧ Wallpapers</div><div>☾ Bedside</div></div></div><div class="mini-nav"><button aria-pressed="true"><span>⌂</span>Home</button><button aria-pressed="false"><span>▦</span>Widgets</button><button aria-pressed="false"><span>◇</span>Studio</button><button aria-pressed="false"><span>▧</span>Walls</button></div><div class="phone-gesture"></div></div><div class="phone-screen-label">Home dashboard</div></div>
+<div><div class="phone-shell"><div class="phone-top"><span>9:41</span><span>▮▰  ▰</span></div><div class="phone-body"><div class="phone-head"><div><p>‹ Widget library</p><h3>Current Weather</h3><p>Local conditions at a glance.</p></div><span class="small-tool">♡</span></div><div class="mesh" data-wall="Arctic"><div class="widget light-glass"><span class="widget-label">Bengaluru</span><div class="widget-row"><div><span class="widget-value">26°</span><div class="widget-sub">Partly cloudy</div></div><span class="weather-symbol" style="transform:scale(.75);transform-origin:right center"></span></div><span class="widget-sub">H 28° · L 19°</span></div></div><div><h4>Widget size</h4><div class="action-row" style="margin-top:7px"><span class="chip" aria-pressed="false">2×2</span><span class="chip" aria-pressed="false">4×1</span><span class="chip" aria-pressed="true">4×2</span></div></div><div class="sample-card"><div class="small-row"><div><h4>Material</h4><p class="sub">Adaptive</p></div><span class="small-tool">Change</span></div></div><p class="sub">Location is optional. Choose a city manually.</p><div class="btn primary">Add to home screen</div></div><div class="phone-gesture"></div></div><div class="phone-screen-label">Widget Detail · proposed pattern</div></div>
+<div><div class="phone-shell"><div class="phone-top"><span>9:41</span><span>▮▰  ▰</span></div><div class="phone-body"><div class="phone-head"><div><h3>Glass Studio</h3><p>Customize your optical layers.</p></div><span class="small-tool">↶</span></div><div class="mesh" data-wall="Midnight"><div class="widget"><span class="widget-label">Live · Adaptive</span><div class="widget-row"><span class="widget-value">26°</span><span class="weather-symbol" style="transform:scale(.75);transform-origin:right center"></span></div><span class="widget-sub">Partly cloudy</span></div></div><div class="small-row"><span class="btn primary">Apply</span><span class="btn tonal">Save preset</span></div><div><div class="small-tab"><b>Material</b><span>Optics</span><span>Layout</span><span>Blur</span><span>Presets</span></div></div><div class="sample-card"><h4>Glass material</h4><div class="action-row"><span class="chip" aria-pressed="true">Adaptive</span><span class="chip">Clear</span><span class="chip">Frosted</span></div><div class="small-row"><p class="sub">Auto day / night</p><span class="small-tool">On</span></div></div><div class="sample-card"><div class="small-row"><h4>Opacity</h4><span class="sub">28%</span></div><div class="bar" style="height:6px;background:var(--outline);border-radius:99px"><div style="width:28%;height:6px;background:var(--primary);border-radius:99px"></div></div></div></div><div class="mini-nav"><button aria-pressed="false"><span>⌂</span>Home</button><button aria-pressed="false"><span>▦</span>Widgets</button><button aria-pressed="true"><span>◇</span>Studio</button><button aria-pressed="false"><span>▧</span>Walls</button></div><div class="phone-gesture"></div></div><div class="phone-screen-label">Glass Studio</div></div>
+</div>
+</section>
+<section id="handoff"><div class="section-head"><div><h2>Implementation rules</h2><p>Keep the existing Compose / RemoteViews architecture. Treat the kit as a visual specification rather than a replacement app.</p></div></div><div class="two"><div class="panel guideline"><h3>Native UI</h3><ul><li><strong>Typography:</strong> bundle Manrope and Roboto Flex locally for the companion app; retain script/system fallbacks.</li><li><strong>Material roles:</strong> map fixed color roles into the existing theme. Dynamic color is optional and must be contrast-checked.</li><li><strong>Accessibility:</strong> 48 dp touch areas, semantic labels, font scaling, and visible keyboard focus.</li><li><strong>Motion:</strong> use short, low-amplitude transitions. Respect reduced motion and battery-saving preferences.</li></ul></div><div class="panel guideline"><h3>Native widgets</h3><ul><li><strong>RemoteViews:</strong> keep working providers and native clock/chronometer behavior. Use actual widget dimensions for breakpoints.</li><li><strong>Optics:</strong> avoid live wallpaper blur assumptions. Reuse your existing Canvas / XML fallback engine.</li><li><strong>Typography:</strong> system sans-serif fallback on the launcher unless a custom typeface pathway is validated.</li><li><strong>States:</strong> loading, stale data, offline and permission-required states must be explicit. No fabricated live values.</li></ul></div></div></section>
+<footer class="foot"><span>Liquid Glass · Prismatic UI Kit</span><span>Design reference only · illustrative data · no native application code executed.</span></footer>
+</main><div id="toast" class="copy-feedback" role="status" aria-live="polite"></div>
+<script id="tokens" type="application/json">{
+  "$schemaVersion": "1.0.0",
+  "product": "Liquid Glass",
+  "direction": "Prismatic \u2014 matte companion surfaces, expressive glass widgets",
+  "fontSources": {
+    "Manrope": "https://github.com/google/fonts/tree/main/ofl/manrope",
+    "Roboto Flex": "https://github.com/google/fonts/tree/main/ofl/robotoflex"
+  },
+  "color": {
+    "dark": {
+      "background": "#11141E",
+      "surface": "#1B2030",
+      "surfaceRaised": "#252C3E",
+      "outline": "#343C50",
+      "outlineStrong": "#78849B",
+      "primary": "#B8F3DF",
+      "onPrimary": "#102D32",
+      "primaryContainer": "#244F49",
+      "onPrimaryContainer": "#C9F8E8",
+      "onBackground": "#F4F5FA",
+      "onSurface": "#F4F5FA",
+      "onSurfaceVariant": "#AFB7CB",
+      "success": "#9BE8C3",
+      "warning": "#FFD37D",
+      "error": "#FFB4AB",
+      "info": "#A6CDFF",
+      "widgetText": "#F7FAFF",
+      "widgetSecondary": "#D7E5F4",
+      "widgetAccent": "#B8F3DF"
+    },
+    "light": {
+      "background": "#F0F3F6",
+      "surface": "#FFFFFF",
+      "surfaceRaised": "#E1E6EE",
+      "outline": "#C9D1DE",
+      "outlineStrong": "#68768C",
+      "primary": "#236A5A",
+      "onPrimary": "#FFFFFF",
+      "primaryContainer": "#C9EBDF",
+      "onPrimaryContainer": "#123C34",
+      "onBackground": "#172335",
+      "onSurface": "#172335",
+      "onSurfaceVariant": "#4D5A70",
+      "success": "#236A5A",
+      "warning": "#835600",
+      "error": "#A52D27",
+      "info": "#265E9C",
+      "widgetText": "#102D46",
+      "widgetSecondary": "#2D4D68",
+      "widgetAccent": "#156B5D"
+    }
+  },
+  "typography": {
+    "displayLarge": {
+      "sizeSp": 44,
+      "lineHeightSp": 48,
+      "weight": 700,
+      "family": "Manrope",
+      "letterSpacingSp": -1.4
+    },
+    "displaySmall": {
+      "sizeSp": 34,
+      "lineHeightSp": 39,
+      "weight": 700,
+      "family": "Manrope",
+      "letterSpacingSp": -1.0
+    },
+    "headline": {
+      "sizeSp": 28,
+      "lineHeightSp": 34,
+      "weight": 700,
+      "family": "Manrope",
+      "letterSpacingSp": -0.6
+    },
+    "title": {
+      "sizeSp": 20,
+      "lineHeightSp": 26,
+      "weight": 650,
+      "family": "Manrope",
+      "letterSpacingSp": -0.25
+    },
+    "sectionTitle": {
+      "sizeSp": 16,
+      "lineHeightSp": 22,
+      "weight": 650,
+      "family": "Manrope",
+      "letterSpacingSp": 0
+    },
+    "bodyLarge": {
+      "sizeSp": 16,
+      "lineHeightSp": 24,
+      "weight": 400,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0
+    },
+    "body": {
+      "sizeSp": 14,
+      "lineHeightSp": 20,
+      "weight": 400,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0
+    },
+    "label": {
+      "sizeSp": 12,
+      "lineHeightSp": 16,
+      "weight": 600,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0.2
+    },
+    "caption": {
+      "sizeSp": 11,
+      "lineHeightSp": 15,
+      "weight": 400,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0
+    },
+    "widgetValue": {
+      "sizeSp": 48,
+      "lineHeightSp": 52,
+      "weight": 550,
+      "family": "Roboto Flex",
+      "letterSpacingSp": -1.5,
+      "tabularNumerals": true,
+      "nativeFallback": "sans-serif"
+    },
+    "widgetValueCompact": {
+      "sizeSp": 36,
+      "lineHeightSp": 40,
+      "weight": 550,
+      "family": "Roboto Flex",
+      "letterSpacingSp": -1,
+      "tabularNumerals": true,
+      "nativeFallback": "sans-serif"
+    }
+  },
+  "spaceDp": {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "xxl": 24,
+    "section": 32,
+    "hero": 40
+  },
+  "radiusDp": {
+    "small": 8,
+    "chip": 12,
+    "control": 16,
+    "card": 20,
+    "hero": 28,
+    "pill": 999,
+    "widgetOuter": "system_app_widget_background_radius",
+    "widgetPreview": 24,
+    "systemInner": "max(0, systemRadius - padding)"
+  },
+  "sizingDp": {
+    "touchMinimum": 48,
+    "buttonHeight": 52,
+    "navigationHeight": 80,
+    "icon": 24,
+    "screenPadding": 20,
+    "widgetPaddingCompact": 12,
+    "widgetPaddingExpanded": 16,
+    "widgetGap": 8
+  },
+  "motionMs": {
+    "press": 100,
+    "short": 180,
+    "medium": 260,
+    "long": 360,
+    "reducedMotion": 0
+  },
+  "material": {
+    "Adaptive": {
+      "opacity": 0.28,
+      "blurDp": 24,
+      "rimAlpha": 0.44,
+      "tint": "#D8E8FA",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#e4efff50,#c4dbf51c 60%,#d2edf333)"
+    },
+    "Clear": {
+      "opacity": 0.15,
+      "blurDp": 8,
+      "rimAlpha": 0.58,
+      "tint": "#DCEEFF",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#f0f8ff40,#e6f1ff0e 65%,#e3f8ff20)"
+    },
+    "Frosted": {
+      "opacity": 0.44,
+      "blurDp": 28,
+      "rimAlpha": 0.46,
+      "tint": "#D8E5F4",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#e7f3ff75,#c0d3ec4d 60%,#cae7ef57)"
+    },
+    "Smoked": {
+      "opacity": 0.72,
+      "blurDp": 20,
+      "rimAlpha": 0.25,
+      "tint": "#142239",
+      "contrastMode": "dark",
+      "css": "linear-gradient(145deg,#111c32b8,#17253ad6)"
+    },
+    "Crystal": {
+      "opacity": 0.2,
+      "blurDp": 12,
+      "rimAlpha": 0.76,
+      "tint": "#DFF5FF",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#ffffff64,#c5f0ff16 45%,#e8d9ff36)"
+    },
+    "Satin": {
+      "opacity": 0.38,
+      "blurDp": 16,
+      "rimAlpha": 0.2,
+      "tint": "#A7BBD1",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#c4d5eb69,#a4bfd640)"
+    },
+    "Obsidian": {
+      "opacity": 0.86,
+      "blurDp": 12,
+      "rimAlpha": 0.29,
+      "tint": "#141B29",
+      "contrastMode": "dark",
+      "css": "linear-gradient(145deg,#191f2de0,#0c1224ed)"
+    },
+    "Pearl": {
+      "opacity": 0.55,
+      "blurDp": 26,
+      "rimAlpha": 0.53,
+      "tint": "#DBEAF1",
+      "contrastMode": "light",
+      "css": "linear-gradient(145deg,#ffffffe0,#dff4efaf 60%,#e6deffcb)"
+    }
+  },
+  "finish": {
+    "Crystal": {
+      "specular": 0.75,
+      "grain": 0.02
+    },
+    "Frosted": {
+      "specular": 0.35,
+      "grain": 0.08
+    },
+    "Satin": {
+      "specular": 0.18,
+      "grain": 0.04
+    },
+    "Obsidian": {
+      "specular": 0.25,
+      "grain": 0.03
+    }
+  },
+  "wallpaper": {
+    "Midnight": [
+      "#183C77",
+      "#614EBA",
+      "#1D8393"
+    ],
+    "Aurora": [
+      "#BD706C",
+      "#843578",
+      "#397FA2"
+    ],
+    "Arctic": [
+      "#95D7F7",
+      "#CABFF4",
+      "#A8EAD8"
+    ],
+    "Emerald": [
+      "#328B71",
+      "#0F707E",
+      "#2D4D9B"
+    ],
+    "Sunset": [
+      "#DA9553",
+      "#B54C73",
+      "#694394"
+    ],
+    "Obsidian": [
+      "#47536B",
+      "#282C3E",
+      "#64778D"
+    ]
+  },
+  "widgetSizes": {
+    "2x2": {
+      "primaryValueSp": 36,
+      "secondarySp": 12,
+      "paddingDp": 12,
+      "strategy": "one primary metric + limited context"
+    },
+    "4x1": {
+      "primaryValueSp": 32,
+      "secondarySp": 12,
+      "paddingDp": 12,
+      "strategy": "single concise row; hide secondary chart"
+    },
+    "4x2": {
+      "primaryValueSp": 44,
+      "secondarySp": 14,
+      "paddingDp": 16,
+      "strategy": "primary metric and supporting details"
+    },
+    "4x4": {
+      "primaryValueSp": 48,
+      "secondarySp": 14,
+      "paddingDp": 16,
+      "strategy": "expanded content or multi-item list"
+    }
+  },
+  "constraints": [
+    "Use Android system widget corner radius in production; preview radius is illustrative.",
+    "Use opacity and blur only within validated budget; never rely solely on optical effect for contrast.",
+    "Host-measured sizes, not hard-coded grid dimensions; allow font scaling.",
+    "Use dynamic colors only when contrast and status semantics remain intact.",
+    "Bundle licensed fonts locally in production; use system sans-serif fallback for RemoteViews labels, unless custom font support is verified.",
+    "No live data in design previews; all metrics are illustrative."
+  ]
+}</script>
+<script>
+const tokens=JSON.parse(document.getElementById('tokens').textContent);
+let mode='dark',materialName='Adaptive',finishName='Frosted',wallName='Midnight',op=tokens.material.Adaptive.opacity,blur=tokens.material.Adaptive.blurDp;
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+function feedback(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(feedback.timer);feedback.timer=setTimeout(()=>t.classList.remove('show'),2000)}
+function copyText(text){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>feedback('Copied')).catch(()=>feedback('Copy unavailable — use the included JSON file'))}else{let t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.left='-999px';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))feedback('Copied');else feedback('Copy unavailable — use the included JSON file')}catch{feedback('Copy unavailable — use the included JSON file')}t.remove()}}
+function setMode(m){mode=m;let p=tokens.color[m];for(const [k,v]of Object.entries(p))document.documentElement.style.setProperty('--'+k,v);document.documentElement.style.colorScheme=m;$$('[data-theme]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.theme===m));$('#palette-mode').textContent=m==='dark'?'Dark palette':'Light palette';renderSwatches();}
+const labels={background:'Background',surface:'Surface',surfaceRaised:'Raised surface',outline:'Outline',outlineStrong:'Control outline',primary:'Primary',onPrimary:'On primary',primaryContainer:'Tonal container',onPrimaryContainer:'On tonal',onBackground:'Canvas text',onSurface:'Main text',onSurfaceVariant:'Supporting text',success:'Success',warning:'Warning',error:'Error',info:'Information'};
+function renderSwatches(){const p=tokens.color[mode];$('#swatches').innerHTML=Object.entries(labels).map(([k,label])=>'<button class="swatch" data-copy="'+p[k]+'" title="Copy '+label+'"><span class="sample" style="background:'+p[k]+'"></span><span class="swatch-info"><b>'+label+'</b><small>'+p[k]+'</small></span></button>').join('')}
+function typeSpecimen(){let samples=[['displayLarge','Make it yours.'],['headline','Glass Studio'],['title','Current Weather'],['sectionTitle','Recommended widgets'],['body','Beautiful widgets, designed for you.'],['label','ACTIVE THEME'],['widgetValue','09:41']];$('#type-specimen').innerHTML=samples.map(([key,str])=>{let f=tokens.typography[key];return '<div class="type-line"><div class="meta"><strong>'+key.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase())+'</strong>'+f.sizeSp+'/'+f.lineHeightSp+' sp · '+f.weight+'</div><div class="type-example" style="font-family:'+f.family+',sans-serif;font-size:'+f.sizeSp+'px;line-height:'+f.lineHeightSp+'px;font-weight:'+f.weight+';letter-spacing:'+f.letterSpacingSp+'px;font-variant-numeric:tabular-nums">'+str+'</div></div>'}).join('');$('#spacing').innerHTML=Object.entries(tokens.spaceDp).map(([k,v])=>'<div class="space-line"><span>'+k+'</span><i style="width:'+v*3+'px"></i><b>'+v+' dp</b></div>').join('')}
+function renderMaterials(){let mats=tokens.material;$('#material-options').innerHTML=Object.entries(mats).map(([k,v])=>'<button class="material-btn" data-material="'+k+'" aria-pressed="'+(k===materialName)+'"><span class="chipvisual"><i style="background:'+v.css+'"></i></span><span>'+k+'</span></button>').join('');$('#wall-options').innerHTML=Object.entries(tokens.wallpaper).map(([k,v])=>'<button class="wall-option" title="'+k+'" aria-label="'+k+'" data-wall-option="'+k+'" aria-pressed="'+(k===wallName)+'" style="background:linear-gradient(145deg,'+v.join(',')+')"></button>').join('');$('#finish-options').innerHTML=Object.keys(tokens.finish).map(x=>'<button class="chip" data-finish="'+x+'" aria-pressed="'+(x===finishName)+'">'+x+'</button>').join('');renderPreview()}
+function renderPreview(){let m=tokens.material[materialName],f=tokens.finish[finishName],w=$('#material-widget'),light=m.contrastMode==='light'||(m.contrastMode==='wallpaper-adaptive'&&wallName==='Arctic');$('#material-stage').dataset.wall=wallName;w.classList.toggle('light-glass',light);w.classList.toggle('dark-glass',m.contrastMode==='dark');let c=light?'239,251,255':m.contrastMode==='dark'?'14,25,44':'202,224,244',a=light?Math.max(.48,op):m.contrastMode==='dark'?Math.max(.62,op):op;w.style.background='linear-gradient(145deg,rgba('+c+','+Math.min(.96,a+.14)+'),rgba('+c+','+Math.max(.12,a-.07)+'))';w.style.backdropFilter='blur('+blur+'px)';w.style.borderColor='rgba(238,250,255,'+Math.min(.9,m.rimAlpha+f.specular*.14)+')';$('#material-name').textContent=materialName;$('#contrast-mode').textContent=light?'Dark text on light glass':m.contrastMode==='dark'?'Dark optical palette':'Adaptive palette with scrim';$('#opacity').value=Math.round(op*100);$('#opacity-label').textContent=Math.round(op*100)+'%';$('#blur').value=blur;$('#blur-label').textContent=blur+' dp';$('#wall-name').textContent=wallName;$('#finish-label').textContent=finishName;$('#rim').textContent=Math.round(m.rimAlpha*100)+'%';$('#grain').textContent=Math.round(f.grain*100)+'%'}
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.theme)setMode(d.theme);else if(d.copy)copyText(d.copy);else if(d.material){materialName=d.material;op=tokens.material[materialName].opacity;blur=tokens.material[materialName].blurDp;renderMaterials()}else if(d.wallOption){wallName=d.wallOption;renderMaterials()}else if(d.finish){finishName=d.finish;renderMaterials()}else if(b.id==='reset-material'){materialName='Adaptive';finishName='Frosted';wallName='Midnight';op=tokens.material.Adaptive.opacity;blur=tokens.material.Adaptive.blurDp;renderMaterials()}else if(b.id==='copy-all')copyText(JSON.stringify(tokens,null,2));else if(d.demo){$('#feedback').textContent='Example interaction: '+d.demo;feedback(d.demo+' (preview)')}else if(b.classList.contains('switch'))b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');else if(b.closest('#filters,#appearance-control,#component-nav')){b.parentElement.querySelectorAll('button').forEach(k=>k.setAttribute('aria-pressed',k===b))}else if(b.id==='play-preview'){let on=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',!on);b.setAttribute('aria-label',on?'Play preview':'Pause preview');b.textContent=on?'▶':'Ⅱ'}});
+$('#opacity').addEventListener('input',e=>{op=Number(e.target.value)/100;renderPreview()});$('#blur').addEventListener('input',e=>{blur=Number(e.target.value);renderPreview()});$('#example-opacity').addEventListener('input',e=>$('#example-opacity-label').textContent=e.target.value+'%');$('#sample-search').addEventListener('input',e=>$('#search-summary').textContent=e.target.value?'Filter preview: '+e.target.value:'Search your widget collection');
+setMode('dark');typeSpecimen();renderMaterials();
+</script>
+</body></html>

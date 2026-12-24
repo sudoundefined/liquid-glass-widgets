@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="14dp">
+        <TextView
+            android:id="@+id/cd_title"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="11sp"
+            android:textColor="@color/ink_light_secondary" />
+        <TextView
+            android:id="@+id/cd_days"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="38sp"
+            android:textColor="@color/ink_light_primary" />
+        <TextView
+            android:id="@+id/cd_sub"
+            style="@style/Widget.GlassText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:textSize="10sp"
+            android:textColor="@color/ink_light_tertiary" />
+        <ImageView
+            android:id="@+id/cd_bar"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:scaleType="fitXY"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+</FrameLayout>

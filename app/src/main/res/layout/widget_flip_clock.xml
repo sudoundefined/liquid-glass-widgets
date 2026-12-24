@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:padding="4dp">
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginEnd="4dp">
+        <ImageView
+            android:id="@+id/flip_left_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/bg_glass_fallback"
+            android:importantForAccessibility="no" />
+        <TextClock
+            android:id="@+id/flip_hour"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:format12Hour="hh"
+            android:format24Hour="HH"
+            android:textSize="54sp"
+            android:textColor="@color/ink_light_primary" />
+        <TextClock
+            android:id="@+id/flip_day_badge"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="10dp"
+            android:format12Hour="EEE"
+            android:format24Hour="EEE"
+            android:textSize="10sp"
+            android:textAllCaps="true"
+            android:textColor="@color/glass_accent_cyan" />
+    </FrameLayout>
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="4dp">
+        <ImageView
+            android:id="@+id/flip_right_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/bg_glass_fallback"
+            android:importantForAccessibility="no" />
+        <TextClock
+            android:id="@+id/flip_minute"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:format12Hour="mm"
+            android:format24Hour="mm"
+            android:textSize="54sp"
+            android:textColor="@color/ink_light_primary" />
+    </FrameLayout>
+</LinearLayout>

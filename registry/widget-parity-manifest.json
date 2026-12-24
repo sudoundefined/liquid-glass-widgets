@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "canonicalPackage": "com.liquidglass.widgets",
+  "transitionalJavaSuffix": ".sideload",
+  "widgets": [
+    { "id": "analog_clock", "legacyIds": [], "provider": "widgets.time.AnalogClockWidget", "category": "Time", "sizes": ["2x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "digital_pill", "legacyIds": ["digital_pill_clock"], "provider": "widgets.time.DigitalPillClockWidget", "category": "Time", "sizes": ["4x1", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "world_clock", "legacyIds": [], "provider": "widgets.time.WorldClockWidget", "category": "Time", "sizes": ["4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "flip_date", "legacyIds": ["flip_date_clock"], "provider": "widgets.time.FlipDateClockWidget", "category": "Time", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+
+    { "id": "current_weather", "legacyIds": [], "provider": "widgets.weather.CurrentWeatherWidget", "category": "Weather", "sizes": ["2x2", "4x1", "4x2"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "live:open-meteo", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "hourly_forecast", "legacyIds": [], "provider": "widgets.weather.HourlyForecastWidget", "category": "Weather", "sizes": ["4x2"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "live:open-meteo", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "five_day", "legacyIds": ["five_day_forecast"], "provider": "widgets.weather.FiveDayForecastWidget", "category": "Weather", "sizes": ["4x2", "4x4"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "live:open-meteo", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "uv_aqi", "legacyIds": [], "provider": "widgets.weather.UvAqiWidget", "category": "Weather", "sizes": ["2x2", "4x2"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "live:open-meteo", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "sun_moon_arc", "legacyIds": [], "provider": "widgets.weather.SunMoonArcWidget", "category": "Weather", "sizes": ["2x2", "4x2"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "live:open-meteo+local-astronomy", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+
+    { "id": "battery_rings", "legacyIds": [], "provider": "widgets.system.BatteryRingsWidget", "category": "System", "sizes": ["2x2", "4x2"], "permissions": ["optional:BLUETOOTH_CONNECT"], "dataSource": "local+sensor", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "storage_gauge", "legacyIds": [], "provider": "widgets.system.StorageGaugeWidget", "category": "System", "sizes": ["2x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "ram_monitor", "legacyIds": [], "provider": "widgets.system.RamMonitorWidget", "category": "System", "sizes": ["2x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "quick_toggles", "legacyIds": [], "provider": "widgets.system.QuickTogglesWidget", "category": "System", "sizes": ["4x1", "4x2"], "permissions": ["optional:ACCESS_NOTIFICATION_POLICY", "optional:WRITE_SETTINGS"], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+
+    { "id": "step_counter", "legacyIds": [], "provider": "widgets.health.StepCounterWidget", "category": "Health", "sizes": ["2x2", "4x2"], "permissions": ["optional:ACTIVITY_RECOGNITION"], "dataSource": "sensor:TYPE_STEP_COUNTER", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch", "note": "Health Connect READ_STEPS removed for v1.0" },
+    { "id": "water_habit", "legacyIds": [], "provider": "widgets.health.WaterHabitWidget", "category": "Health", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "photo_frame", "legacyIds": [], "provider": "widgets.health.PhotoFrameWidget", "category": "Health", "sizes": ["2x2", "4x4"], "permissions": [], "dataSource": "local:photo-picker", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "daily_quotes", "legacyIds": [], "provider": "widgets.health.DailyQuotesWidget", "category": "Health", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "countdown", "legacyIds": [], "provider": "widgets.health.CountdownWidget", "category": "Health", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+
+    { "id": "calculator", "legacyIds": [], "provider": "widgets.utility.CalculatorWidget", "category": "Utility", "sizes": ["4x4"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "screen_time", "legacyIds": [], "provider": "widgets.utility.ScreenTimeWidget", "category": "Utility", "sizes": ["2x2", "4x2"], "permissions": ["optional:PACKAGE_USAGE_STATS"], "dataSource": "local:UsageStatsManager", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "data_usage", "legacyIds": [], "provider": "widgets.utility.DataUsageWidget", "category": "Utility", "sizes": ["2x2", "4x1", "4x2"], "permissions": ["optional:PACKAGE_USAGE_STATS"], "dataSource": "local:NetworkStatsManager", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+    { "id": "currency_unit", "legacyIds": [], "provider": "widgets.utility.CurrencyUnitWidget", "category": "Utility", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "live:frankfurter+er-api", "javaStatus": "implemented", "kotlinStatus": "v1.0_launch" },
+
+    { "id": "smart_stack", "legacyIds": [], "provider": "widgets.smart.SmartStackWidget", "category": "Smart", "sizes": ["4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "p1_v1.1_deferred" },
+    { "id": "media_player", "legacyIds": [], "provider": "widgets.media.MediaPlayerWidget", "category": "Media", "sizes": ["4x1", "4x2"], "permissions": [], "dataSource": "local:media-intents", "javaStatus": "implemented_fallback", "kotlinStatus": "p1_v1.1_deferred" },
+    { "id": "agenda", "legacyIds": [], "provider": "widgets.productivity.AgendaWidget", "category": "Productivity", "sizes": ["4x2"], "permissions": ["planned:READ_CALENDAR"], "dataSource": "hardcoded_in_java", "javaStatus": "mock_events", "kotlinStatus": "p1_v1.1_deferred", "note": "Must wire real CalendarContract before launch" },
+    { "id": "tasks", "legacyIds": [], "provider": "widgets.productivity.TasksWidget", "category": "Productivity", "sizes": ["4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "p1_v1.1_deferred" },
+    { "id": "notes", "legacyIds": [], "provider": "widgets.productivity.NotesWidget", "category": "Productivity", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "p1_v1.1_deferred" },
+    { "id": "pomodoro", "legacyIds": [], "provider": "widgets.productivity.PomodoroWidget", "category": "Productivity", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local:Chronometer", "javaStatus": "implemented", "kotlinStatus": "p1_v1.1_deferred" },
+    { "id": "shortcuts_dock", "legacyIds": [], "provider": "widgets.utility.ShortcutsDockWidget", "category": "Custom", "sizes": ["4x1", "4x2"], "permissions": [], "dataSource": "local:intents", "javaStatus": "implemented", "kotlinStatus": "p1_v1.1_deferred" },
+
+    { "id": "expense_ring", "legacyIds": [], "provider": "widgets.productivity.ExpenseRingWidget", "category": "Productivity", "sizes": ["2x2", "4x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented_inr_only", "kotlinStatus": "p2_v1.2_deferred", "note": "Parameterize currency symbol" },
+    { "id": "network_speed", "legacyIds": [], "provider": "widgets.system.NetworkSpeedWidget", "category": "System", "sizes": ["2x2"], "permissions": [], "dataSource": "local:TrafficStats", "javaStatus": "implemented", "kotlinStatus": "p2_v1.2_deferred" },
+    { "id": "breathing", "legacyIds": [], "provider": "widgets.health.BreathingWidget", "category": "Health", "sizes": ["2x2"], "permissions": [], "dataSource": "local", "javaStatus": "implemented", "kotlinStatus": "p2_v1.2_deferred" },
+    { "id": "rain_radar", "legacyIds": [], "provider": "widgets.weather.RainRadarWidget", "category": "Weather", "sizes": ["4x2"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "live:open-meteo", "javaStatus": "hardcoded_empty_fallback", "kotlinStatus": "p2_v1.2_deferred", "note": "Remove hardcoded strip fallback before port" },
+    { "id": "city_compare", "legacyIds": [], "provider": "widgets.weather.CityCompareWidget", "category": "Weather", "sizes": ["4x2"], "permissions": ["optional:ACCESS_COARSE_LOCATION"], "dataSource": "hardcoded_in_java", "javaStatus": "mock_city_b", "kotlinStatus": "p2_v1.2_deferred", "note": "City B London 12C is hardcoded in Java; needs real dual-city fetch" }
+  ]
+}

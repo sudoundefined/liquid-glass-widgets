@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="glass_accent_blue">#0A84FF</color>
+    <color name="glass_accent_cyan">#5AC8FA</color>
+    <color name="glass_accent_mint">#B8F3DF</color>
+    <color name="glass_accent_amber">#FFD60A</color>
+    <color name="glass_accent_orange">#FF9F0A</color>
+    <color name="glass_accent_coral">#FF453A</color>
+    <color name="glass_accent_indigo">#7863E4</color>
+    <color name="glass_accent_pink">#FFC6DF</color>
+
+    <color name="ink_light_primary">#F4F5FA</color>
+    <color name="ink_light_secondary">#AFB7CB</color>
+    <color name="ink_light_tertiary">#8C96AC</color>
+
+    <color name="ink_dark_primary">#172335</color>
+    <color name="ink_dark_secondary">#4D5A70</color>
+    <color name="ink_dark_tertiary">#64728A</color>
+
+    <color name="studio_bg_dark">#11141E</color>
+    <color name="studio_surface_dark">#1B2030</color>
+    <color name="studio_surface_raised_dark">#252C3E</color>
+    <color name="studio_edge_dark">#343C50</color>
+    <color name="studio_outline_strong_dark">#78849B</color>
+    <color name="studio_on_primary_dark">#102D32</color>
+    <color name="studio_primary_container_dark">#244F49</color>
+    <color name="studio_on_primary_container_dark">#C9F8E8</color>
+
+    <color name="studio_bg_light">#F0F3F6</color>
+    <color name="studio_surface_light">#FFFFFF</color>
+    <color name="studio_surface_raised_light">#E1E6EE</color>
+    <color name="studio_edge_light">#C9D1DE</color>
+    <color name="studio_outline_strong_light">#68768C</color>
+    <color name="studio_mint_light">#236A5A</color>
+    <color name="studio_primary_container_light">#C9EBDF</color>
+    <color name="studio_on_primary_container_light">#123C34</color>
+
+    <!-- Semantic status tokens -->
+    <color name="status_success_dark">#9BE8C3</color>
+    <color name="status_warning_dark">#FFD37D</color>
+    <color name="status_error_dark">#FFB4AB</color>
+    <color name="status_info_dark">#A6CDFF</color>
+
+    <color name="status_success_light">#236A5A</color>
+    <color name="status_warning_light">#835600</color>
+    <color name="status_error_light">#A52D27</color>
+    <color name="status_info_light">#265E9C</color>
+
+    <!-- Widget typography tokens -->
+    <color name="widget_text_dark">#F7FAFF</color>
+    <color name="widget_secondary_dark">#D7E5F4</color>
+    <color name="widget_accent_dark">#B8F3DF</color>
+    <color name="widget_text_light">#102D46</color>
+    <color name="widget_secondary_light">#2D4D68</color>
+    <color name="widget_accent_light">#156B5D</color>
+
+    <color name="transparent">#00000000</color>
+</resources>

@@ -1,0 +1,88 @@
+package com.liquidglass.widgets.widgets.weather
+
+import android.content.Context
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.data.WeatherRepository
+import com.liquidglass.widgets.core.glass.AppleStyleIconSet
+import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.util.UnitConverter
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+class FiveDayForecastWidget : BaseGlassWidgetProvider() {
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val rv = RemoteViews(context.packageName, R.layout.widget_five_day_forecast)
+        applyGlassBackground(context, rv, widthDp, heightDp, config)
+
+        val units = prefs.getUnitsConfig()
+        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
+        val city = if (snap.hasData) snap.cityName else units.cityName
+        rv.setTextViewText(R.id.fd_header, if (snap.hasData) "$city · 5-Day Outlook" else "$city · Tap to sync")
+        rv.setTextColor(R.id.fd_header, palette.secondaryText)
+
+        val days = snap.daily
+        val gMin = days.minOfOrNull { it.minC }?.toFloat() ?: 0f
+        val gMax = days.maxOfOrNull { it.maxC }?.toFloat() ?: 1f
+
+        val dayIds = listOf(R.id.fd_d1, R.id.fd_d2, R.id.fd_d3, R.id.fd_d4, R.id.fd_d5)
+        val iconIds = listOf(R.id.fd_i1, R.id.fd_i2, R.id.fd_i3, R.id.fd_i4, R.id.fd_i5)
+        val minIds = listOf(R.id.fd_min1, R.id.fd_min2, R.id.fd_min3, R.id.fd_min4, R.id.fd_min5)
+        val barIds = listOf(R.id.fd_bar1, R.id.fd_bar2, R.id.fd_bar3, R.id.fd_bar4, R.id.fd_bar5)
+        val maxIds = listOf(R.id.fd_max1, R.id.fd_max2, R.id.fd_max3, R.id.fd_max4, R.id.fd_max5)
+
+        for (i in 0 until 5) {
+            val d = days.getOrNull(i)
+            val label = if (i == 0) "Today" else d?.dateIso?.let {
+                runCatching { LocalDate.parse(it).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }.getOrDefault("Day ${i + 1}")
+            } ?: LocalDate.now().plusDays(i.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+
+            rv.setTextViewText(dayIds[i], label)
+            rv.setTextColor(dayIds[i], palette.primaryText)
+            if (d != null) {
+                rv.setImageViewBitmap(iconIds[i], AppleStyleIconSet.renderWeatherGlyph(AppleStyleIconSet.wmoCodeToGlyph(d.weatherCode, true), 54))
+                rv.setTextViewText(minIds[i], UnitConverter.formatTemp(d.minC, units.useFahrenheit))
+                rv.setTextColor(minIds[i], palette.tertiaryText)
+                rv.setImageViewBitmap(
+                    barIds[i],
+                    CanvasGaugeRenderer.renderTempRangeBar(
+                        widthPx = 190, heightPx = 18,
+                        globalMin = gMin, globalMax = gMax,
+                        dayMin = d.minC.toFloat(), dayMax = d.maxC.toFloat(),
+                        currentTemp = if (i == 0 && snap.hasData) snap.currentTempC.toFloat() else null,
+                        palette = palette
+                    )
+                )
+                rv.setTextViewText(maxIds[i], UnitConverter.formatTemp(d.maxC, units.useFahrenheit))
+                rv.setTextColor(maxIds[i], palette.primaryText)
+            } else {
+                rv.setImageViewBitmap(iconIds[i], AppleStyleIconSet.renderWeatherGlyph(AppleStyleIconSet.wmoCodeToGlyph(0, true), 54))
+                rv.setTextViewText(minIds[i], "—")
+                rv.setTextColor(minIds[i], palette.tertiaryText)
+                rv.setTextViewText(maxIds[i], "—")
+                rv.setTextColor(maxIds[i], palette.primaryText)
+            }
+        }
+
+        rv.setOnClickPendingIntent(
+            R.id.widget_root,
+            actionPendingIntent(context, WidgetActionReceiver.ACTION_REFRESH_WEATHER, appWidgetId)
+        )
+        return rv
+    }
+}

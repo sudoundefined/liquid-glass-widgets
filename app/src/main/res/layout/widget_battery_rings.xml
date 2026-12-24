@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="12dp">
+        <TextView
+            android:id="@+id/bat_header"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:textSize="10sp"
+            android:textColor="@color/ink_light_tertiary" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+            <LinearLayout
+                android:id="@+id/bat_slot_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/bat_ring_1"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/bat_lbl_1"
+                    style="@style/Widget.GlassText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textSize="10sp"
+                    android:textColor="@color/ink_light_secondary" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/bat_slot_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/bat_ring_2"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/bat_lbl_2"
+                    style="@style/Widget.GlassText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textSize="10sp"
+                    android:textColor="@color/ink_light_secondary" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/bat_slot_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/bat_ring_3"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/bat_lbl_3"
+                    style="@style/Widget.GlassText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textSize="10sp"
+                    android:textColor="@color/ink_light_secondary" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/bat_slot_4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/bat_ring_4"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/bat_lbl_4"
+                    style="@style/Widget.GlassText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textSize="10sp"
+                    android:textColor="@color/ink_light_secondary" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

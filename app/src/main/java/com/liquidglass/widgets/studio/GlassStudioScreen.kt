@@ -1,0 +1,634 @@
+package com.liquidglass.widgets.studio
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.liquidglass.widgets.core.data.SavedGlassPreset
+import com.liquidglass.widgets.core.data.StudioUiPrefs
+import com.liquidglass.widgets.core.glass.GlassAccent
+import com.liquidglass.widgets.core.glass.GlassMaterial
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
+import com.liquidglass.widgets.core.glass.SurfaceFinish
+import com.liquidglass.widgets.studio.components.GlassWeatherWidgetPreview
+import com.liquidglass.widgets.studio.components.LiquidGlassSurface
+import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
+import com.liquidglass.widgets.studio.components.SectionHeaderRow
+import com.liquidglass.widgets.studio.components.StudioBannerCard
+import com.liquidglass.widgets.studio.components.StudioCard
+import com.liquidglass.widgets.studio.components.StudioChip
+import com.liquidglass.widgets.studio.components.StudioEmptyState
+import com.liquidglass.widgets.studio.components.StudioGhostButton
+import com.liquidglass.widgets.studio.components.StudioHeader
+import com.liquidglass.widgets.studio.components.StudioPrimaryButton
+import com.liquidglass.widgets.studio.components.StudioSliderRow
+import com.liquidglass.widgets.studio.components.StudioSwitchRow
+
+enum class StudioEditorTab(val label: String) {
+    MATERIAL("Material"),
+    OPTICS("Optics"),
+    LAYOUT("Layout"),
+    BLUR("Blur"),
+    PRESETS("Presets")
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun GlassStudioScreen(
+    glassConfig: GlassStyleConfig,
+    uiPrefs: StudioUiPrefs,
+    savedPresets: List<SavedGlassPreset>,
+    activeTab: StudioEditorTab,
+    onSelectTab: (StudioEditorTab) -> Unit,
+    onUpdateGlass: (GlassStyleConfig, Boolean) -> Unit,
+    onRecordUndo: () -> Unit,
+    onUndo: () -> Unit,
+    onReset: () -> Unit,
+    onApplyAll: () -> Unit,
+    onApplyToWidget: () -> Unit,
+    onOpenSaveModal: () -> Unit,
+    onOpenImportModal: () -> Unit,
+    onOpenThemeManager: () -> Unit,
+    onApplyPreset: (SavedGlassPreset) -> Unit,
+    onRenamePreset: (SavedGlassPreset) -> Unit,
+    onDuplicatePreset: (SavedGlassPreset) -> Unit,
+    onSharePreset: (SavedGlassPreset) -> Unit,
+    onDeletePreset: (SavedGlassPreset) -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val c = LocalStudioColors.current
+    val context = LocalContext.current
+    val activeWall = remember(glassConfig.proceduralWallpaperId) {
+        ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
+    }
+    val opacityPct = (glassConfig.opacity * 100f).toInt().coerceIn(10, 85)
+    val blurDp = glassConfig.blurRadiusPx.toInt().coerceIn(0, 40)
+    val roundingDp = glassConfig.cornerRadiusDp.toInt().coerceIn(8, 40)
+
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            onRecordUndo()
+            onUpdateGlass(
+                glassConfig.copy(
+                    wallpaperUri = uri.toString(),
+                    proceduralWallpaperId = null,
+                    wallpaperBlurEnabled = true
+                ),
+                true
+            )
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        StudioHeader(
+            title = "Glass Studio",
+            subtitle = "Fine-tune how your widgets feel.",
+            onOpenSettings = onOpenSettings
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Live preview status row
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(c.mint)
+                        )
+                        Text(
+                            text = "Live preview · ${glassConfig.glassMaterial.label}",
+                            fontSize = 12.sp,
+                            color = c.sub
+                        )
+                    }
+                    Text("4×2", fontSize = 12.sp, color = c.sub)
+                }
+            }
+
+            // Live Glass Hero Preview
+            item {
+                MeshWallpaperSurface(
+                    wallpaperKey = activeWall.collectionKey,
+                    cornerRadius = 24.dp,
+                    contentPadding = PaddingValues(18.dp),
+                    previewWidth = 540,
+                    previewHeight = 250
+                ) {
+                    GlassWeatherWidgetPreview(
+                        opacityPercent = opacityPct,
+                        blurDp = blurDp,
+                        cornerRadius = roundingDp.dp,
+                        material = glassConfig.glassMaterial,
+                        lightBackdrop = activeWall.isLight
+                    )
+                }
+            }
+
+            // Backdrop preview chips
+            item {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Active", "Midnight", "Arctic", "Aurora").forEach { label ->
+                        val targetKey = if (label == "Active") uiPrefs.appliedThemeKey else label.lowercase()
+                        val selected = if (label == "Active") {
+                            activeWall.collectionKey == uiPrefs.appliedThemeKey
+                        } else {
+                            activeWall.collectionKey == label.lowercase()
+                        }
+                        StudioChip(
+                            label = label,
+                            selected = selected,
+                            onClick = {
+                                onRecordUndo()
+                                val wall = ProceduralWallpaperGenerator.findByKey(targetKey)
+                                onUpdateGlass(glassConfig.copy(proceduralWallpaperId = wall.id, wallpaperUri = null), false)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Studio action toolbar
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StudioPrimaryButton(
+                            text = "Apply to all widgets",
+                            minHeight = 42.dp,
+                            cornerRadius = 13.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            onClick = onApplyAll,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioGhostButton(
+                            text = "↶",
+                            minHeight = 42.dp,
+                            cornerRadius = 13.dp,
+                            contentPadding = PaddingValues(0.dp),
+                            onClick = onUndo,
+                            modifier = Modifier.width(40.dp)
+                        )
+                        StudioGhostButton(
+                            text = "↺",
+                            minHeight = 42.dp,
+                            cornerRadius = 13.dp,
+                            contentPadding = PaddingValues(0.dp),
+                            onClick = onReset,
+                            modifier = Modifier.width(40.dp)
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        StudioGhostButton(
+                            text = "+ Save preset",
+                            minHeight = 42.dp,
+                            cornerRadius = 13.dp,
+                            onClick = onOpenSaveModal,
+                            modifier = Modifier.fillMaxWidth(0.55f)
+                        )
+                    }
+                }
+            }
+
+            // 5-tab bar matching HTML reference
+            item {
+                PrimaryTabRow(
+                    selectedTabIndex = activeTab.ordinal,
+                    containerColor = c.bg,
+                    contentColor = c.mint,
+                    divider = {
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(c.edge))
+                    }
+                ) {
+                    StudioEditorTab.entries.forEach { tab ->
+                        val selected = tab == activeTab
+                        Tab(
+                            selected = selected,
+                            onClick = { onSelectTab(tab) },
+                            text = {
+                                Text(
+                                    text = tab.label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) c.mint else c.sub,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Tab content
+            when (activeTab) {
+                StudioEditorTab.MATERIAL -> {
+                    item {
+                        StudioCard {
+                            Text("Glass material", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                GlassMaterial.entries.forEach { mat ->
+                                    StudioChip(
+                                        label = mat.label,
+                                        selected = glassConfig.glassMaterial == mat,
+                                        onClick = {
+                                            onRecordUndo()
+                                            onUpdateGlass(
+                                                glassConfig.copy(
+                                                    glassMaterial = mat,
+                                                    preset = mat.toLegacyPreset(),
+                                                    opacity = mat.defaultOpacity(),
+                                                    blurRadiusPx = mat.defaultBlurDp().toFloat()
+                                                ),
+                                                false
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        StudioCard {
+                            Text("Surface finish", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SurfaceFinish.entries.forEach { fin ->
+                                    StudioChip(
+                                        label = fin.label,
+                                        selected = glassConfig.finish == fin,
+                                        onClick = {
+                                            onRecordUndo()
+                                            onUpdateGlass(
+                                                glassConfig.copy(
+                                                    finish = fin,
+                                                    specularIntensity = fin.defaultSpecular()
+                                                ),
+                                                false
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            StudioSliderRow(
+                                label = "Opacity",
+                                valueText = "$opacityPct%",
+                                value = opacityPct.toFloat(),
+                                valueRange = 10f..85f,
+                                onValueChange = { onUpdateGlass(glassConfig.copy(opacity = it / 100f), false) }
+                            )
+                        }
+                    }
+                    item {
+                        StudioCard {
+                            Text("Accent color", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                GlassAccent.entries.forEach { acc ->
+                                    StudioChip(
+                                        label = acc.label,
+                                        selected = glassConfig.accentKey == acc.label,
+                                        onClick = {
+                                            onRecordUndo()
+                                            onUpdateGlass(glassConfig.copy(accentKey = acc.label), false)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        StudioCard {
+                            StudioSwitchRow(
+                                title = "Auto day / night",
+                                subtitle = "Clear during the day, smoked at night.",
+                                checked = glassConfig.autoDayNight,
+                                onCheckedChange = {
+                                    onRecordUndo()
+                                    onUpdateGlass(glassConfig.copy(autoDayNight = it), false)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                StudioEditorTab.OPTICS -> {
+                    item {
+                        StudioCard {
+                            Text("Optics", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            StudioSliderRow(
+                                label = "Opacity",
+                                valueText = "$opacityPct%",
+                                value = opacityPct.toFloat(),
+                                valueRange = 10f..85f,
+                                onValueChange = { onUpdateGlass(glassConfig.copy(opacity = it / 100f), false) }
+                            )
+                            StudioSliderRow(
+                                label = "Specular rim",
+                                valueText = "${(glassConfig.specularIntensity * 100).toInt()}%",
+                                value = glassConfig.specularIntensity,
+                                valueRange = 0f..1f,
+                                onValueChange = { onUpdateGlass(glassConfig.copy(specularIntensity = it), false) }
+                            )
+                            StudioSliderRow(
+                                label = "Tint strength",
+                                valueText = "${(glassConfig.tintStrength * 100).toInt()}%",
+                                value = glassConfig.tintStrength,
+                                valueRange = 0f..0.55f,
+                                onValueChange = { onUpdateGlass(glassConfig.copy(tintStrength = it), false) }
+                            )
+                            StudioSwitchRow(
+                                title = "Micro-grain texture",
+                                subtitle = "Subtle frosted noise for tactile depth.",
+                                checked = glassConfig.grainEnabled,
+                                onCheckedChange = { onUpdateGlass(glassConfig.copy(grainEnabled = it), false) }
+                            )
+                        }
+                    }
+                }
+
+                StudioEditorTab.LAYOUT -> {
+                    item {
+                        StudioCard {
+                            Text("Corner shape", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            StudioSliderRow(
+                                label = "Corner radius",
+                                valueText = "${roundingDp}dp",
+                                value = roundingDp.toFloat(),
+                                valueRange = 8f..40f,
+                                onValueChange = { onUpdateGlass(glassConfig.copy(cornerRadiusDp = it), false) }
+                            )
+                        }
+                    }
+                }
+
+                StudioEditorTab.BLUR -> {
+                    item {
+                        StudioCard {
+                            Text("Wallpaper diffusion", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            StudioSliderRow(
+                                label = "Blur radius",
+                                valueText = "${blurDp}dp",
+                                value = blurDp.toFloat(),
+                                valueRange = 0f..40f,
+                                onValueChange = { onUpdateGlass(glassConfig.copy(blurRadiusPx = it), false) }
+                            )
+                            StudioSwitchRow(
+                                title = "Enable wallpaper blur",
+                                subtitle = "Uses the Photo Picker — zero storage permission needed.",
+                                checked = glassConfig.wallpaperBlurEnabled,
+                                onCheckedChange = { onUpdateGlass(glassConfig.copy(wallpaperBlurEnabled = it), true) }
+                            )
+                            StudioGhostButton(
+                                text = "Pick wallpaper via Photo Picker",
+                                onClick = {
+                                    wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (glassConfig.wallpaperBlurEnabled) {
+                                val rect = glassConfig.cropRect
+                                StudioSliderRow(
+                                    label = "Slot vertical position",
+                                    valueText = "${(rect.top * 100).toInt()}%",
+                                    value = rect.top,
+                                    valueRange = 0f..0.78f,
+                                    onValueChange = {
+                                        onUpdateGlass(glassConfig.copy(cropRect = rect.copy(top = it).clamped()), false)
+                                    }
+                                )
+                                StudioSliderRow(
+                                    label = "Slot horizontal position",
+                                    valueText = "${(rect.left * 100).toInt()}%",
+                                    value = rect.left,
+                                    valueRange = 0f..0.50f,
+                                    onValueChange = {
+                                        onUpdateGlass(glassConfig.copy(cropRect = rect.copy(left = it).clamped()), false)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                StudioEditorTab.PRESETS -> {
+                    item {
+                        StudioBannerCard(
+                            icon = Icons.Rounded.Layers,
+                            title = "Theme manager",
+                            subtitle = "Save, import and organize your glass looks.",
+                            buttonLabel = "All themes",
+                            onButtonClick = onOpenThemeManager
+                        )
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            StudioPrimaryButton(
+                                text = "+ Save current",
+                                minHeight = 42.dp,
+                                cornerRadius = 14.dp,
+                                onClick = onOpenSaveModal,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StudioGhostButton(
+                                text = "Import code",
+                                minHeight = 42.dp,
+                                cornerRadius = 14.dp,
+                                onClick = onOpenImportModal,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    item {
+                        SectionHeaderRow(
+                            title = "My presets",
+                            trailing = "${savedPresets.size} saved"
+                        )
+                    }
+                    if (savedPresets.isEmpty()) {
+                        item {
+                            StudioEmptyState(
+                                icon = Icons.Rounded.AutoAwesome,
+                                title = "No saved presets yet",
+                                subtitle = "Save the current glass settings to revisit your favorite look in one tap.",
+                                buttonLabel = "+ Save current",
+                                onButtonClick = onOpenSaveModal
+                            )
+                        }
+                    } else {
+                        items(savedPresets, key = { it.id }) { preset ->
+                            PresetCard(
+                                preset = preset,
+                                onApply = { onApplyPreset(preset) },
+                                onRename = { onRenamePreset(preset) },
+                                onDuplicate = { onDuplicatePreset(preset) },
+                                onShare = { onSharePreset(preset) },
+                                onDelete = { onDeletePreset(preset) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PresetCard(
+    preset: SavedGlassPreset,
+    onApply: () -> Unit,
+    onRename: () -> Unit,
+    onDuplicate: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val wall = remember(preset.state.theme) { ProceduralWallpaperGenerator.findByKey(preset.state.theme) }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = c.surface,
+        border = BorderStroke(1.dp, c.edge),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MeshWallpaperSurface(
+                wallpaperKey = wall.collectionKey,
+                cornerRadius = 12.dp,
+                contentPadding = PaddingValues(9.dp),
+                previewWidth = 420,
+                previewHeight = 140,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(74.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    LiquidGlassSurface(
+                        cornerRadius = 10.dp,
+                        opacityPercent = preset.state.opacity,
+                        blurDp = preset.state.blur,
+                        lightBackdrop = wall.isLight,
+                        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp)
+                    ) { ink, _ ->
+                        Text("09:41", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = ink)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(preset.name, style = MaterialTheme.typography.titleMedium, color = c.ink, fontSize = 14.sp)
+                    Text(
+                        "${preset.state.material} · ${preset.state.opacity}% opacity",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+                }
+                StudioChip(label = "Apply", selected = false, onClick = onApply)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                PresetActionLink("Rename", onRename)
+                PresetActionLink("Duplicate", onDuplicate)
+                PresetActionLink("Share code", onShare)
+                PresetActionLink("Delete", onDelete)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PresetActionLink(label: String, onClick: () -> Unit) {
+    val c = LocalStudioColors.current
+    Text(
+        text = label,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = c.sub,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+    )
+}

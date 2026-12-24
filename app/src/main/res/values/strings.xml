@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Liquid Glass Widgets</string>
+
+    <!-- Time & Date (4) -->
+    <string name="widget_analog_clock">Glass Analog Clock</string>
+    <string name="widget_analog_clock_desc">Minimalist liquid glass analog dial with specular bezel</string>
+    <string name="widget_digital_pill_clock">Digital Pill Clock</string>
+    <string name="widget_digital_pill_clock_desc">Capsule glass clock with date and next alarm pill</string>
+    <string name="widget_world_clock">World Clock</string>
+    <string name="widget_world_clock_desc">Up to 4 time zones with day/night glass badges</string>
+    <string name="widget_flip_date_clock">Flip Clock &amp; Minimal Date</string>
+    <string name="widget_flip_date_clock_desc">Split glass flip clock (4x2) or minimal date card (2x2)</string>
+
+    <!-- Weather (5) -->
+    <string name="widget_current_weather">Current Weather</string>
+    <string name="widget_current_weather_desc">Temperature, feels-like, H/L and custom glass glyph</string>
+    <string name="widget_hourly_forecast">Hourly Forecast</string>
+    <string name="widget_hourly_forecast_desc">6-hour translucent strip with precipitation %</string>
+    <string name="widget_five_day_forecast">5-Day Forecast</string>
+    <string name="widget_five_day_forecast_desc">Daily rows with gradient temperature range bars</string>
+    <string name="widget_uv_aqi">UV &amp; Air Quality</string>
+    <string name="widget_uv_aqi_desc">Circular gauges for UV index, AQI, humidity &amp; wind</string>
+    <string name="widget_sun_moon_arc">Sun &amp; Moon Arc</string>
+    <string name="widget_sun_moon_arc_desc">Parabolic solar path, sunrise/sunset &amp; moon phase</string>
+
+    <!-- System & Battery (4) -->
+    <string name="widget_battery_rings">Battery Rings</string>
+    <string name="widget_battery_rings_desc">Phone + connected Bluetooth earbuds/watch rings</string>
+    <string name="widget_storage_gauge">Storage Gauge</string>
+    <string name="widget_storage_gauge_desc">Used/free internal storage glass ring</string>
+    <string name="widget_ram_monitor">RAM Monitor</string>
+    <string name="widget_ram_monitor_desc">Live memory usage gauge with tap-to-refresh</string>
+    <string name="widget_quick_toggles">Quick Toggles</string>
+    <string name="widget_quick_toggles_desc">Control Center glass pills for torch, DND, ringer &amp; panels</string>
+
+    <!-- Health & Lifestyle (5) -->
+    <string name="widget_step_counter">Step Counter</string>
+    <string name="widget_step_counter_desc">Health Connect &amp; hardware sensor steps ring</string>
+    <string name="widget_water_habit">Water &amp; Habit Tracker</string>
+    <string name="widget_water_habit_desc">Interactive +250ml / -250ml hydration &amp; habit buttons</string>
+    <string name="widget_photo_frame">Glass Photo Frame</string>
+    <string name="widget_photo_frame_desc">Frosted squircle photo frame with slideshow rotation</string>
+    <string name="widget_daily_quotes">Daily Quotes</string>
+    <string name="widget_daily_quotes_desc">Curated glass quote card with instant shuffle</string>
+    <string name="widget_countdown">Event Countdown</string>
+    <string name="widget_countdown_desc">Days and hours remaining with progress pill</string>
+
+    <!-- Smart Utility (4) -->
+    <string name="widget_calculator">Glass Calculator</string>
+    <string name="widget_calculator_desc">Interactive tactile glass keypad on your home screen</string>
+    <string name="widget_screen_time">Screen Time</string>
+    <string name="widget_screen_time_desc">Today\'s usage ring and top 3 apps breakdown</string>
+    <string name="widget_data_usage">Wi-Fi &amp; Data Usage</string>
+    <string name="widget_data_usage_desc">Daily and monthly Wi-Fi vs mobile data pills</string>
+    <string name="widget_currency_unit">Currency &amp; Unit Converter</string>
+    <string name="widget_currency_unit_desc">Live INR/USD rates and quick unit conversion modes</string>
+</resources>

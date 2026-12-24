@@ -1,0 +1,73 @@
+package com.liquidglass.widgets.widgets.utility
+
+import android.content.Context
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.CurrencyRepository
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.util.UnitConversionMode
+import com.liquidglass.widgets.core.util.UnitConverter
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+import java.util.Locale
+
+class CurrencyUnitWidget : BaseGlassWidgetProvider() {
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val rv = RemoteViews(context.packageName, R.layout.widget_currency_unit)
+        applyGlassBackground(context, rv, widthDp, heightDp, config)
+
+        val ov = prefs.getWidgetOverride(appWidgetId)
+        val units = prefs.getUnitsConfig()
+
+        if (ov.converterMode == UnitConversionMode.CURRENCY) {
+            val snap = CurrencyRepository(prefs).getRate(units.baseCurrency, units.targetCurrency, forceRefresh = false)
+            val converted = snap.amount * snap.rate
+            rv.setTextViewText(R.id.cu_mode, "Currency · ${snap.base} → ${snap.target}")
+            rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%,.0f %s", snap.amount, snap.base))
+            rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%,.2f %s", converted, snap.target))
+            rv.setTextViewText(R.id.cu_meta, String.format(Locale.US, "1 %s = %.4f %s · %s", snap.base, snap.rate, snap.target, snap.source))
+        } else {
+            val sampleIn = when (ov.converterMode) {
+                UnitConversionMode.TEMP -> 25.0
+                UnitConversionMode.DISTANCE -> 10.0
+                UnitConversionMode.WEIGHT -> 1.0
+                UnitConversionMode.VOLUME -> 1.0
+                UnitConversionMode.SPEED -> 100.0
+                UnitConversionMode.CURRENCY -> 100.0
+            }
+            val result = UnitConverter.convertValue(ov.converterMode, sampleIn)
+            rv.setTextViewText(R.id.cu_mode, "${ov.converterMode.label} Converter")
+            rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%.0f %s", sampleIn, ov.converterMode.fromUnit))
+            rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%.2f %s", result, ov.converterMode.toUnit))
+            rv.setTextViewText(R.id.cu_meta, "Tap mode pill to cycle units")
+        }
+
+        rv.setTextColor(R.id.cu_mode, palette.accentColor)
+        rv.setTextColor(R.id.cu_from, palette.secondaryText)
+        rv.setTextColor(R.id.cu_to, palette.primaryText)
+        rv.setTextColor(R.id.cu_meta, palette.tertiaryText)
+        rv.setTextColor(R.id.cu_swap, palette.primaryText)
+
+        rv.setOnClickPendingIntent(
+            R.id.cu_mode,
+            actionPendingIntent(context, WidgetActionReceiver.ACTION_CONVERTER_MODE, appWidgetId, requestCodeOffset = 1)
+        )
+        rv.setOnClickPendingIntent(
+            R.id.cu_swap,
+            actionPendingIntent(context, WidgetActionReceiver.ACTION_CURRENCY_SWAP, appWidgetId, requestCodeOffset = 2)
+        )
+        rv.setOnClickPendingIntent(R.id.widget_root, configPendingIntent(context, appWidgetId))
+        return rv
+    }
+}

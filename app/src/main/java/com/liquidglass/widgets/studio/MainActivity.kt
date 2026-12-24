@@ -1,0 +1,550 @@
+package com.liquidglass.widgets.studio
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.liquidglass.widgets.core.data.AppAppearance
+import com.liquidglass.widgets.core.data.AppearanceSnapshot
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.data.GlassPresetSnapshot
+import com.liquidglass.widgets.core.data.SavedGlassPreset
+import com.liquidglass.widgets.core.data.StudioUiPrefs
+import com.liquidglass.widgets.core.data.SyncWorkers
+import com.liquidglass.widgets.core.data.UnitsConfig
+import com.liquidglass.widgets.core.data.WeatherRepository
+import com.liquidglass.widgets.core.glass.GlassMaterial
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
+import com.liquidglass.widgets.core.glass.SurfaceFinish
+import com.liquidglass.widgets.studio.components.MainNavDestination
+import com.liquidglass.widgets.studio.components.PresetModalHost
+import com.liquidglass.widgets.studio.components.PresetModalState
+import com.liquidglass.widgets.studio.components.StudioNavBar
+import kotlinx.coroutines.launch
+
+private enum class AppRoute {
+    ONBOARDING,
+    HOME,
+    WIDGETS,
+    STUDIO,
+    WALLPAPERS,
+    THEMES,
+    SETTINGS
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val prefs = GlassPreferencesRepository(applicationContext)
+        setContent {
+            val uiPrefs by prefs.uiPrefsFlow.collectAsState(initial = StudioUiPrefs())
+            val systemDark = isSystemInDarkTheme()
+            val useDark = when (uiPrefs.appearance) {
+                AppAppearance.SYSTEM -> systemDark
+                AppAppearance.DARK -> true
+                AppAppearance.LIGHT -> false
+            }
+
+            LaunchedEffect(useDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (useDark) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (useDark) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    }
+                )
+            }
+
+            LiquidGlassStudioTheme(
+                appearance = uiPrefs.appearance,
+                dynamicColor = uiPrefs.dynamicColor
+            ) {
+                LiquidGlassAppRoot(prefs = prefs, uiPrefs = uiPrefs)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassAppRoot(
+    prefs: GlassPreferencesRepository,
+    uiPrefs: StudioUiPrefs
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val c = LocalStudioColors.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val glassConfig by prefs.glassConfigFlow.collectAsState(initial = GlassStyleConfig())
+    val unitsConfig by prefs.unitsConfigFlow.collectAsState(initial = UnitsConfig())
+    val savedPresets by prefs.savedPresetsFlow.collectAsState(initial = emptyList())
+    val previousSnapshot by prefs.previousSnapshotFlow.collectAsState(initial = null)
+    val appearancePrev by prefs.appearancePreviousFlow.collectAsState(initial = AppearanceSnapshot())
+
+    var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
+    var initializedRoute by remember { mutableStateOf(false) }
+    var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
+    var studioTab by remember { mutableStateOf(StudioEditorTab.MATERIAL) }
+    var modalState by remember { mutableStateOf<PresetModalState?>(null) }
+
+    LaunchedEffect(uiPrefs.onboardingDone) {
+        if (!initializedRoute) {
+            route = if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING
+            initializedRoute = true
+        }
+    }
+
+    fun showMessage(msg: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    fun navigateTo(target: AppRoute) {
+        if (target == AppRoute.SETTINGS) {
+            settingsBackRoute = if (route == AppRoute.ONBOARDING || route == AppRoute.SETTINGS) AppRoute.HOME else route
+        }
+        route = target
+    }
+
+    fun recordUndo() {
+        val snap = GlassPresetSnapshot.fromConfig(glassConfig)
+        scope.launch { prefs.savePreviousSnapshot(snap) }
+    }
+
+    fun applyGlassUpdate(updated: GlassStyleConfig, refreshWidgets: Boolean = false) {
+        scope.launch {
+            prefs.saveGlassConfig(updated)
+            if (refreshWidgets) SyncWorkers.refreshAllWidgets(context)
+        }
+    }
+
+    fun applyThemeKey(key: String, updateMaterialForTheme: Boolean) {
+        recordUndo()
+        val preset = ProceduralWallpaperGenerator.findByKey(key)
+        val nextMaterial = if (updateMaterialForTheme) {
+            if (preset.isLight) GlassMaterial.CLEAR else GlassMaterial.SMOKED
+        } else {
+            glassConfig.glassMaterial
+        }
+        val nextFinish = if (updateMaterialForTheme) {
+            if (preset.isLight) SurfaceFinish.CRYSTAL else SurfaceFinish.FROSTED
+        } else {
+            glassConfig.finish
+        }
+        val updatedGlass = glassConfig.copy(
+            proceduralWallpaperId = preset.id,
+            wallpaperUri = null,
+            wallpaperBlurEnabled = true,
+            glassMaterial = nextMaterial,
+            preset = nextMaterial.toLegacyPreset(),
+            finish = nextFinish
+        )
+        scope.launch {
+            prefs.saveGlassConfig(updatedGlass)
+            prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = preset.collectionKey))
+            SyncWorkers.refreshAllWidgets(context)
+            showMessage("${preset.name} applied")
+        }
+    }
+
+    fun pinWidget(cls: Class<*>, widgetId: String? = null) {
+        val mgr = AppWidgetManager.getInstance(context)
+        if (mgr.isRequestPinAppWidgetSupported) {
+            runCatching {
+                mgr.requestPinAppWidget(ComponentName(context, cls), null, null)
+            }.onSuccess { requested ->
+                if (requested) {
+                    showMessage("Follow the launcher prompt to place this widget")
+                } else {
+                    showMessage("Add from launcher widget picker")
+                }
+            }.onFailure {
+                Toast.makeText(context, "Add from launcher widget picker", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            showMessage("Add from launcher widget picker")
+        }
+        // Only record widgets actually placed on the launcher
+        val actualIds = com.liquidglass.widgets.core.data.WidgetRegistry.catalog
+            .filter { mgr.getAppWidgetIds(ComponentName(context, it.providerClass)).isNotEmpty() }
+            .map { it.id }
+            .toSet()
+        if (actualIds != uiPrefs.addedWidgetIds) {
+            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(addedWidgetIds = actualIds)) }
+        }
+    }
+
+    BackHandler(enabled = route != AppRoute.HOME && route != AppRoute.ONBOARDING) {
+        route = when (route) {
+            AppRoute.SETTINGS -> settingsBackRoute
+            AppRoute.THEMES -> AppRoute.WALLPAPERS
+            else -> AppRoute.HOME
+        }
+    }
+
+    val showBottomNav = route in setOf(
+        AppRoute.HOME,
+        AppRoute.WIDGETS,
+        AppRoute.STUDIO,
+        AppRoute.WALLPAPERS,
+        AppRoute.THEMES
+    )
+
+    val activeNavDestination = when (route) {
+        AppRoute.HOME -> MainNavDestination.HOME
+        AppRoute.WIDGETS -> MainNavDestination.WIDGETS
+        AppRoute.STUDIO -> MainNavDestination.STUDIO
+        AppRoute.WALLPAPERS, AppRoute.THEMES -> MainNavDestination.WALLPAPERS
+        else -> MainNavDestination.HOME
+    }
+
+    Scaffold(
+        containerColor = c.bg,
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding()
+            )
+        },
+        bottomBar = {
+            if (showBottomNav) {
+                StudioNavBar(
+                    active = activeNavDestination,
+                    onSelect = { dest ->
+                        route = when (dest) {
+                            MainNavDestination.HOME -> AppRoute.HOME
+                            MainNavDestination.WIDGETS -> AppRoute.WIDGETS
+                            MainNavDestination.STUDIO -> AppRoute.STUDIO
+                            MainNavDestination.WALLPAPERS -> AppRoute.WALLPAPERS
+                        }
+                    },
+                    modifier = Modifier.navigationBarsPadding()
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(c.bg)
+                .statusBarsPadding()
+                .imePadding()
+                .padding(bottom = innerPadding.calculateBottomPadding())
+                .let { if (!showBottomNav) it.navigationBarsPadding() else it }
+        ) {
+            AnimatedContent(
+                targetState = route,
+                transitionSpec = {
+                    val dur = if (uiPrefs.batterySaver) PrismaticMotion.reducedMotionMs else PrismaticMotion.shortMs
+                    fadeIn(tween(dur)) togetherWith fadeOut(tween(dur / 2))
+                },
+                label = "appRoute"
+            ) { current ->
+                when (current) {
+                    AppRoute.ONBOARDING -> OnboardingScreen(
+                        glassConfig = glassConfig,
+                        uiPrefs = uiPrefs,
+                        onUpdateGlass = { applyGlassUpdate(it, refreshWidgets = false) },
+                        onUpdatePrefs = { scope.launch { prefs.saveUiPrefs(it) } },
+                        onPinFirstWidget = { cls, id -> pinWidget(cls, id) },
+                        onFinish = {
+                            scope.launch {
+                                prefs.saveUiPrefs(uiPrefs.copy(onboardingDone = true))
+                                route = AppRoute.HOME
+                            }
+                        }
+                    )
+
+                    AppRoute.HOME -> HomePreviewScreen(
+                        glassConfig = glassConfig,
+                        onRefreshAll = {
+                            SyncWorkers.refreshAllWidgets(context)
+                            showMessage("Refreshed all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widget providers")
+                        },
+                        onPinWidget = { cls -> pinWidget(cls) },
+                        onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
+                        onOpenStudio = { navigateTo(AppRoute.STUDIO) },
+                        onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.WIDGETS -> WidgetLibraryScreen(
+                        glassConfig = glassConfig,
+                        uiPrefs = uiPrefs,
+                        onToggleFavorite = { widgetId ->
+                            val next = if (widgetId in uiPrefs.favoriteWidgetIds) {
+                                uiPrefs.favoriteWidgetIds - widgetId
+                            } else {
+                                uiPrefs.favoriteWidgetIds + widgetId
+                            }
+                            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWidgetIds = next)) }
+                        },
+                        onAddWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.STUDIO -> GlassStudioScreen(
+                        glassConfig = glassConfig,
+                        uiPrefs = uiPrefs,
+                        savedPresets = savedPresets,
+                        activeTab = studioTab,
+                        onSelectTab = { studioTab = it },
+                        onUpdateGlass = ::applyGlassUpdate,
+                        onRecordUndo = ::recordUndo,
+                        onUndo = {
+                            val prev = previousSnapshot
+                            if (prev != null) {
+                                val currentSnap = GlassPresetSnapshot.fromConfig(glassConfig)
+                                scope.launch {
+                                    prefs.saveGlassConfig(prev.applyTo(glassConfig))
+                                    prefs.savePreviousSnapshot(currentSnap)
+                                    SyncWorkers.refreshAllWidgets(context)
+                                    showMessage("Change undone")
+                                }
+                            } else {
+                                showMessage("No changes to undo")
+                            }
+                        },
+                        onReset = {
+                            recordUndo()
+                            val defaults = glassConfig.copy(
+                                opacity = 0.28f,
+                                blurRadiusPx = 26f,
+                                cornerRadiusDp = 24f,
+                                glassMaterial = GlassMaterial.ADAPTIVE,
+                                preset = GlassMaterial.ADAPTIVE.toLegacyPreset(),
+                                finish = SurfaceFinish.FROSTED,
+                                accentKey = "Dynamic",
+                                autoDayNight = false
+                            )
+                            applyGlassUpdate(defaults, refreshWidgets = true)
+                            showMessage("Reset to default glass settings")
+                        },
+                        onApplyAll = {
+                            SyncWorkers.refreshAllWidgets(context)
+                            showMessage("All ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widgets updated")
+                        },
+                        onApplyToWidget = {
+                            SyncWorkers.refreshAllWidgets(context)
+                            showMessage("All ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widgets updated")
+                        },
+                        onOpenSaveModal = { modalState = PresetModalState.Save },
+                        onOpenImportModal = { modalState = PresetModalState.Import },
+                        onOpenThemeManager = { navigateTo(AppRoute.THEMES) },
+                        onApplyPreset = { preset ->
+                            recordUndo()
+                            val updated = preset.state.applyTo(glassConfig)
+                            scope.launch {
+                                prefs.saveGlassConfig(updated)
+                                prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = preset.state.theme))
+                                SyncWorkers.refreshAllWidgets(context)
+                                showMessage("Applied “${preset.name}”")
+                            }
+                        },
+                        onRenamePreset = { modalState = PresetModalState.Rename(it) },
+                        onDuplicatePreset = { preset ->
+                            val dup = preset.copy(
+                                id = "preset_${System.currentTimeMillis()}_${(100..999).random()}",
+                                name = "${preset.name} copy".take(60)
+                            )
+                            scope.launch {
+                                prefs.saveSavedPresets(savedPresets + dup)
+                                showMessage("Preset duplicated")
+                            }
+                        },
+                        onSharePreset = { modalState = PresetModalState.Share(it) },
+                        onDeletePreset = { modalState = PresetModalState.Delete(it) },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.WALLPAPERS -> WallpaperGalleryScreen(
+                        activeId = glassConfig.proceduralWallpaperId ?: "midnight_glass",
+                        uiPrefs = uiPrefs,
+                        onSelectForBlur = { id -> applyThemeKey(id, updateMaterialForTheme = false) },
+                        onToggleFavorite = { key ->
+                            val next = if (key in uiPrefs.favoriteWallpaperKeys) {
+                                uiPrefs.favoriteWallpaperKeys - key
+                            } else {
+                                uiPrefs.favoriteWallpaperKeys + key
+                            }
+                            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWallpaperKeys = next)) }
+                        },
+                        onOpenThemes = { navigateTo(AppRoute.THEMES) },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.THEMES -> ThemeManagerScreen(
+                        uiPrefs = uiPrefs,
+                        savedPresets = savedPresets,
+                        onBack = { route = AppRoute.WALLPAPERS },
+                        onApplyTheme = { key -> applyThemeKey(key, updateMaterialForTheme = true) },
+                        onToggleFavoriteWallpaper = { key ->
+                            val next = if (key in uiPrefs.favoriteWallpaperKeys) {
+                                uiPrefs.favoriteWallpaperKeys - key
+                            } else {
+                                uiPrefs.favoriteWallpaperKeys + key
+                            }
+                            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWallpaperKeys = next)) }
+                        },
+                        onOpenSaveModal = { modalState = PresetModalState.Save },
+                        onApplyPreset = { preset ->
+                            recordUndo()
+                            val updated = preset.state.applyTo(glassConfig)
+                            scope.launch {
+                                prefs.saveGlassConfig(updated)
+                                prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = preset.state.theme))
+                                SyncWorkers.refreshAllWidgets(context)
+                                showMessage("Applied “${preset.name}”")
+                            }
+                        },
+                        onRenamePreset = { modalState = PresetModalState.Rename(it) },
+                        onDuplicatePreset = { preset ->
+                            val dup = preset.copy(
+                                id = "preset_${System.currentTimeMillis()}_${(100..999).random()}",
+                                name = "${preset.name} copy".take(60)
+                            )
+                            scope.launch {
+                                prefs.saveSavedPresets(savedPresets + dup)
+                                showMessage("Preset duplicated")
+                            }
+                        },
+                        onSharePreset = { modalState = PresetModalState.Share(it) },
+                        onDeletePreset = { modalState = PresetModalState.Delete(it) }
+                    )
+
+                    AppRoute.SETTINGS -> SettingsScreen(
+                        glassConfig = glassConfig,
+                        unitsConfig = unitsConfig,
+                        uiPrefs = uiPrefs,
+                        prefs = prefs,
+                        onBack = { route = settingsBackRoute },
+                        onOpenStudio = { navigateTo(AppRoute.STUDIO) },
+                        onUpdatePrefs = { scope.launch { prefs.saveUiPrefs(it) } },
+                        onUpdateUnits = { updated ->
+                            scope.launch {
+                                prefs.saveUnitsConfig(updated)
+                                SyncWorkers.refreshAllWidgets(context)
+                            }
+                        },
+                        onRecordAppearanceChange = { nextAppearance, nextDynamic ->
+                            scope.launch {
+                                prefs.saveAppearancePrevious(AppearanceSnapshot(uiPrefs.appearance, uiPrefs.dynamicColor))
+                                prefs.saveUiPrefs(uiPrefs.copy(appearance = nextAppearance, dynamicColor = nextDynamic))
+                            }
+                        },
+                        onRestoreAppearance = {
+                            val currentSnap = AppearanceSnapshot(uiPrefs.appearance, uiPrefs.dynamicColor)
+                            scope.launch {
+                                prefs.saveUiPrefs(
+                                    uiPrefs.copy(
+                                        appearance = appearancePrev.appearance,
+                                        dynamicColor = appearancePrev.dynamicColor
+                                    )
+                                )
+                                prefs.saveAppearancePrevious(currentSnap)
+                                showMessage("Previous appearance restored")
+                            }
+                        },
+                        onRefreshAll = {
+                            SyncWorkers.refreshAllWidgets(context)
+                            showMessage("Refreshed all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widget providers")
+                        },
+                        onRefreshWeather = {
+                            scope.launch {
+                                val res = WeatherRepository(context, prefs).getWeather(forceRefresh = true)
+                                SyncWorkers.refreshAllWidgets(context)
+                                showMessage(if (res.lastError == null) "Weather refreshed" else "Offline — showing cached data")
+                            }
+                        },
+                        onOpenImportModal = { modalState = PresetModalState.Import },
+                        onToast = ::showMessage
+                    )
+                }
+            }
+        }
+    }
+
+    PresetModalHost(
+        state = modalState,
+        onDismiss = { modalState = null },
+        onSaveNew = { name ->
+            val created = SavedGlassPreset(
+                id = "preset_${System.currentTimeMillis()}_${(100..999).random()}",
+                name = name,
+                state = GlassPresetSnapshot.fromConfig(glassConfig)
+            )
+            scope.launch {
+                prefs.saveSavedPresets(savedPresets + created)
+                modalState = null
+                showMessage("Preset saved")
+            }
+        },
+        onRename = { target, newName ->
+            val updatedList = savedPresets.map { if (it.id == target.id) it.copy(name = newName) else it }
+            scope.launch {
+                prefs.saveSavedPresets(updatedList)
+                modalState = null
+                showMessage("Preset saved")
+            }
+        },
+        onImport = { imported ->
+            scope.launch {
+                prefs.saveSavedPresets(savedPresets + imported)
+                modalState = null
+                showMessage("Preset imported")
+            }
+        },
+        onShareCopied = {
+            modalState = null
+            showMessage("Code copied")
+        },
+        onDelete = { target ->
+            val remaining = savedPresets.filterNot { it.id == target.id }
+            scope.launch {
+                prefs.saveSavedPresets(remaining)
+                modalState = null
+                showMessage("Preset deleted")
+            }
+        }
+    )
+}

@@ -1,0 +1,41 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+*.idsig
+
+# Gradle files
+.gradle/
+build/
+app/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration (contains machine-specific SDK path)
+local.properties
+
+# Keystores & signing secrets
+*.jks
+*.keystore
+*.p12
+*.pepk
+keystore.properties
+signing.properties
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & captures
+*.log
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin / Java compiler temp
+*.class
+hs_err_pid*
+replay_pid*

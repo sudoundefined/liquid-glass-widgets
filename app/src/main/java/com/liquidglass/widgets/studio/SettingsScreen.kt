@@ -1,0 +1,729 @@
+package com.liquidglass.widgets.studio
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.liquidglass.widgets.BuildConfig
+import com.liquidglass.widgets.core.data.AppAppearance
+import com.liquidglass.widgets.core.data.BackupValidator
+import com.liquidglass.widgets.core.data.CurrencyRepository
+import com.liquidglass.widgets.core.data.GeoCity
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.data.LiquidGlassBackupPayload
+import com.liquidglass.widgets.core.data.StepRepository
+import com.liquidglass.widgets.core.data.StudioUiPrefs
+import com.liquidglass.widgets.core.data.SyncWorkers
+import com.liquidglass.widgets.core.data.SystemStatsProvider
+import com.liquidglass.widgets.core.data.UnitsConfig
+import com.liquidglass.widgets.core.data.WeatherRepository
+import com.liquidglass.widgets.core.data.WidgetRegistry
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
+import com.liquidglass.widgets.studio.components.StudioChip
+import com.liquidglass.widgets.studio.components.StudioGhostButton
+import com.liquidglass.widgets.studio.components.StudioHeader
+import com.liquidglass.widgets.studio.components.StudioPrimaryButton
+import com.liquidglass.widgets.studio.components.StudioSegmentedControl
+import com.liquidglass.widgets.studio.components.StudioSwitchRow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+@Composable
+fun SettingsScreen(
+    glassConfig: GlassStyleConfig,
+    unitsConfig: UnitsConfig,
+    uiPrefs: StudioUiPrefs,
+    prefs: GlassPreferencesRepository,
+    onBack: () -> Unit,
+    onOpenStudio: () -> Unit,
+    onUpdatePrefs: (StudioUiPrefs) -> Unit,
+    onUpdateUnits: (UnitsConfig) -> Unit,
+    onRecordAppearanceChange: (AppAppearance, Boolean) -> Unit,
+    onRestoreAppearance: () -> Unit,
+    onRefreshAll: () -> Unit,
+    onRefreshWeather: () -> Unit,
+    onOpenImportModal: () -> Unit,
+    onToast: (String) -> Unit
+) {
+    val c = LocalStudioColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var openGroups by remember { mutableStateOf(setOf("Appearance", "Widgets & Refresh")) }
+    var cityQuery by remember(unitsConfig.cityName) { mutableStateOf(unitsConfig.cityName) }
+    var cityResults by remember { mutableStateOf<List<GeoCity>>(emptyList()) }
+    var cacheMb by remember { mutableStateOf(ProceduralWallpaperGenerator.estimatedCacheMb()) }
+    var permTick by remember { mutableIntStateOf(0) }
+    var pendingBackup by remember { mutableStateOf<LiquidGlassBackupPayload?>(null) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val payload = prefs.exportBackupJson()
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(payload.toByteArray(Charsets.UTF_8))
+                        } != null
+                    }.getOrDefault(false)
+                }
+                onToast(if (ok) "Backup JSON exported" else "Unable to export backup")
+            }
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val raw = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (raw.isNullOrBlank()) {
+                    onToast("Unable to read backup file")
+                } else {
+                    BackupValidator.parseAndValidate(raw)
+                        .onSuccess { payload -> pendingBackup = payload }
+                        .onFailure { err -> onToast(err.message ?: "Invalid backup file") }
+                }
+            }
+        }
+    }
+
+    val runtimePermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permTick++ }
+
+    LaunchedEffect(Unit) { permTick++ }
+
+    fun toggleGroup(name: String) {
+        openGroups = if (name in openGroups) openGroups - name else openGroups + name
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        StudioHeader(
+            title = "Settings",
+            subtitle = "Appearance, widgets & preferences.",
+            showBack = true,
+            onBack = onBack
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1. Appearance
+            item {
+                SettingsAccordionGroup(
+                    title = "Appearance",
+                    subtitle = "${uiPrefs.appearance.label} · ${if (uiPrefs.dynamicColor) "Dynamic" else "Fixed"} · ${glassConfig.glassMaterial.label}",
+                    icon = Icons.Rounded.AutoAwesome,
+                    expanded = "Appearance" in openGroups,
+                    onToggle = { toggleGroup("Appearance") }
+                ) {
+                    SettingsFieldLabel("App theme")
+                    StudioSegmentedControl(
+                        options = AppAppearance.entries.map { it.label },
+                        selected = uiPrefs.appearance.label,
+                        onSelect = { label ->
+                            val next = AppAppearance.entries.firstOrNull { it.label == label } ?: AppAppearance.SYSTEM
+                            onRecordAppearanceChange(next, uiPrefs.dynamicColor)
+                        }
+                    )
+                    StudioSwitchRow(
+                        title = "Dynamic color",
+                        subtitle = "Match your wallpaper colors.",
+                        checked = uiPrefs.dynamicColor,
+                        onCheckedChange = { onRecordAppearanceChange(uiPrefs.appearance, it) }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StudioGhostButton(
+                            text = "Accent in Studio",
+                            onClick = onOpenStudio,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioGhostButton(
+                            text = "Restore previous",
+                            onClick = onRestoreAppearance,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // 2. Widgets & Refresh
+            item {
+                val refreshLabel = "${uiPrefs.refreshMinutes}m"
+                SettingsAccordionGroup(
+                    title = "Widgets & Refresh",
+                    subtitle = "${uiPrefs.defaultWidgetSize} · Every $refreshLabel",
+                    icon = Icons.Rounded.GridView,
+                    expanded = "Widgets & Refresh" in openGroups,
+                    onToggle = { toggleGroup("Widgets & Refresh") }
+                ) {
+                    // Stats strip
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(c.bg)
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Preview cache", fontSize = 10.sp, color = c.sub)
+                            Text(
+                                text = String.format(Locale.US, "%.1f MB", cacheMb),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = c.ink
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.End) {
+                            Text("Registered providers", fontSize = 10.sp, color = c.sub)
+                            Text(
+                                text = WidgetRegistry.count.toString(),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = c.ink
+                            )
+                        }
+                    }
+
+                    SettingsFieldLabel("Default widget size")
+                    StudioSegmentedControl(
+                        options = listOf("AUTO", "2×2", "4×2"),
+                        selected = uiPrefs.defaultWidgetSize,
+                        onSelect = { onUpdatePrefs(uiPrefs.copy(defaultWidgetSize = it)) }
+                    )
+
+                    SettingsFieldLabel("Refresh interval")
+                    StudioSegmentedControl(
+                        options = listOf("30m", "60m", "120m"),
+                        selected = refreshLabel,
+                        onSelect = { chosen ->
+                            val mins = chosen.removeSuffix("m").toIntOrNull() ?: 30
+                            if (uiPrefs.batterySaver && mins < 60) {
+                                onToast("Battery saver requires 60m or longer")
+                            } else {
+                                onUpdatePrefs(uiPrefs.copy(refreshMinutes = mins))
+                                SyncWorkers.scheduleAll(context, replace = true)
+                            }
+                        }
+                    )
+
+                    StudioSwitchRow(
+                        title = "Battery saver",
+                        subtitle = "Lighter optics, sync at least every 60m.",
+                        checked = uiPrefs.batterySaver,
+                        onCheckedChange = { enabled ->
+                            val nextRefresh = if (enabled && uiPrefs.refreshMinutes < 60) 60 else uiPrefs.refreshMinutes
+                            onUpdatePrefs(uiPrefs.copy(batterySaver = enabled, refreshMinutes = nextRefresh))
+                            SyncWorkers.scheduleAll(context, replace = true)
+                        }
+                    )
+                    if (BuildConfig.SHOW_DEV_TOOLS) {
+                        StudioSwitchRow(
+                            title = "Pro themes preview",
+                            subtitle = "Debug build only toggle.",
+                            checked = uiPrefs.proPreview,
+                            onCheckedChange = { onUpdatePrefs(uiPrefs.copy(proPreview = it)) }
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StudioGhostButton(
+                            text = "Clear cache",
+                            onClick = {
+                                ProceduralWallpaperGenerator.clearCache()
+                                cacheMb = ProceduralWallpaperGenerator.estimatedCacheMb()
+                                onToast("Preview cache cleared")
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioPrimaryButton(
+                            text = "Refresh all",
+                            minHeight = 42.dp,
+                            cornerRadius = 14.dp,
+                            onClick = onRefreshAll,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // 3. Weather & Location
+            item {
+                val unitLabel = if (unitsConfig.useFahrenheit) "°F" else "°C"
+                SettingsAccordionGroup(
+                    title = "Weather & Location",
+                    subtitle = "${unitsConfig.cityName} · $unitLabel",
+                    icon = Icons.Rounded.WbSunny,
+                    expanded = "Weather & Location" in openGroups,
+                    onToggle = { toggleGroup("Weather & Location") }
+                ) {
+                    SettingsFieldLabel("Preferred city")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = cityQuery,
+                            onValueChange = { cityQuery = it },
+                            placeholder = { Text("Search city", color = c.sub, fontSize = 12.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = c.bg,
+                                unfocusedContainerColor = c.bg,
+                                focusedBorderColor = c.mint,
+                                unfocusedBorderColor = c.edge,
+                                focusedTextColor = c.ink,
+                                unfocusedTextColor = c.ink
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioChip(
+                            label = "Find",
+                            selected = true,
+                            onClick = {
+                                scope.launch {
+                                    cityResults = WeatherRepository(context, prefs).searchCities(cityQuery)
+                                    if (cityResults.isEmpty() && cityQuery.isNotBlank()) {
+                                        onUpdateUnits(unitsConfig.copy(cityName = cityQuery.trim(), useGpsLocation = false))
+                                        onToast("Saved city: ${cityQuery.trim()}")
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    if (cityResults.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(cityResults) { city ->
+                                StudioChip(
+                                    label = city.displayLabel,
+                                    selected = false,
+                                    onClick = {
+                                        onUpdateUnits(
+                                            unitsConfig.copy(
+                                                cityName = city.name,
+                                                latitude = city.latitude,
+                                                longitude = city.longitude,
+                                                useGpsLocation = false
+                                            )
+                                        )
+                                        cityQuery = city.name
+                                        cityResults = emptyList()
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsFieldLabel("Temperature units")
+                    StudioSegmentedControl(
+                        options = listOf("°C", "°F"),
+                        selected = unitLabel,
+                        onSelect = { onUpdateUnits(unitsConfig.copy(useFahrenheit = it == "°F")) }
+                    )
+
+                    StudioSwitchRow(
+                        title = "Wind in mph",
+                        subtitle = "Display wind speed in miles per hour.",
+                        checked = unitsConfig.useMph,
+                        onCheckedChange = { onUpdateUnits(unitsConfig.copy(useMph = it)) }
+                    )
+                    StudioSwitchRow(
+                        title = "GPS auto-location",
+                        subtitle = "Detect local city automatically when permitted.",
+                        checked = unitsConfig.useGpsLocation,
+                        onCheckedChange = { onUpdateUnits(unitsConfig.copy(useGpsLocation = it)) }
+                    )
+                    StudioGhostButton(
+                        text = "Refresh weather",
+                        onClick = onRefreshWeather,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            // 4. Regional Preferences
+            item {
+                val clockLabel = if (unitsConfig.use24HourClock) "24h" else "12h"
+                val pairLabel = "${unitsConfig.baseCurrency} → ${unitsConfig.targetCurrency}"
+                SettingsAccordionGroup(
+                    title = "Regional Preferences",
+                    subtitle = "$clockLabel · $pairLabel",
+                    icon = Icons.Rounded.Schedule,
+                    expanded = "Regional Preferences" in openGroups,
+                    onToggle = { toggleGroup("Regional Preferences") }
+                ) {
+                    SettingsFieldLabel("Time format")
+                    StudioSegmentedControl(
+                        options = listOf("12h", "24h"),
+                        selected = clockLabel,
+                        onSelect = { onUpdateUnits(unitsConfig.copy(use24HourClock = it == "24h")) }
+                    )
+
+                    SettingsFieldLabel("Date format")
+                    StudioSegmentedControl(
+                        options = listOf("EEE, MMM d", "dd/MM/yyyy"),
+                        selected = uiPrefs.dateFormat,
+                        onSelect = { onUpdatePrefs(uiPrefs.copy(dateFormat = it)) }
+                    )
+
+                    SettingsFieldLabel("Base currency (${unitsConfig.baseCurrency})")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(CurrencyRepository.supportedCurrencies) { code ->
+                            StudioChip(
+                                label = code,
+                                selected = unitsConfig.baseCurrency == code,
+                                onClick = { onUpdateUnits(unitsConfig.copy(baseCurrency = code)) }
+                            )
+                        }
+                    }
+
+                    SettingsFieldLabel("Target currency (${unitsConfig.targetCurrency})")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(CurrencyRepository.supportedCurrencies) { code ->
+                            StudioChip(
+                                label = code,
+                                selected = unitsConfig.targetCurrency == code,
+                                onClick = { onUpdateUnits(unitsConfig.copy(targetCurrency = code)) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5. Bedside Mode (full StandByActivity planned for v1.1)
+            item {
+                SettingsAccordionGroup(
+                    title = "Bedside Mode",
+                    subtitle = "Available in v1.1",
+                    icon = Icons.Rounded.DarkMode,
+                    expanded = "Bedside Mode" in openGroups,
+                    onToggle = { toggleGroup("Bedside Mode") }
+                ) {
+                    Text(
+                        text = "Full-screen dimmed bedside clock and Quick Settings tile will arrive in v1.1. Existing preferences are preserved safely.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+                }
+            }
+
+            // 6. Backup & Restore
+            item {
+                SettingsAccordionGroup(
+                    title = "Backup & Restore",
+                    subtitle = "JSON backup · file & code",
+                    icon = Icons.Rounded.SwapVert,
+                    expanded = "Backup & Restore" in openGroups,
+                    onToggle = { toggleGroup("Backup & Restore") }
+                ) {
+                    Text(
+                        text = "Export preferences as a portable versioned JSON file, restore from a backup file, or paste a shared preset code.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StudioPrimaryButton(
+                            text = "Export JSON",
+                            minHeight = 42.dp,
+                            cornerRadius = 14.dp,
+                            onClick = { exportBackupLauncher.launch("liquid-glass-preferences.json") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioGhostButton(
+                            text = "Import JSON",
+                            onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    StudioGhostButton(
+                        text = "Import preset code",
+                        onClick = onOpenImportModal,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            // 7. Permissions
+            item {
+                val sys = remember { SystemStatsProvider(context, prefs) }
+                val stepRepo = remember { StepRepository(context, prefs) }
+                val nm = remember { context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
+                val hasLoc = remember(permTick) { isPermissionGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION) }
+                val hasBt = remember(permTick) { isPermissionGranted(context, Manifest.permission.BLUETOOTH_CONNECT) }
+                val hasAct = remember(permTick) { isPermissionGranted(context, Manifest.permission.ACTIVITY_RECOGNITION) }
+                val hasUsage = remember(permTick) { sys.hasUsageStatsPermission() }
+                val hasDnd = remember(permTick) { nm.isNotificationPolicyAccessGranted }
+                val hasWrite = remember(permTick) { Settings.System.canWrite(context) }
+                val hasStepSensor = remember { stepRepo.hasStepSensor() }
+
+                SettingsAccordionGroup(
+                    title = "Permissions",
+                    subtitle = "Optional access only",
+                    icon = Icons.Rounded.Shield,
+                    expanded = "Permissions" in openGroups,
+                    onToggle = { toggleGroup("Permissions") }
+                ) {
+                    Text(
+                        text = "Permissions for location, Bluetooth and steps are requested only when needed by the native widget.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+                    PermissionActionRow("Location", "Auto-detect city for weather & AQI", hasLoc) {
+                        runtimePermLauncher.launch(
+                            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                        )
+                    }
+                    PermissionActionRow("Bluetooth Connect", "Read earbud & watch battery rings", hasBt) {
+                        runtimePermLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+                    }
+                    PermissionActionRow(
+                        "Activity Recognition",
+                        if (hasStepSensor) "On-device hardware step counter sensor" else "No hardware step sensor detected on this device",
+                        hasAct
+                    ) {
+                        runtimePermLauncher.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))
+                    }
+                    PermissionActionRow("Usage Access", "Screen Time & Data Usage widgets", hasUsage) {
+                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                    PermissionActionRow("Do Not Disturb", "One-tap DND in Quick Toggles", hasDnd) {
+                        context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                    PermissionActionRow("Modify System Settings", "One-tap Auto-Rotate toggle", hasWrite) {
+                        context.startActivity(
+                            Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+                                .setData(Uri.parse("package:${context.packageName}"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    pendingBackup?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { pendingBackup = null },
+            containerColor = c.surface,
+            title = { Text("Restore backup (v${backup.version})", color = c.ink) },
+            text = {
+                Text(
+                    "Theme: ${backup.snapshot.theme} · ${backup.snapshot.material}\n" +
+                        "City: ${backup.city} · Refresh: ${backup.refreshMinutes}m\n" +
+                        "Saved presets: ${backup.presets.size}\n\n" +
+                        "Choose Merge to keep existing presets, or Replace to overwrite preset list.",
+                    color = c.sub,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        prefs.applyBackupPayload(backup, replacePresets = false)
+                        SyncWorkers.scheduleAll(context, replace = true)
+                        SyncWorkers.refreshAllWidgets(context)
+                        pendingBackup = null
+                        onToast("Backup restored (presets merged)")
+                    }
+                }) { Text("Merge", color = c.mint) }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { pendingBackup = null }) { Text("Cancel", color = c.sub) }
+                    TextButton(onClick = {
+                        scope.launch {
+                            prefs.applyBackupPayload(backup, replacePresets = true)
+                            SyncWorkers.scheduleAll(context, replace = true)
+                            SyncWorkers.refreshAllWidgets(context)
+                            pendingBackup = null
+                            onToast("Backup restored (presets replaced)")
+                        }
+                    }) { Text("Replace", color = c.ink) }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsAccordionGroup(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val c = LocalStudioColors.current
+    Surface(
+        shape = RoundedCornerShape(PrismaticRadius.card),
+        color = c.surface,
+        border = BorderStroke(1.dp, c.edge),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggle)
+                    .padding(PrismaticSpace.lg),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(PrismaticRadius.chip))
+                        .background(c.iconBadgeBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = c.mint, modifier = Modifier.size(20.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Spacer(Modifier.height(PrismaticSpace.xs / 2))
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub, maxLines = 1)
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = c.sub,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = PrismaticSpace.lg, end = PrismaticSpace.lg, bottom = PrismaticSpace.lg),
+                    verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(c.edge)
+                    )
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsFieldLabel(text: String) {
+    val c = LocalStudioColors.current
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = c.sub
+    )
+}
+
+@Composable
+private fun PermissionActionRow(
+    title: String,
+    subtitle: String,
+    granted: Boolean,
+    onAction: () -> Unit
+) {
+    val c = LocalStudioColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text(subtitle, fontSize = 11.sp, color = c.sub)
+        }
+        StudioChip(
+            label = if (granted) "Granted" else "Allow",
+            selected = granted,
+            onClick = onAction
+        )
+    }
+}
+
+private fun isPermissionGranted(context: Context, permission: String): Boolean =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

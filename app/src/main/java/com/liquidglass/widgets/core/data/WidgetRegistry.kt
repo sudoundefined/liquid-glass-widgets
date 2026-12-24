@@ -1,0 +1,116 @@
+package com.liquidglass.widgets.core.data
+
+import com.liquidglass.widgets.widgets.health.CountdownWidget
+import com.liquidglass.widgets.widgets.health.DailyQuotesWidget
+import com.liquidglass.widgets.widgets.health.PhotoFrameWidget
+import com.liquidglass.widgets.widgets.health.StepCounterWidget
+import com.liquidglass.widgets.widgets.health.WaterHabitWidget
+import com.liquidglass.widgets.widgets.system.BatteryRingsWidget
+import com.liquidglass.widgets.widgets.system.QuickTogglesWidget
+import com.liquidglass.widgets.widgets.system.RamMonitorWidget
+import com.liquidglass.widgets.widgets.system.StorageGaugeWidget
+import com.liquidglass.widgets.widgets.time.AnalogClockWidget
+import com.liquidglass.widgets.widgets.time.DigitalPillClockWidget
+import com.liquidglass.widgets.widgets.time.FlipDateClockWidget
+import com.liquidglass.widgets.widgets.time.WorldClockWidget
+import com.liquidglass.widgets.widgets.utility.CalculatorWidget
+import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
+import com.liquidglass.widgets.widgets.utility.DataUsageWidget
+import com.liquidglass.widgets.widgets.utility.ScreenTimeWidget
+import com.liquidglass.widgets.widgets.weather.CurrentWeatherWidget
+import com.liquidglass.widgets.widgets.weather.FiveDayForecastWidget
+import com.liquidglass.widgets.widgets.weather.HourlyForecastWidget
+import com.liquidglass.widgets.widgets.weather.SunMoonArcWidget
+import com.liquidglass.widgets.widgets.weather.UvAqiWidget
+
+enum class WidgetCategory(val label: String, val dotColorHex: Long) {
+    ALL("All", 0xFFB8F3DF),
+    TIME("Time", 0xFF8FBDFF),
+    WEATHER("Weather", 0xFFF9D06E),
+    SYSTEM("System", 0xFF78E1B7),
+    HEALTH("Health", 0xFFF4A3C6),
+    UTILITY("Utility", 0xFF8FBDFF),
+    PRODUCTIVITY("Productivity", 0xFFA3A3FB),
+    CUSTOM("Custom", 0xFFB6A6D5)
+}
+
+data class WidgetCatalogEntry(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val sizeLabel: String,
+    val category: WidgetCategory,
+    val providerClass: Class<*>,
+    val legacyIds: Set<String> = emptySet(),
+    val supportedSizes: List<String> = sizeLabel.split("/").map { it.trim() },
+    val permissionNote: String = "Zero perms",
+    val dataSourceNote: String = "Local"
+)
+
+object WidgetRegistry {
+    val catalog: List<WidgetCatalogEntry> = listOf(
+        // Time & Date (4)
+        WidgetCatalogEntry("analog_clock", "Analog Clock", "Glass dial & luminous second hand", "2×2", WidgetCategory.TIME, AnalogClockWidget::class.java),
+        WidgetCatalogEntry("digital_pill", "Digital Pill Clock", "Capsule clock, date & next alarm", "4×1 / 4×2", WidgetCategory.TIME, DigitalPillClockWidget::class.java, legacyIds = setOf("digital_pill_clock")),
+        WidgetCatalogEntry("world_clock", "World Clock", "Four time zones with local times", "4×2", WidgetCategory.TIME, WorldClockWidget::class.java),
+        WidgetCatalogEntry("flip_date", "Flip Clock & Date", "Split flip tiles or minimal date", "2×2 / 4×2", WidgetCategory.TIME, FlipDateClockWidget::class.java, legacyIds = setOf("flip_date_clock")),
+
+        // Weather (5)
+        WidgetCatalogEntry("current_weather", "Current Weather", "Local conditions at a glance", "2×2 / 4×1 / 4×2", WidgetCategory.WEATHER, CurrentWeatherWidget::class.java, permissionNote = "Optional Location", dataSourceNote = "Open-Meteo"),
+        WidgetCatalogEntry("hourly_forecast", "Hourly Forecast", "6-hour strip & rain chance", "4×2", WidgetCategory.WEATHER, HourlyForecastWidget::class.java, permissionNote = "Optional Location", dataSourceNote = "Open-Meteo"),
+        WidgetCatalogEntry("five_day", "5-Day Forecast", "Gradient temperature range bars", "4×2 / 4×4", WidgetCategory.WEATHER, FiveDayForecastWidget::class.java, legacyIds = setOf("five_day_forecast"), permissionNote = "Optional Location", dataSourceNote = "Open-Meteo"),
+        WidgetCatalogEntry("uv_aqi", "UV & Air Quality", "UV index, AQI, humidity & wind", "2×2 / 4×2", WidgetCategory.WEATHER, UvAqiWidget::class.java, permissionNote = "Optional Location", dataSourceNote = "Open-Meteo"),
+        WidgetCatalogEntry("sun_moon_arc", "Sun & Moon Arc", "Solar path, sunrise & moon phase", "2×2 / 4×2", WidgetCategory.WEATHER, SunMoonArcWidget::class.java, permissionNote = "Optional Location", dataSourceNote = "Open-Meteo"),
+
+        // System & Battery (4)
+        WidgetCatalogEntry("battery_rings", "Battery Rings", "Phone & connected device power", "2×2 / 4×2", WidgetCategory.SYSTEM, BatteryRingsWidget::class.java, permissionNote = "Optional Bluetooth", dataSourceNote = "BatteryManager"),
+        WidgetCatalogEntry("storage_gauge", "Storage Gauge", "Used & free internal storage ring", "2×2", WidgetCategory.SYSTEM, StorageGaugeWidget::class.java, dataSourceNote = "StatFs"),
+        WidgetCatalogEntry("ram_monitor", "RAM Monitor", "Live memory usage & refresh tap", "2×2", WidgetCategory.SYSTEM, RamMonitorWidget::class.java, dataSourceNote = "ActivityManager"),
+        WidgetCatalogEntry("quick_toggles", "Quick Toggles", "Torch, DND, ringer & rotate pills", "4×1 / 4×2", WidgetCategory.SYSTEM, QuickTogglesWidget::class.java, permissionNote = "Optional DND / Write"),
+
+        // Health & Lifestyle (5)
+        WidgetCatalogEntry("step_counter", "Step Counter", "Daily steps & activity goal ring", "2×2 / 4×2", WidgetCategory.HEALTH, StepCounterWidget::class.java, permissionNote = "Optional Activity", dataSourceNote = "Step Sensor"),
+        WidgetCatalogEntry("water_habit", "Water & Habit", "+250ml hydration & habit check", "2×2 / 4×2", WidgetCategory.HEALTH, WaterHabitWidget::class.java),
+        WidgetCatalogEntry("photo_frame", "Photo Frame", "Frosted squircle frame & rotation", "2×2 / 4×4", WidgetCategory.HEALTH, PhotoFrameWidget::class.java, permissionNote = "Photo Picker"),
+        WidgetCatalogEntry("daily_quotes", "Daily Quotes", "Curated quotes with tap shuffle", "2×2 / 4×2", WidgetCategory.HEALTH, DailyQuotesWidget::class.java),
+        WidgetCatalogEntry("countdown", "Event Countdown", "Days remaining & progress pill", "2×2 / 4×2", WidgetCategory.HEALTH, CountdownWidget::class.java),
+
+        // Smart Utility (4)
+        WidgetCatalogEntry("calculator", "Calculator", "Quick calculations on home screen", "4×4", WidgetCategory.UTILITY, CalculatorWidget::class.java),
+        WidgetCatalogEntry("screen_time", "Screen Time", "Today's usage ring & top 3 apps", "2×2 / 4×2", WidgetCategory.UTILITY, ScreenTimeWidget::class.java, permissionNote = "Optional Usage Access", dataSourceNote = "UsageStats"),
+        WidgetCatalogEntry("data_usage", "Data Usage", "Daily & monthly Wi-Fi vs mobile", "2×2 / 4×1 / 4×2", WidgetCategory.UTILITY, DataUsageWidget::class.java, permissionNote = "Optional Usage Access", dataSourceNote = "NetworkStats"),
+        WidgetCatalogEntry("currency_unit", "Currency & Units", "Live rates & unit converter", "2×2 / 4×2", WidgetCategory.UTILITY, CurrencyUnitWidget::class.java, dataSourceNote = "Frankfurter / er-api")
+    )
+
+    val count: Int get() = catalog.size
+
+    val allProviderClasses: List<Class<*>> = catalog.map { it.providerClass }
+
+    fun resolveByIdOrAlias(id: String): WidgetCatalogEntry? =
+        catalog.firstOrNull { it.id == id || id in it.legacyIds }
+
+    fun filter(
+        category: WidgetCategory,
+        query: String,
+        favoritesOnly: Boolean,
+        favoriteIds: Set<String>
+    ): List<WidgetCatalogEntry> {
+        val q = query.trim().lowercase()
+        val canonicalFavs = favoriteIds.mapNotNull { resolveByIdOrAlias(it)?.id }.toSet()
+        return catalog.filter { entry ->
+            val catOk = when (category) {
+                WidgetCategory.ALL -> true
+                WidgetCategory.PRODUCTIVITY -> entry.id in setOf("countdown", "daily_quotes", "screen_time", "world_clock")
+                WidgetCategory.CUSTOM -> entry.id in setOf("photo_frame", "daily_quotes", "flip_date", "countdown")
+                else -> entry.category == category
+            }
+            val favOk = !favoritesOnly || entry.id in canonicalFavs
+            val queryOk = q.isEmpty() ||
+                entry.title.lowercase().contains(q) ||
+                entry.subtitle.lowercase().contains(q) ||
+                entry.category.label.lowercase().contains(q) ||
+                entry.permissionNote.lowercase().contains(q)
+            catOk && favOk && queryOk
+        }
+    }
+}

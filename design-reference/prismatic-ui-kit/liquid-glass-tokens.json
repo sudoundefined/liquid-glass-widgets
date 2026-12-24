@@ -1,0 +1,324 @@
+{
+  "$schemaVersion": "1.0.0",
+  "product": "Liquid Glass",
+  "direction": "Prismatic \u2014 matte companion surfaces, expressive glass widgets",
+  "fontSources": {
+    "Manrope": "https://github.com/google/fonts/tree/main/ofl/manrope",
+    "Roboto Flex": "https://github.com/google/fonts/tree/main/ofl/robotoflex"
+  },
+  "color": {
+    "dark": {
+      "background": "#11141E",
+      "surface": "#1B2030",
+      "surfaceRaised": "#252C3E",
+      "outline": "#343C50",
+      "outlineStrong": "#78849B",
+      "primary": "#B8F3DF",
+      "onPrimary": "#102D32",
+      "primaryContainer": "#244F49",
+      "onPrimaryContainer": "#C9F8E8",
+      "onBackground": "#F4F5FA",
+      "onSurface": "#F4F5FA",
+      "onSurfaceVariant": "#AFB7CB",
+      "success": "#9BE8C3",
+      "warning": "#FFD37D",
+      "error": "#FFB4AB",
+      "info": "#A6CDFF",
+      "widgetText": "#F7FAFF",
+      "widgetSecondary": "#D7E5F4",
+      "widgetAccent": "#B8F3DF"
+    },
+    "light": {
+      "background": "#F0F3F6",
+      "surface": "#FFFFFF",
+      "surfaceRaised": "#E1E6EE",
+      "outline": "#C9D1DE",
+      "outlineStrong": "#68768C",
+      "primary": "#236A5A",
+      "onPrimary": "#FFFFFF",
+      "primaryContainer": "#C9EBDF",
+      "onPrimaryContainer": "#123C34",
+      "onBackground": "#172335",
+      "onSurface": "#172335",
+      "onSurfaceVariant": "#4D5A70",
+      "success": "#236A5A",
+      "warning": "#835600",
+      "error": "#A52D27",
+      "info": "#265E9C",
+      "widgetText": "#102D46",
+      "widgetSecondary": "#2D4D68",
+      "widgetAccent": "#156B5D"
+    }
+  },
+  "typography": {
+    "displayLarge": {
+      "sizeSp": 44,
+      "lineHeightSp": 48,
+      "weight": 700,
+      "family": "Manrope",
+      "letterSpacingSp": -1.4
+    },
+    "displaySmall": {
+      "sizeSp": 34,
+      "lineHeightSp": 39,
+      "weight": 700,
+      "family": "Manrope",
+      "letterSpacingSp": -1.0
+    },
+    "headline": {
+      "sizeSp": 28,
+      "lineHeightSp": 34,
+      "weight": 700,
+      "family": "Manrope",
+      "letterSpacingSp": -0.6
+    },
+    "title": {
+      "sizeSp": 20,
+      "lineHeightSp": 26,
+      "weight": 650,
+      "family": "Manrope",
+      "letterSpacingSp": -0.25
+    },
+    "sectionTitle": {
+      "sizeSp": 16,
+      "lineHeightSp": 22,
+      "weight": 650,
+      "family": "Manrope",
+      "letterSpacingSp": 0
+    },
+    "bodyLarge": {
+      "sizeSp": 16,
+      "lineHeightSp": 24,
+      "weight": 400,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0
+    },
+    "body": {
+      "sizeSp": 14,
+      "lineHeightSp": 20,
+      "weight": 400,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0
+    },
+    "label": {
+      "sizeSp": 12,
+      "lineHeightSp": 16,
+      "weight": 600,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0.2
+    },
+    "caption": {
+      "sizeSp": 11,
+      "lineHeightSp": 15,
+      "weight": 400,
+      "family": "Roboto Flex",
+      "letterSpacingSp": 0
+    },
+    "widgetValue": {
+      "sizeSp": 48,
+      "lineHeightSp": 52,
+      "weight": 550,
+      "family": "Roboto Flex",
+      "letterSpacingSp": -1.5,
+      "tabularNumerals": true,
+      "nativeFallback": "sans-serif"
+    },
+    "widgetValueCompact": {
+      "sizeSp": 36,
+      "lineHeightSp": 40,
+      "weight": 550,
+      "family": "Roboto Flex",
+      "letterSpacingSp": -1,
+      "tabularNumerals": true,
+      "nativeFallback": "sans-serif"
+    }
+  },
+  "spaceDp": {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "xxl": 24,
+    "section": 32,
+    "hero": 40
+  },
+  "radiusDp": {
+    "small": 8,
+    "chip": 12,
+    "control": 16,
+    "card": 20,
+    "hero": 28,
+    "pill": 999,
+    "widgetOuter": "system_app_widget_background_radius",
+    "widgetPreview": 24,
+    "systemInner": "max(0, systemRadius - padding)"
+  },
+  "sizingDp": {
+    "touchMinimum": 48,
+    "buttonHeight": 52,
+    "navigationHeight": 80,
+    "icon": 24,
+    "screenPadding": 20,
+    "widgetPaddingCompact": 12,
+    "widgetPaddingExpanded": 16,
+    "widgetGap": 8
+  },
+  "motionMs": {
+    "press": 100,
+    "short": 180,
+    "medium": 260,
+    "long": 360,
+    "reducedMotion": 0
+  },
+  "material": {
+    "Adaptive": {
+      "opacity": 0.28,
+      "blurDp": 24,
+      "rimAlpha": 0.44,
+      "tint": "#D8E8FA",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#e4efff50,#c4dbf51c 60%,#d2edf333)"
+    },
+    "Clear": {
+      "opacity": 0.15,
+      "blurDp": 8,
+      "rimAlpha": 0.58,
+      "tint": "#DCEEFF",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#f0f8ff40,#e6f1ff0e 65%,#e3f8ff20)"
+    },
+    "Frosted": {
+      "opacity": 0.44,
+      "blurDp": 28,
+      "rimAlpha": 0.46,
+      "tint": "#D8E5F4",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#e7f3ff75,#c0d3ec4d 60%,#cae7ef57)"
+    },
+    "Smoked": {
+      "opacity": 0.72,
+      "blurDp": 20,
+      "rimAlpha": 0.25,
+      "tint": "#142239",
+      "contrastMode": "dark",
+      "css": "linear-gradient(145deg,#111c32b8,#17253ad6)"
+    },
+    "Crystal": {
+      "opacity": 0.2,
+      "blurDp": 12,
+      "rimAlpha": 0.76,
+      "tint": "#DFF5FF",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#ffffff64,#c5f0ff16 45%,#e8d9ff36)"
+    },
+    "Satin": {
+      "opacity": 0.38,
+      "blurDp": 16,
+      "rimAlpha": 0.2,
+      "tint": "#A7BBD1",
+      "contrastMode": "wallpaper-adaptive",
+      "css": "linear-gradient(145deg,#c4d5eb69,#a4bfd640)"
+    },
+    "Obsidian": {
+      "opacity": 0.86,
+      "blurDp": 12,
+      "rimAlpha": 0.29,
+      "tint": "#141B29",
+      "contrastMode": "dark",
+      "css": "linear-gradient(145deg,#191f2de0,#0c1224ed)"
+    },
+    "Pearl": {
+      "opacity": 0.55,
+      "blurDp": 26,
+      "rimAlpha": 0.53,
+      "tint": "#DBEAF1",
+      "contrastMode": "light",
+      "css": "linear-gradient(145deg,#ffffffe0,#dff4efaf 60%,#e6deffcb)"
+    }
+  },
+  "finish": {
+    "Crystal": {
+      "specular": 0.75,
+      "grain": 0.02
+    },
+    "Frosted": {
+      "specular": 0.35,
+      "grain": 0.08
+    },
+    "Satin": {
+      "specular": 0.18,
+      "grain": 0.04
+    },
+    "Obsidian": {
+      "specular": 0.25,
+      "grain": 0.03
+    }
+  },
+  "wallpaper": {
+    "Midnight": [
+      "#183C77",
+      "#614EBA",
+      "#1D8393"
+    ],
+    "Aurora": [
+      "#BD706C",
+      "#843578",
+      "#397FA2"
+    ],
+    "Arctic": [
+      "#95D7F7",
+      "#CABFF4",
+      "#A8EAD8"
+    ],
+    "Emerald": [
+      "#328B71",
+      "#0F707E",
+      "#2D4D9B"
+    ],
+    "Sunset": [
+      "#DA9553",
+      "#B54C73",
+      "#694394"
+    ],
+    "Obsidian": [
+      "#47536B",
+      "#282C3E",
+      "#64778D"
+    ]
+  },
+  "widgetSizes": {
+    "2x2": {
+      "primaryValueSp": 36,
+      "secondarySp": 12,
+      "paddingDp": 12,
+      "strategy": "one primary metric + limited context"
+    },
+    "4x1": {
+      "primaryValueSp": 32,
+      "secondarySp": 12,
+      "paddingDp": 12,
+      "strategy": "single concise row; hide secondary chart"
+    },
+    "4x2": {
+      "primaryValueSp": 44,
+      "secondarySp": 14,
+      "paddingDp": 16,
+      "strategy": "primary metric and supporting details"
+    },
+    "4x4": {
+      "primaryValueSp": 48,
+      "secondarySp": 14,
+      "paddingDp": 16,
+      "strategy": "expanded content or multi-item list"
+    }
+  },
+  "constraints": [
+    "Use Android system widget corner radius in production; preview radius is illustrative.",
+    "Use opacity and blur only within validated budget; never rely solely on optical effect for contrast.",
+    "Host-measured sizes, not hard-coded grid dimensions; allow font scaling.",
+    "Use dynamic colors only when contrast and status semantics remain intact.",
+    "Bundle licensed fonts locally in production; use system sans-serif fallback for RemoteViews labels, unless custom font support is verified.",
+    "No live data in design previews; all metrics are illustrative."
+  ]
+}

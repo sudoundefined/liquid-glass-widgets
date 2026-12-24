@@ -1,0 +1,737 @@
+package com.liquidglass.widgets.studio.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.liquidglass.widgets.core.glass.GlassMaterial
+import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
+import com.liquidglass.widgets.studio.LocalStudioColors
+import com.liquidglass.widgets.studio.PrismaticGlassTokens
+import com.liquidglass.widgets.studio.PrismaticRadius
+import com.liquidglass.widgets.studio.PrismaticSize
+import com.liquidglass.widgets.studio.PrismaticSpace
+
+enum class MainNavDestination(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Rounded.Home),
+    WIDGETS("Widgets", Icons.Rounded.GridView),
+    STUDIO("Studio", Icons.Rounded.AutoAwesome),
+    WALLPAPERS("Wallpapers", Icons.Rounded.Wallpaper)
+}
+
+/**
+ * Cached procedural mesh wallpaper surface with the subtle diagonal specular arc
+ * inspired by the Liquid Glass design reference. Zero continuous animation loops.
+ */
+@Composable
+fun MeshWallpaperSurface(
+    wallpaperKey: String,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = PrismaticRadius.widgetPreview,
+    contentPadding: PaddingValues = PaddingValues(PrismaticSpace.lg),
+    previewWidth: Int = 420,
+    previewHeight: Int = 260,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val preset = remember(wallpaperKey) { ProceduralWallpaperGenerator.findByKey(wallpaperKey) }
+    val bmp = remember(preset.id, previewWidth, previewHeight) {
+        ProceduralWallpaperGenerator.generate(preset.id, previewWidth, previewHeight).asImageBitmap()
+    }
+    val shape = RoundedCornerShape(cornerRadius)
+
+    Box(modifier = modifier.clip(shape)) {
+        Image(
+            bitmap = bmp,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    rotate(degrees = -32f, pivot = Offset(size.width * 0.45f, size.height * 0.45f)) {
+                        val arcW = size.width * 1.38f
+                        val arcH = size.height * 0.66f
+                        drawOval(
+                            color = Color(0xFFC5E4FF).copy(alpha = if (preset.isLight) 0.28f else 0.16f),
+                            topLeft = Offset((size.width - arcW) / 2f, (size.height - arcH) / 2f),
+                            size = Size(arcW, arcH),
+                            style = Stroke(width = 24.dp.toPx())
+                        )
+                    }
+                }
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(contentPadding),
+            content = content
+        )
+    }
+}
+
+/**
+ * Adaptive Liquid Glass widget surface driven by `PrismaticGlassTokens`.
+ * Switches to high-contrast dark ink (#102D46) on light/Arctic/Pearl glass and
+ * preserves crisp light ink (#F7FAFF) on Smoked/Obsidian glass.
+ */
+@Composable
+fun LiquidGlassSurface(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = PrismaticRadius.widgetPreview,
+    opacityPercent: Int = 28,
+    blurDp: Int = 24,
+    material: GlassMaterial = GlassMaterial.ADAPTIVE,
+    lightBackdrop: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(PrismaticSize.widgetPaddingExpanded),
+    content: @Composable BoxScope.(primaryInk: Color, secondaryInk: Color) -> Unit
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    val token = remember(material) { PrismaticGlassTokens.material(material) }
+    val a = (opacityPercent.coerceIn(10, 88) / 100f)
+    val isDarkMaterial = token.contrastMode == "dark"
+    val isLightGlass = (token.contrastMode == "light") || (lightBackdrop && !isDarkMaterial) || material == GlassMaterial.CLEAR
+    val blurBoost = (blurDp.coerceIn(0, 40) / 40f) * 0.14f
+
+    val topAlpha = if (isDarkMaterial) {
+        (a + 0.24f).coerceIn(0.42f, 0.90f)
+    } else {
+        (a + 0.14f + blurBoost).coerceIn(0.16f, 0.88f)
+    }
+    val midAlpha = (a * 0.62f + blurBoost * 0.5f).coerceIn(0.08f, 0.72f)
+    val botAlpha = (a + 0.08f).coerceIn(0.12f, 0.84f)
+
+    val fillBrush = remember(topAlpha, midAlpha, botAlpha, token, isLightGlass, isDarkMaterial) {
+        val base = Color(token.tintHex)
+        val tintBottom = if (isDarkMaterial) {
+            Color(0xFF0D121D)
+        } else if (isLightGlass) {
+            Color(0xFFDCEBFF)
+        } else {
+            Color(0xFFCADBFF)
+        }
+        Brush.linearGradient(
+            colors = listOf(
+                base.copy(alpha = topAlpha),
+                base.copy(alpha = midAlpha),
+                tintBottom.copy(alpha = botAlpha)
+            )
+        )
+    }
+
+    val rimBrush = remember(token, isLightGlass) {
+        val edgeAlpha = token.rimAlpha.coerceIn(0.18f, 0.82f)
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = edgeAlpha),
+                Color.White.copy(alpha = if (isLightGlass) 0.30f else 0.16f),
+                Color(0xFFB4CCFA).copy(alpha = (edgeAlpha * 0.68f).coerceIn(0.18f, 0.52f))
+            )
+        )
+    }
+
+    val primaryInk = if (isLightGlass && !isDarkMaterial && lightBackdrop) {
+        Color(0xFF102D46)
+    } else if (material == GlassMaterial.PEARL) {
+        Color(0xFF102D46)
+    } else {
+        Color(0xFFF7FAFF)
+    }
+    val secondaryInk = if (primaryInk == Color(0xFF102D46)) {
+        Color(0xFF2D4D68)
+    } else {
+        Color(0xFFD7E5F4)
+    }
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(fillBrush)
+            .border(1.dp, rimBrush, shape)
+            .padding(contentPadding)
+    ) {
+        content(primaryInk, secondaryInk)
+    }
+}
+
+@Composable
+fun StudioHeader(
+    title: String,
+    subtitle: String,
+    showBack: Boolean = false,
+    onBack: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = PrismaticSize.screenPadding, vertical = PrismaticSpace.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showBack && onBack != null) {
+            Surface(
+                onClick = onBack,
+                shape = RoundedCornerShape(PrismaticRadius.control),
+                color = c.surface,
+                border = BorderStroke(1.dp, c.edge),
+                modifier = Modifier
+                    .padding(end = PrismaticSpace.md)
+                    .size(PrismaticSize.touchMinimum)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = c.ink,
+                        modifier = Modifier.size(PrismaticSize.icon)
+                    )
+                }
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(PrismaticSpace.xs / 2))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.sub,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (!showBack && onOpenSettings != null) {
+            Surface(
+                onClick = onOpenSettings,
+                shape = RoundedCornerShape(PrismaticRadius.control),
+                color = c.surface,
+                border = BorderStroke(1.dp, c.edge),
+                modifier = Modifier.size(PrismaticSize.touchMinimum)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Settings",
+                        tint = c.ink,
+                        modifier = Modifier.size(PrismaticSize.icon)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StudioNavBar(
+    active: MainNavDestination,
+    onSelect: (MainNavDestination) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    Surface(
+        color = c.surface,
+        tonalElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(c.edge)
+            )
+            NavigationBar(
+                containerColor = c.surface,
+                contentColor = c.sub,
+                tonalElevation = 0.dp,
+                modifier = Modifier.height(PrismaticSize.navigationHeight)
+            ) {
+                MainNavDestination.entries.forEach { dest ->
+                    val selected = dest == active
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { onSelect(dest) },
+                        icon = {
+                            Icon(
+                                imageVector = dest.icon,
+                                contentDescription = dest.label,
+                                modifier = Modifier.size(PrismaticSize.icon)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = dest.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = c.onPrimaryContainer,
+                            selectedTextColor = c.mint,
+                            unselectedIconColor = c.sub,
+                            unselectedTextColor = c.sub,
+                            indicatorColor = c.primaryContainer
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StudioCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = PrismaticRadius.card,
+    contentPadding: PaddingValues = PaddingValues(PrismaticSpace.lg),
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(cornerRadius)
+    val baseModifier = if (onClick != null) {
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(onClick = onClick)
+    } else {
+        modifier.fillMaxWidth()
+    }
+    Surface(
+        shape = shape,
+        color = c.surface,
+        border = BorderStroke(1.dp, c.edge),
+        modifier = baseModifier
+    ) {
+        Column(
+            modifier = Modifier.padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun StudioPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = PrismaticSize.buttonHeight,
+    cornerRadius: Dp = PrismaticRadius.control,
+    contentPadding: PaddingValues = PaddingValues(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.md)
+) {
+    val c = LocalStudioColors.current
+    val haptics = LocalHapticFeedback.current
+    Button(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        shape = RoundedCornerShape(cornerRadius),
+        colors = ButtonDefaults.buttonColors(containerColor = c.mint, contentColor = c.onMint),
+        contentPadding = contentPadding,
+        modifier = modifier.defaultMinSize(minHeight = minHeight)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun StudioGhostButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = PrismaticSize.touchMinimum,
+    cornerRadius: Dp = PrismaticRadius.control,
+    contentPadding: PaddingValues = PaddingValues(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.sm)
+) {
+    val c = LocalStudioColors.current
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(cornerRadius),
+        border = BorderStroke(1.dp, c.edge),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = c.surface, contentColor = c.ink),
+        contentPadding = contentPadding,
+        modifier = modifier.defaultMinSize(minHeight = minHeight)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun StudioChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(PrismaticRadius.chip)
+    val bg by animateColorAsState(if (selected) c.mint else c.surface, label = "sChipBg")
+    val border by animateColorAsState(if (selected) c.mint else c.edge, label = "sChipEdge")
+    val fg by animateColorAsState(if (selected) c.onMint else c.ink, label = "sChipFg")
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minHeight = 40.dp)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, border, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.sm),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = fg,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun StudioSegmentedControl(
+    options: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(PrismaticRadius.control))
+            .background(c.bg)
+            .border(1.dp, c.edge, RoundedCornerShape(PrismaticRadius.control))
+            .padding(PrismaticSpace.xs),
+        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)
+    ) {
+        options.forEach { option ->
+            val isSel = option == selected
+            val bg by animateColorAsState(if (isSel) c.mint else Color.Transparent, label = "segBg")
+            val fg by animateColorAsState(if (isSel) c.onMint else c.sub, label = "segFg")
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 40.dp)
+                    .clip(RoundedCornerShape(PrismaticRadius.chip))
+                    .background(bg)
+                    .clickable(role = Role.RadioButton) { onSelect(option) }
+                    .padding(horizontal = PrismaticSpace.xs, vertical = PrismaticSpace.sm),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = option,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun StudioSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = PrismaticSize.touchMinimum),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = PrismaticSpace.md)) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall, color = c.ink)
+            if (subtitle.isNotBlank()) {
+                Spacer(Modifier.height(PrismaticSpace.xs / 2))
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub)
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.semantics { contentDescription = title },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = c.onMint,
+                checkedTrackColor = c.mint,
+                uncheckedThumbColor = c.sub,
+                uncheckedTrackColor = c.surfaceElevated,
+                uncheckedBorderColor = c.outlineStrong
+            )
+        )
+    }
+}
+
+@Composable
+fun StudioSliderRow(
+    label: String,
+    valueText: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = c.sub)
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                color = c.ink
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            onValueChangeFinished = onValueChangeFinished,
+            colors = SliderDefaults.colors(
+                thumbColor = c.mint,
+                activeTrackColor = c.mint,
+                inactiveTrackColor = c.edge
+            )
+        )
+    }
+}
+
+@Composable
+fun StudioBannerCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    buttonLabel: String,
+    onButtonClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(PrismaticRadius.card)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(c.bannerStart, c.surface)))
+            .border(1.dp, c.edge.copy(alpha = 0.7f), shape)
+            .padding(PrismaticSpace.lg)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(PrismaticRadius.control))
+                    .background(c.iconBadgeBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = c.mint, modifier = Modifier.size(PrismaticSize.icon))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Spacer(Modifier.height(PrismaticSpace.xs / 2))
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub, maxLines = 2)
+            }
+            StudioChip(label = buttonLabel, selected = false, onClick = onButtonClick)
+        }
+    }
+}
+
+@Composable
+fun StudioEmptyState(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    buttonLabel: String,
+    onButtonClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(PrismaticRadius.hero)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, c.edge, shape)
+            .background(c.surface.copy(alpha = 0.45f))
+            .padding(horizontal = PrismaticSpace.xl, vertical = PrismaticSpace.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(PrismaticRadius.card))
+                .background(c.surfaceElevated),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = c.mint, modifier = Modifier.size(PrismaticSize.icon + 2.dp))
+        }
+        Text(text = title, style = MaterialTheme.typography.titleLarge, color = c.ink, textAlign = TextAlign.Center)
+        Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = c.sub, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(PrismaticSpace.xs))
+        StudioPrimaryButton(text = buttonLabel, onClick = onButtonClick, minHeight = PrismaticSize.touchMinimum)
+    }
+}
+
+@Composable
+fun PaletteDotRow(colors: List<Int>, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        colors.forEach { argb ->
+            Box(
+                modifier = Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(Color(argb))
+                    .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+            )
+        }
+    }
+}
+
+@Composable
+fun SectionHeaderRow(
+    title: String,
+    trailing: String? = null,
+    trailingActionLabel: String? = null,
+    onTrailingClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium, color = c.ink)
+        when {
+            trailingActionLabel != null && onTrailingClick != null -> {
+                Text(
+                    text = trailingActionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.mint,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(PrismaticRadius.small))
+                        .clickable(onClick = onTrailingClick)
+                        .padding(horizontal = PrismaticSpace.sm, vertical = PrismaticSpace.sm)
+                )
+            }
+            trailing != null -> {
+                Text(text = trailing, style = MaterialTheme.typography.bodySmall, color = c.sub)
+            }
+        }
+    }
+}
+
+@Composable
+fun SpacerW(dp: Dp) {
+    Spacer(Modifier.width(dp))
+}

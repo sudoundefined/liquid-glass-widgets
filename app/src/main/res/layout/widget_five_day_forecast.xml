@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="12dp">
+        <TextView
+            android:id="@+id/fd_header"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:textSize="11sp"
+            android:textColor="@color/ink_light_secondary" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginVertical="2dp">
+            <TextView
+                android:id="@+id/fd_d1"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+            <ImageView
+                android:id="@+id/fd_i1"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_min1"
+                style="@style/Widget.GlassText"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_tertiary" />
+            <ImageView
+                android:id="@+id/fd_bar1"
+                android:layout_width="0dp"
+                android:layout_height="8dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="6dp"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_max1"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginVertical="2dp">
+            <TextView
+                android:id="@+id/fd_d2"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+            <ImageView
+                android:id="@+id/fd_i2"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_min2"
+                style="@style/Widget.GlassText"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_tertiary" />
+            <ImageView
+                android:id="@+id/fd_bar2"
+                android:layout_width="0dp"
+                android:layout_height="8dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="6dp"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_max2"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginVertical="2dp">
+            <TextView
+                android:id="@+id/fd_d3"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+            <ImageView
+                android:id="@+id/fd_i3"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_min3"
+                style="@style/Widget.GlassText"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_tertiary" />
+            <ImageView
+                android:id="@+id/fd_bar3"
+                android:layout_width="0dp"
+                android:layout_height="8dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="6dp"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_max3"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginVertical="2dp">
+            <TextView
+                android:id="@+id/fd_d4"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+            <ImageView
+                android:id="@+id/fd_i4"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_min4"
+                style="@style/Widget.GlassText"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_tertiary" />
+            <ImageView
+                android:id="@+id/fd_bar4"
+                android:layout_width="0dp"
+                android:layout_height="8dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="6dp"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_max4"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginVertical="2dp">
+            <TextView
+                android:id="@+id/fd_d5"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+            <ImageView
+                android:id="@+id/fd_i5"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_min5"
+                style="@style/Widget.GlassText"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_tertiary" />
+            <ImageView
+                android:id="@+id/fd_bar5"
+                android:layout_width="0dp"
+                android:layout_height="8dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="6dp"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/fd_max5"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textSize="11sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

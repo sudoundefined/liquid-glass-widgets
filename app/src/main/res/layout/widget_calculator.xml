@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="13dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView
+                android:id="@+id/calc_header"
+                style="@style/Widget.GlassLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="CALCULATOR" />
+            <TextView
+                android:id="@+id/calc_expr"
+                style="@style/Widget.GlassCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/calc_display"
+            style="@style/Widget.GlassValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:ellipsize="start"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="6dp"
+            android:text="0"
+            android:textSize="32sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/k_ac" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="15sp" android:textColor="#B8F3DF" />
+            <TextView android:id="@+id/k_sign" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="15sp" android:textColor="#B8F3DF" />
+            <TextView android:id="@+id/k_pct" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="15sp" android:textColor="#B8F3DF" />
+            <TextView android:id="@+id/k_div" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="17sp" android:textColor="#B8F3DF" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/k_7" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_8" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_9" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_mul" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="17sp" android:textColor="#B8F3DF" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/k_4" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_5" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_6" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_sub" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="17sp" android:textColor="#B8F3DF" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/k_1" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_2" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_3" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_add" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="17sp" android:textColor="#B8F3DF" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/k_0" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_dot" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_del" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key" android:textSize="16sp" android:textColor="#F7FAFF" />
+            <TextView android:id="@+id/k_eq" style="@style/Widget.GlassText.Medium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2.5dp" android:gravity="center" android:background="@drawable/bg_calc_key_op" android:textSize="17sp" android:textColor="#B8F3DF" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

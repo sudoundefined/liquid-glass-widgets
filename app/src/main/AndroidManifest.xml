@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Live weather & currency APIs -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Weather GPS auto-location -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Bluetooth accessory battery rings -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Hardware step counter -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
+    <!-- Quick Toggles -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+
+    <!-- Screen Time & Data Usage (special access requested from Permission Center) -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+
+    <!-- Reschedule workers & reset step counter baseline on reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Apply curated procedural wallpapers from Studio -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!-- Optional hardware features -->
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
+    <application
+        android:name=".LiquidGlassApp"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:label="@string/app_name"
+        android:roundIcon="@drawable/ic_launcher_foreground"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.LiquidGlassWidgets"
+        android:usesCleartextTraffic="false">
+
+        <!-- Companion Studio -->
+        <activity
+            android:name=".studio.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Per-Widget Configurator -->
+        <activity
+            android:name=".studio.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.LiquidGlassWidgets">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- System Events & Interactive Actions -->
+        <receiver
+            android:name=".core.data.BootAndSystemReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+                <action android:name="android.media.RINGER_MODE_CHANGED" />
+                <action android:name="android.app.action.INTERRUPTION_FILTER_CHANGED" />
+                <action android:name="android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widgets.WidgetActionReceiver"
+            android:exported="false" />
+
+        <!-- ==================== TIME & DATE (4) ==================== -->
+        <receiver
+            android:name=".widgets.time.AnalogClockWidget"
+            android:exported="true"
+            android:label="@string/widget_analog_clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_analog_clock_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.time.DigitalPillClockWidget"
+            android:exported="true"
+            android:label="@string/widget_digital_pill_clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_digital_pill_clock_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.time.WorldClockWidget"
+            android:exported="true"
+            android:label="@string/widget_world_clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_world_clock_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.time.FlipDateClockWidget"
+            android:exported="true"
+            android:label="@string/widget_flip_date_clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_flip_date_clock_info" />
+        </receiver>
+
+        <!-- ==================== WEATHER (5) ==================== -->
+        <receiver
+            android:name=".widgets.weather.CurrentWeatherWidget"
+            android:exported="true"
+            android:label="@string/widget_current_weather">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_current_weather_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.weather.HourlyForecastWidget"
+            android:exported="true"
+            android:label="@string/widget_hourly_forecast">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hourly_forecast_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.weather.FiveDayForecastWidget"
+            android:exported="true"
+            android:label="@string/widget_five_day_forecast">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_five_day_forecast_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.weather.UvAqiWidget"
+            android:exported="true"
+            android:label="@string/widget_uv_aqi">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_uv_aqi_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.weather.SunMoonArcWidget"
+            android:exported="true"
+            android:label="@string/widget_sun_moon_arc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sun_moon_arc_info" />
+        </receiver>
+
+        <!-- ==================== SYSTEM & BATTERY (4) ==================== -->
+        <receiver
+            android:name=".widgets.system.BatteryRingsWidget"
+            android:exported="true"
+            android:label="@string/widget_battery_rings">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_battery_rings_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.system.StorageGaugeWidget"
+            android:exported="true"
+            android:label="@string/widget_storage_gauge">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_storage_gauge_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.system.RamMonitorWidget"
+            android:exported="true"
+            android:label="@string/widget_ram_monitor">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ram_monitor_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.system.QuickTogglesWidget"
+            android:exported="true"
+            android:label="@string/widget_quick_toggles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_toggles_info" />
+        </receiver>
+
+        <!-- ==================== HEALTH & LIFESTYLE (5) ==================== -->
+        <receiver
+            android:name=".widgets.health.StepCounterWidget"
+            android:exported="true"
+            android:label="@string/widget_step_counter">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_step_counter_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.health.WaterHabitWidget"
+            android:exported="true"
+            android:label="@string/widget_water_habit">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_water_habit_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.health.PhotoFrameWidget"
+            android:exported="true"
+            android:label="@string/widget_photo_frame">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_photo_frame_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.health.DailyQuotesWidget"
+            android:exported="true"
+            android:label="@string/widget_daily_quotes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_quotes_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.health.CountdownWidget"
+            android:exported="true"
+            android:label="@string/widget_countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_countdown_info" />
+        </receiver>
+
+        <!-- ==================== SMART UTILITY (4) ==================== -->
+        <receiver
+            android:name=".widgets.utility.CalculatorWidget"
+            android:exported="true"
+            android:label="@string/widget_calculator">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calculator_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.utility.ScreenTimeWidget"
+            android:exported="true"
+            android:label="@string/widget_screen_time">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screen_time_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.utility.DataUsageWidget"
+            android:exported="true"
+            android:label="@string/widget_data_usage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_data_usage_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.utility.CurrencyUnitWidget"
+            android:exported="true"
+            android:label="@string/widget_currency_unit">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_currency_unit_info" />
+        </receiver>
+
+    </application>
+</manifest>

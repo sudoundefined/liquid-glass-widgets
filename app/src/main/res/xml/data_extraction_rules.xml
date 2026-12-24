@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/liquid_glass_prefs.preferences_pb" />
+        <exclude domain="file" path="media_art_cache.jpg" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="media_art_cache.jpg" />
+    </device-transfer>
+</data-extraction-rules>

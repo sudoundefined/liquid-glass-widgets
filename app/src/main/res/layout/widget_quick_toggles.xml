@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="8dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/qt_torch"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:background="@drawable/bg_glass_pill"
+                android:padding="4dp"
+                android:textSize="10sp"
+                android:textColor="@color/ink_light_primary" />
+            <TextView
+                android:id="@+id/qt_dnd"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:background="@drawable/bg_glass_pill"
+                android:padding="4dp"
+                android:textSize="10sp"
+                android:textColor="@color/ink_light_primary" />
+            <TextView
+                android:id="@+id/qt_ringer"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:background="@drawable/bg_glass_pill"
+                android:padding="4dp"
+                android:textSize="10sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/qt_rotate"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:background="@drawable/bg_glass_pill"
+                android:padding="4dp"
+                android:textSize="10sp"
+                android:textColor="@color/ink_light_primary" />
+            <TextView
+                android:id="@+id/qt_internet"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:background="@drawable/bg_glass_pill"
+                android:padding="4dp"
+                android:textSize="10sp"
+                android:textColor="@color/ink_light_primary" />
+            <TextView
+                android:id="@+id/qt_bt"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:background="@drawable/bg_glass_pill"
+                android:padding="4dp"
+                android:textSize="10sp"
+                android:textColor="@color/ink_light_primary" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

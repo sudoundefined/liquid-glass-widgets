@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LiquidGlassWidgets" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/studio_bg_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+
+    <!-- Shared Liquid Glass widget design system typography -->
+    <style name="Widget.GlassText" parent="android:Widget.TextView">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:shadowColor">#26071A37</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">2</item>
+    </style>
+
+    <style name="Widget.GlassText.Medium" parent="Widget.GlassText">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Widget.GlassLabel" parent="Widget.GlassText.Medium">
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/widget_secondary_dark</item>
+    </style>
+
+    <style name="Widget.GlassMark" parent="Widget.GlassText.Medium">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_accent_dark</item>
+    </style>
+
+    <style name="Widget.GlassValue" parent="Widget.GlassText.Medium">
+        <item name="android:textSize">44sp</item>
+        <item name="android:letterSpacing">-0.03</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/widget_text_dark</item>
+    </style>
+
+    <style name="Widget.GlassValue.Compact" parent="Widget.GlassValue">
+        <item name="android:textSize">36sp</item>
+        <item name="android:letterSpacing">-0.028</item>
+    </style>
+
+    <style name="Widget.GlassCaption" parent="Widget.GlassText">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/widget_secondary_dark</item>
+    </style>
+</resources>

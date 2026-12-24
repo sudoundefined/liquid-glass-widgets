@@ -1,0 +1,77 @@
+package com.liquidglass.widgets.widgets.weather
+
+import android.content.Context
+import android.view.View
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.data.WeatherRepository
+import com.liquidglass.widgets.core.glass.AppleStyleIconSet
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.util.UnitConverter
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+import com.liquidglass.widgets.widgets.WidgetSizeClass
+
+class CurrentWeatherWidget : BaseGlassWidgetProvider() {
+    override fun supportsWideVariant(): Boolean = true
+    override fun supportsStripVariant(): Boolean = true
+
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val sizeClass = sizeClassOf(widthDp, heightDp)
+        val isStrip = sizeClass == WidgetSizeClass.COMPACT_STRIP
+        val layoutRes = if (isStrip) R.layout.widget_current_weather_strip else R.layout.widget_current_weather
+        val rv = RemoteViews(context.packageName, layoutRes)
+        applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = 25f)
+
+        val units = prefs.getUnitsConfig()
+        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
+        val glyph = AppleStyleIconSet.wmoCodeToGlyph(snap.weatherCode, snap.isDay)
+
+        rv.setImageViewBitmap(R.id.wx_icon, AppleStyleIconSet.renderWeatherGlyph(glyph, if (isStrip) 96 else 120))
+        applyHeaderStyle(rv, R.id.wx_city, if (snap.hasData) snap.cityName else units.cityName, palette)
+        if (!isStrip) {
+            rv.setViewVisibility(R.id.wx_badge, if (sizeClass == WidgetSizeClass.COMPACT_SQUARE) View.GONE else View.VISIBLE)
+            rv.setTextViewText(R.id.wx_badge, if (snap.lastError != null) "Offline" else if (snap.hasData) "Today" else "Sync")
+            rv.setTextColor(R.id.wx_badge, palette.accentColor)
+        }
+        if (!snap.hasData) {
+            rv.setTextViewText(R.id.wx_temp, "—")
+            rv.setTextColor(R.id.wx_temp, palette.primaryText)
+            rv.setTextViewText(R.id.wx_condition, if (snap.lastError != null) "Offline" else "Waiting for data")
+            rv.setTextColor(R.id.wx_condition, palette.secondaryText)
+            rv.setTextViewText(R.id.wx_meta, "Tap to refresh")
+            rv.setTextColor(R.id.wx_meta, palette.tertiaryText)
+        } else {
+            rv.setTextViewText(R.id.wx_temp, UnitConverter.formatTemp(snap.currentTempC, units.useFahrenheit))
+            rv.setTextColor(R.id.wx_temp, palette.primaryText)
+            rv.setTextViewText(R.id.wx_condition, AppleStyleIconSet.wmoCodeToLabel(snap.weatherCode))
+            rv.setTextColor(R.id.wx_condition, palette.secondaryText)
+
+            val today = snap.daily.firstOrNull()
+            val hl = if (today != null) {
+                "H:${UnitConverter.formatTemp(today.maxC, units.useFahrenheit)} L:${UnitConverter.formatTemp(today.minC, units.useFahrenheit)} · Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)}"
+            } else {
+                "Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)} · ${snap.humidityPct}%"
+            }
+            rv.setTextViewText(R.id.wx_meta, if (snap.lastError != null) "Cached · $hl" else hl)
+            rv.setTextColor(R.id.wx_meta, palette.tertiaryText)
+        }
+
+        rv.setOnClickPendingIntent(
+            R.id.widget_root,
+            actionPendingIntent(context, WidgetActionReceiver.ACTION_REFRESH_WEATHER, appWidgetId)
+        )
+        return rv
+    }
+}
