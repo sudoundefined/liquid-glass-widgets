@@ -2,7 +2,7 @@ name: Android CI (Glasora)
 
 on:
   push:
-    branches: [ main, master, "p0/*", "p1/*", "p2/*", "p3/*" ]
+    branches: [ main, master, "p0/*", "p1/*", "p2/*", "p3/*", "nightly/*" ]
     tags: [ "v*" ]
   pull_request:
     branches: [ main, master, "p2/*" ]

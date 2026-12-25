@@ -1,14 +1,17 @@
 package com.liquidglass.widgets.studio.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,9 +21,11 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,7 +51,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +67,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -486,41 +495,120 @@ fun StudioSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
-    Row(
+    val reducedMotion = rememberReducedMotion()
+    val safeOptions = options.ifEmpty { return }
+    val selectedIndex = safeOptions.indexOf(selected).coerceAtLeast(0)
+    val gapDp = PrismaticSpace.xs
+    var focusedIndex by remember { androidx.compose.runtime.mutableStateOf(-1) }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(PrismaticRadius.control))
             .background(c.bg)
             .border(1.dp, c.edge, RoundedCornerShape(PrismaticRadius.control))
-            .padding(PrismaticSpace.xs),
-        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)
+            .padding(gapDp)
+            .selectableGroup()
     ) {
-        options.forEach { option ->
-            val isSel = option == selected
-            val bg by animateColorAsState(if (isSel) c.mint else Color.Transparent, label = "segBg")
-            val fg by animateColorAsState(if (isSel) c.onMint else c.sub, label = "segFg")
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 40.dp)
-                    .clip(RoundedCornerShape(PrismaticRadius.chip))
-                    .background(bg)
-                    .clickable(role = Role.RadioButton) { onSelect(option) }
-                    .padding(horizontal = PrismaticSpace.xs, vertical = PrismaticSpace.sm),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+        val innerWidthDp = maxWidth.value
+        val itemWidth = MotionPolicy.segmentedItemWidthDp(safeOptions.size, innerWidthDp, gapDp.value).dp
+        val targetOffset = MotionPolicy.segmentedIndicatorOffsetDp(
+            index = selectedIndex,
+            count = safeOptions.size,
+            trackInnerWidthDp = innerWidthDp,
+            gapDp = gapDp.value
+        ).dp
+        val animatedOffset by animateDpAsState(
+            targetValue = targetOffset,
+            animationSpec = MotionPolicy.dpSettleSpec(reducedMotion),
+            label = "segPillOffset"
+        )
+
+        // Anchored sliding pill indicator (Cosmos 1463945321)
+        Box(
+            modifier = Modifier
+                .offset(x = animatedOffset)
+                .width(itemWidth)
+                .height(PrismaticSize.touchMinimum)
+                .clip(RoundedCornerShape(PrismaticRadius.chip))
+                .background(c.mint)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gapDp)
+        ) {
+            safeOptions.forEachIndexed { idx, option ->
+                val isSel = idx == selectedIndex
+                val isFocused = idx == focusedIndex
+                val fg by animateColorAsState(
+                    targetValue = if (isSel) c.onMint else c.sub,
+                    animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                    label = "segFg"
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(PrismaticSize.touchMinimum)
+                        .clip(RoundedCornerShape(PrismaticRadius.chip))
+                        .then(
+                            if (isFocused) Modifier.border(
+                                width = 2.dp,
+                                color = if (isSel) c.onMint.copy(alpha = 0.7f) else c.mint,
+                                shape = RoundedCornerShape(PrismaticRadius.chip)
+                            ) else Modifier
+                        )
+                        .androidxFocusRingTracker(
+                            onFocusChange = { focused -> focusedIndex = if (focused) idx else if (focusedIndex == idx) -1 else focusedIndex },
+                            onArrowLeft = {
+                                val prev = MotionPolicy.prevCarouselIndex(idx, safeOptions.size)
+                                if (prev != idx) onSelect(safeOptions[prev])
+                            },
+                            onArrowRight = {
+                                val next = MotionPolicy.nextCarouselIndex(idx, safeOptions.size)
+                                if (next != idx) onSelect(safeOptions[next])
+                            }
+                        )
+                        .clickable(role = Role.RadioButton) { onSelect(option) }
+                        .padding(horizontal = PrismaticSpace.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = fg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
 }
+
+private fun Modifier.androidxFocusRingTracker(
+    onFocusChange: (Boolean) -> Unit,
+    onArrowLeft: () -> Unit,
+    onArrowRight: () -> Unit
+): Modifier = this
+    .then(androidx.compose.ui.focus.onFocusChanged { onFocusChange(it.isFocused) })
+    .then(
+        androidx.compose.ui.input.key.onPreviewKeyEvent { ev ->
+            if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                when (ev.key) {
+                    androidx.compose.ui.input.key.Key.DirectionLeft -> {
+                        onArrowLeft(); true
+                    }
+                    androidx.compose.ui.input.key.Key.DirectionRight -> {
+                        onArrowRight(); true
+                    }
+                    else -> false
+                }
+            } else false
+        }
+    )
+    .focusable()
 
 @Composable
 fun StudioSwitchRow(

@@ -3,22 +3,43 @@ package com.liquidglass.widgets.studio
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,10 +47,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.liquidglass.widgets.core.data.WidgetCatalogEntry
 import com.liquidglass.widgets.core.glass.GlassMaterial
@@ -37,6 +70,7 @@ import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.studio.components.LiquidGlassSurface
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
+import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.StudioCard
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioGhostButton
@@ -44,7 +78,17 @@ import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.StudioSegmentedControl
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
+import com.liquidglass.widgets.studio.components.rememberReducedMotion
+import kotlinx.coroutines.launch
 
+/**
+ * Widget Detail screen refined using two 21ar/open-ui interaction references:
+ * - Pool 1649654424 (Widget Size Swipe Carousel): anchored preview stage height,
+ *   HorizontalPager swipe with crisp settle, Prev/Next keyboard/button controls,
+ *   animated pagination pills, and pinned bottom primary CTA.
+ * - Cosmos 1463945321 (Theme Switcher): anchored segmented control with sliding pill
+ *   indicator and smooth surface/ink crossfade (snapping cleanly under reduced motion).
+ */
 @Composable
 fun WidgetDetailScreen(
     entry: WidgetCatalogEntry,
@@ -59,8 +103,13 @@ fun WidgetDetailScreen(
 ) {
     val context = LocalContext.current
     val c = LocalStudioColors.current
+    val scope = rememberCoroutineScope()
+    val reducedMotion = rememberReducedMotion()
 
-    var selectedSize by remember(entry.id) { mutableStateOf(entry.supportedSizes.firstOrNull() ?: "2×2") }
+    val sizes = remember(entry.id) { entry.supportedSizes.ifEmpty { listOf("2×2") } }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { sizes.size })
+    val selectedSize = sizes.getOrElse(pagerState.currentPage) { "2×2" }
+
     var selectedMaterial by remember(entry.id, glassConfig.glassMaterial) { mutableStateOf(glassConfig.glassMaterial) }
     var selectedWallKey by remember(entry.id, glassConfig.proceduralWallpaperId) {
         mutableStateOf(ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId).collectionKey)
@@ -88,20 +137,36 @@ fun WidgetDetailScreen(
         listOf("midnight_glass", "dawn_aurora", "arctic_mist", "sunset_prism", "obsidian_wave")
     }
 
-    val previewHeight = when (selectedSize) {
-        "4×1" -> 112.dp
-        "4×2" -> 168.dp
-        "4×4" -> 236.dp
-        else -> 184.dp
-    }
-    val previewMaxWidth = when (selectedSize) {
-        "2×2" -> 210.dp
-        else -> 420.dp
-    }
     val opacityPct = (selectedMaterial.defaultOpacity() * 100f).toInt().coerceIn(10, 85)
     val blurDp = selectedMaterial.defaultBlurDp().coerceIn(0, 40)
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    fun goToPage(target: Int) {
+        val safe = target.coerceIn(0, sizes.lastIndex)
+        scope.launch {
+            if (reducedMotion) pagerState.scrollToPage(safe)
+            else pagerState.animateScrollToPage(safe)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown && sizes.size > 1) {
+                    when (ev.key) {
+                        Key.DirectionLeft -> {
+                            goToPage(MotionPolicy.prevCarouselIndex(pagerState.currentPage, sizes.size))
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            goToPage(MotionPolicy.nextCarouselIndex(pagerState.currentPage, sizes.size))
+                            true
+                        }
+                        else -> false
+                    }
+                } else false
+            }
+    ) {
         StudioHeader(
             title = entry.title,
             subtitle = "${entry.category.label} · ${entry.sizeLabel}",
@@ -111,60 +176,194 @@ fun WidgetDetailScreen(
         )
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = PrismaticSize.screenPadding, end = PrismaticSize.screenPadding, bottom = PrismaticSpace.xxl),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = PrismaticSize.screenPadding,
+                end = PrismaticSize.screenPadding,
+                bottom = PrismaticSpace.lg
+            ),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {
-            // Live interactive preview over selected mesh wallpaper
+            // Anchored preview stage (Pool 1649654424): fixed outer height prevents vertical jumps
             item {
                 StudioCard {
-                    MeshWallpaperSurface(
-                        wallpaperKey = activeWall.collectionKey,
-                        cornerRadius = PrismaticRadius.widgetPreview,
-                        contentPadding = PaddingValues(PrismaticSpace.lg),
-                        previewWidth = 520,
-                        previewHeight = 280,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            LiquidGlassSurface(
-                                cornerRadius = glassConfig.cornerRadiusDp.dp,
-                                opacityPercent = opacityPct,
-                                blurDp = blurDp,
-                                material = selectedMaterial,
-                                lightBackdrop = activeWall.isLight,
-                                contentPadding = PaddingValues(PrismaticSpace.sm),
-                                modifier = Modifier
-                                    .widthIn(max = previewMaxWidth)
-                                    .fillMaxWidth()
-                                    .height(previewHeight)
-                            ) { _, _ ->
-                                WidgetLibraryMiniPreview(
-                                    widgetId = entry.id,
-                                    lightBackdrop = activeWall.isLight || selectedMaterial == GlassMaterial.CLEAR || selectedMaterial == GlassMaterial.PEARL,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (installedIds.isEmpty()) "Preview · Not yet placed" else "${installedIds.size} placed on home screen",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.sub
-                        )
+                        AnimatedContent(
+                            targetState = selectedSize,
+                            transitionSpec = {
+                                if (reducedMotion) {
+                                    fadeIn(snap()) togetherWith fadeOut(snap())
+                                } else {
+                                    fadeIn(tween(MotionPolicy.STANDARD_CROSSFADE_MS)) togetherWith
+                                        fadeOut(tween(140))
+                                }
+                            },
+                            label = "sizeTitleCrossfade"
+                        ) { sizeLabel ->
+                            Column {
+                                Text(
+                                    text = "$sizeLabel layout",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = c.ink
+                                )
+                                Text(
+                                    text = if (installedIds.isEmpty()) "Preview · Not yet placed" else "${installedIds.size} placed on home screen",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.sub
+                                )
+                            }
+                        }
                         StudioChip(
                             label = if (isFavorite) "♥ Saved" else "♡ Save",
                             selected = isFavorite,
                             onClick = onToggleFavorite
+                        )
+                    }
+
+                    MeshWallpaperSurface(
+                        wallpaperKey = activeWall.collectionKey,
+                        cornerRadius = PrismaticRadius.widgetPreview,
+                        contentPadding = PaddingValues(vertical = PrismaticSpace.md, horizontal = PrismaticSpace.sm),
+                        previewWidth = 520,
+                        previewHeight = 280,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(262.dp)
+                    ) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            userScrollEnabled = sizes.size > 1,
+                            pageSpacing = PrismaticSpace.md
+                        ) { page ->
+                            val sizeForPage = sizes[page]
+                            val pageHeight = when (sizeForPage) {
+                                "4×1" -> 108.dp
+                                "4×2" -> 166.dp
+                                "4×4" -> 224.dp
+                                else -> 178.dp
+                            }
+                            val pageMaxWidth = if (sizeForPage == "2×2") 204.dp else 400.dp
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .semantics {
+                                        stateDescription = "Widget preview size $sizeForPage"
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LiquidGlassSurface(
+                                    cornerRadius = glassConfig.cornerRadiusDp.dp,
+                                    opacityPercent = opacityPct,
+                                    blurDp = blurDp,
+                                    material = selectedMaterial,
+                                    lightBackdrop = activeWall.isLight,
+                                    contentPadding = PaddingValues(PrismaticSpace.sm),
+                                    modifier = Modifier
+                                        .widthIn(max = pageMaxWidth)
+                                        .fillMaxWidth()
+                                        .height(pageHeight)
+                                ) { _, _ ->
+                                    WidgetLibraryMiniPreview(
+                                        widgetId = entry.id,
+                                        lightBackdrop = activeWall.isLight ||
+                                            selectedMaterial == GlassMaterial.CLEAR ||
+                                            selectedMaterial == GlassMaterial.PEARL,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Anchored pagination dots + accessible Prev/Next controls (touch + keyboard)
+                    if (sizes.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    goToPage(MotionPolicy.prevCarouselIndex(pagerState.currentPage, sizes.size))
+                                },
+                                enabled = pagerState.currentPage > 0,
+                                modifier = Modifier.defaultMinSize(
+                                    minWidth = PrismaticSize.touchMinimum,
+                                    minHeight = PrismaticSize.touchMinimum
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = "Previous widget size",
+                                    tint = if (pagerState.currentPage > 0) c.ink else c.sub.copy(alpha = 0.4f)
+                                )
+                            }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                sizes.forEachIndexed { idx, sz ->
+                                    val isCur = idx == pagerState.currentPage
+                                    val dotW by animateDpAsState(
+                                        targetValue = if (isCur) 22.dp else 8.dp,
+                                        animationSpec = MotionPolicy.dpSettleSpec(reducedMotion),
+                                        label = "pageDotW"
+                                    )
+                                    val dotColor by animateColorAsState(
+                                        targetValue = if (isCur) c.mint else c.edge,
+                                        animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                                        label = "pageDotCol"
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .height(8.dp)
+                                            .width(dotW)
+                                            .clip(CircleShape)
+                                            .background(dotColor)
+                                            .clickable(role = Role.Button) { goToPage(idx) }
+                                            .semantics {
+                                                contentDescription = "Size $sz"
+                                                selected = isCur
+                                            }
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    goToPage(MotionPolicy.nextCarouselIndex(pagerState.currentPage, sizes.size))
+                                },
+                                enabled = pagerState.currentPage < sizes.lastIndex,
+                                modifier = Modifier.defaultMinSize(
+                                    minWidth = PrismaticSize.touchMinimum,
+                                    minHeight = PrismaticSize.touchMinimum
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = "Next widget size",
+                                    tint = if (pagerState.currentPage < sizes.lastIndex) c.ink else c.sub.copy(alpha = 0.4f)
+                                )
+                            }
+                        }
+
+                        // Synced Cosmos-style sliding segmented control
+                        StudioSegmentedControl(
+                            options = sizes,
+                            selected = selectedSize,
+                            onSelect = { chosen ->
+                                val idx = sizes.indexOf(chosen)
+                                if (idx >= 0) goToPage(idx)
+                            }
                         )
                     }
                 }
@@ -183,21 +382,7 @@ fun WidgetDetailScreen(
                 }
             }
 
-            // Size selector
-            if (entry.supportedSizes.size > 1) {
-                item {
-                    StudioCard {
-                        Text("Preview size", style = MaterialTheme.typography.titleSmall, color = c.ink)
-                        StudioSegmentedControl(
-                            options = entry.supportedSizes,
-                            selected = selectedSize,
-                            onSelect = { selectedSize = it }
-                        )
-                    }
-                }
-            }
-
-            // Preview material & backdrop tester
+            // Preview material & backdrop tester (Cosmos crossfade)
             item {
                 StudioCard {
                     Text("Test glass material & backdrop", style = MaterialTheme.typography.titleSmall, color = c.ink)
@@ -237,10 +422,10 @@ fun WidgetDetailScreen(
                     ) {
                         Text("Placement & interactions", style = MaterialTheme.typography.titleSmall, color = c.ink)
                         Text(
-                            text = "• Tap Add to home screen to open your launcher's pin prompt.\n" +
-                                "• If your launcher cancels or does not support pinning, long-press your home screen → Widgets → Glasora.\n" +
-                                "• Resize between ${entry.sizeLabel} directly on the launcher.\n" +
-                                "• Customise glass material per instance once placed.",
+                            text = "• Swipe the preview, use Prev/Next arrows, or press Left/Right keys to compare sizes.\n" +
+                                "• Tap Add to home screen to open your launcher's pin prompt.\n" +
+                                "• Resize between ${entry.sizeLabel} directly on your launcher.\n" +
+                                "• Animations automatically snap when Android reduced motion is active.",
                             style = MaterialTheme.typography.bodySmall,
                             color = c.sub
                         )
@@ -248,44 +433,52 @@ fun WidgetDetailScreen(
                 }
             }
 
-            // Primary actions
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
-                ) {
-                    if (installedIds.isNotEmpty()) {
-                        StudioGhostButton(
-                            text = "Configure",
-                            onClick = {
-                                val intent = Intent(context, WidgetConfigActivity::class.java).apply {
-                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, installedIds.first())
-                                }
-                                context.startActivity(intent)
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else {
-                        StudioGhostButton(
-                            text = com.liquidglass.widgets.core.GlasoraBrand.STUDIO_NAME,
-                            onClick = onOpenStudio,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    StudioPrimaryButton(
-                        text = "Add to home screen",
-                        onClick = onPinWidget,
-                        modifier = Modifier.weight(1.35f)
-                    )
-                }
-                if (installedIds.size > 1) {
-                    Spacer(Modifier.height(PrismaticSpace.sm))
+            if (installedIds.size > 1) {
+                item {
                     StudioGhostButton(
                         text = "Manage all ${installedIds.size} instances",
                         onClick = onOpenInstalled,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
+        }
+
+        // Anchored bottom primary CTA bar (Pool 1649654424): stays fixed regardless of scroll/size
+        Surface(
+            color = c.bg,
+            border = BorderStroke(1.dp, c.edge),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PrismaticSize.screenPadding, vertical = PrismaticSpace.md),
+                horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
+            ) {
+                if (installedIds.isNotEmpty()) {
+                    StudioGhostButton(
+                        text = "Configure",
+                        onClick = {
+                            val intent = Intent(context, WidgetConfigActivity::class.java).apply {
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, installedIds.first())
+                            }
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    StudioGhostButton(
+                        text = com.liquidglass.widgets.core.GlasoraBrand.STUDIO_NAME,
+                        onClick = onOpenStudio,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                StudioPrimaryButton(
+                    text = "Add to home screen",
+                    onClick = onPinWidget,
+                    modifier = Modifier.weight(1.35f)
+                )
             }
         }
     }
