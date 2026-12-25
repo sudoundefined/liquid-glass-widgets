@@ -281,7 +281,8 @@ data class WidgetConfigOverride(
     val photoCaption: String = "Captured Moment",
     val activePhotoIndex: Int = 0,
     val countdownId: String? = null,
-    val converterMode: UnitConversionMode = UnitConversionMode.CURRENCY
+    val converterMode: UnitConversionMode = UnitConversionMode.CURRENCY,
+    val textScalePct: Int = 100
 )
 
 @Serializable
@@ -460,4 +461,32 @@ data class NetworkBaseline(
     val rxBytes: Long = -1L,
     val txBytes: Long = -1L,
     val capturedAtMs: Long = 0L
+)
+
+@Serializable
+enum class CustomWidgetMetric(val label: String) {
+    CLOCK("Live Clock"),
+    DATE("Today Date"),
+    BATTERY("Battery %"),
+    WEATHER("Weather"),
+    NOTE("Saved Note"),
+    CUSTOM_TEXT("Custom Text")
+}
+
+@Serializable
+enum class CustomWidgetTapAction(val label: String) {
+    OPEN_APP("Open Glasora"),
+    REFRESH("Refresh Card"),
+    OPEN_CALENDAR("Calendar"),
+    OPEN_CLOCK("Clock App")
+}
+
+@Serializable
+data class CustomWidgetTemplate(
+    val title: String = "CUSTOM CARD",
+    val subtitle: String = "Tap to customize in Builder",
+    val metric: CustomWidgetMetric = CustomWidgetMetric.CLOCK,
+    val customValue: String = "Focus",
+    val showKicker: Boolean = true,
+    val tapAction: CustomWidgetTapAction = CustomWidgetTapAction.OPEN_APP
 )

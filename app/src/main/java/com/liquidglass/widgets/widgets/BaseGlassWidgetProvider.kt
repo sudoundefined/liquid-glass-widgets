@@ -61,6 +61,9 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
             config.glassMaterial == GlassMaterial.FROSTED -> R.drawable.bg_glass_frosted
             else -> R.drawable.bg_glass_fallback
         }
+
+        fun scaledSp(baseSp: Float, textScalePct: Int): Float =
+            baseSp * (textScalePct.coerceIn(85, 120) / 100f)
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {

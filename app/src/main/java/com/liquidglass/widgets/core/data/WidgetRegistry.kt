@@ -19,6 +19,7 @@ import com.liquidglass.widgets.widgets.utility.CalculatorWidget
 import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
 import com.liquidglass.widgets.widgets.utility.DataUsageWidget
 import com.liquidglass.widgets.widgets.utility.ScreenTimeWidget
+import com.liquidglass.widgets.widgets.custom.CustomBuilderWidget
 import com.liquidglass.widgets.widgets.media.MediaPlayerWidget
 import com.liquidglass.widgets.widgets.productivity.AgendaWidget
 import com.liquidglass.widgets.widgets.productivity.ExpenseRingWidget
@@ -98,14 +99,15 @@ object WidgetRegistry {
         WidgetCatalogEntry("currency_unit", "Currency & Units", "Live rates & unit converter", "2×2 / 4×2", WidgetCategory.UTILITY, CurrencyUnitWidget::class.java, dataSourceNote = "Frankfurter / er-api"),
         WidgetCatalogEntry("shortcuts_dock", "Shortcuts Dock", "Phone, Camera, Web & Studio pills", "4×1", WidgetCategory.UTILITY, ShortcutsDockWidget::class.java),
 
-        // Productivity & Smart (7)
+        // Productivity, Smart & Custom (8)
         WidgetCatalogEntry("smart_stack", "Glasora Stack", "Rotating weather, clock, battery & more", "4×2", WidgetCategory.CUSTOM, SmartStackWidget::class.java, dataSourceNote = "Multi-source"),
         WidgetCatalogEntry("tasks", "Tasks Checklist", "Interactive 3-item local checklist", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, TasksWidget::class.java),
         WidgetCatalogEntry("notes", "Glass Notes", "3-note frosted deck with tap-cycle", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, NotesWidget::class.java),
         WidgetCatalogEntry("pomodoro", "Pomodoro Focus", "Native focus/break countdown timer", "4×2", WidgetCategory.PRODUCTIVITY, PomodoroWidget::class.java),
         WidgetCatalogEntry("agenda", "Agenda Shortcut", "Date card opening Calendar app", "2×2 / 4×2", WidgetCategory.PRODUCTIVITY, AgendaWidget::class.java),
         WidgetCatalogEntry("expense_ring", "Expense Ring", "Daily budget ring with currency symbol", "4×2", WidgetCategory.PRODUCTIVITY, ExpenseRingWidget::class.java),
-        WidgetCatalogEntry("media_player", "Media Controls", "Universal play, pause & skip keys", "4×2", WidgetCategory.CUSTOM, MediaPlayerWidget::class.java, dataSourceNote = "AudioManager")
+        WidgetCatalogEntry("media_player", "Media Controls", "Universal play, pause & skip keys", "4×2", WidgetCategory.CUSTOM, MediaPlayerWidget::class.java, dataSourceNote = "AudioManager"),
+        WidgetCatalogEntry("custom_builder", "Custom Card", "User-configured glass widget template", "2×2 / 4×2", WidgetCategory.CUSTOM, CustomBuilderWidget::class.java, dataSourceNote = "Builder template")
     )
 
     val count: Int get() = catalog.size

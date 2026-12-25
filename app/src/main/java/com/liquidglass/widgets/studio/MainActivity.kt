@@ -63,6 +63,8 @@ private enum class AppRoute {
     WIDGET_DETAIL,
     SMART_STACK,
     COMPOSER,
+    CUSTOM_BUILDER,
+    GLASORA_PRO,
     STUDIO,
     WALLPAPERS,
     THEMES,
@@ -350,10 +352,38 @@ private fun LiquidGlassAppRoot(
                         onOpenInstalled = { showInstalledSheet = true },
                         onOpenSmartStack = { navigateTo(AppRoute.SMART_STACK) },
                         onOpenComposer = { navigateTo(AppRoute.COMPOSER) },
+                        onOpenCustomBuilder = { navigateTo(AppRoute.CUSTOM_BUILDER) },
+                        onOpenPro = { navigateTo(AppRoute.GLASORA_PRO) },
                         onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
                         onOpenStudio = { navigateTo(AppRoute.STUDIO) },
                         onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
                         onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.CUSTOM_BUILDER -> CustomBuilderScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onBack = { route = AppRoute.HOME },
+                        onPinBuilderWidget = {
+                            pinWidget(
+                                com.liquidglass.widgets.widgets.custom.CustomBuilderWidget::class.java,
+                                "custom_builder"
+                            )
+                        },
+                        onRefreshBuilder = {
+                            SyncWorkers.refreshProviders(
+                                context,
+                                listOf(com.liquidglass.widgets.widgets.custom.CustomBuilderWidget::class.java)
+                            )
+                        },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
+                    )
+
+                    AppRoute.GLASORA_PRO -> GlasoraProScreen(
+                        onBack = { route = AppRoute.HOME },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
                     )
 
                     AppRoute.WIDGETS -> WidgetLibraryScreen(

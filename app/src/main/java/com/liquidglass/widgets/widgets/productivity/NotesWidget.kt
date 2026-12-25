@@ -24,12 +24,15 @@ class NotesWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_notes)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
+        val ov = prefs.getWidgetOverride(appWidgetId)
         val notes = prefs.getNotes().ifEmpty { listOf("Add a note in Studio") }
         val idx = Math.floorMod(prefs.getNoteIndex(), notes.size)
         rv.setTextViewText(R.id.note_kicker, "GLASS NOTE ${idx + 1}/${notes.size}")
         rv.setTextColor(R.id.note_kicker, palette.accentColor)
+        rv.setTextViewTextSize(R.id.note_kicker, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
         rv.setTextViewText(R.id.note_body, notes[idx])
         rv.setTextColor(R.id.note_body, palette.primaryText)
+        rv.setTextViewTextSize(R.id.note_body, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(13f, ov.textScalePct))
         rv.setTextColor(R.id.note_hint, palette.tertiaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,

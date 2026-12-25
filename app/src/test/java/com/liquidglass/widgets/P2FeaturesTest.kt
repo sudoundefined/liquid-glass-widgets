@@ -17,7 +17,7 @@ class P2FeaturesTest {
 
     @Test
     fun widgetRegistryReachesFull34Parity() {
-        assertEquals(34, WidgetRegistry.count)
+        assertEquals(35, WidgetRegistry.count)
         listOf("expense_ring", "network_speed", "breathing", "rain_radar", "city_compare").forEach { id ->
             assertNotNull("Expected P2 widget '$id' in WidgetRegistry", WidgetRegistry.resolveByIdOrAlias(id))
         }

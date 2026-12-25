@@ -24,6 +24,7 @@ class TasksWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_tasks)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
+        val ov = prefs.getWidgetOverride(appWidgetId)
         val tasks = prefs.getTasks()
         val rowIds = listOf(R.id.tsk_1, R.id.tsk_2, R.id.tsk_3)
         var doneCount = 0
@@ -33,6 +34,7 @@ class TasksWidget : BaseGlassWidgetProvider() {
                 if (item.done) doneCount++
                 rv.setTextViewText(viewId, "${if (item.done) "☑" else "☐"}  ${item.title}")
                 rv.setTextColor(viewId, if (item.done) palette.tertiaryText else palette.primaryText)
+                rv.setTextViewTextSize(viewId, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(12f, ov.textScalePct))
                 rv.setOnClickPendingIntent(
                     viewId,
                     actionPendingIntent(
@@ -50,6 +52,7 @@ class TasksWidget : BaseGlassWidgetProvider() {
         }
         rv.setTextViewText(R.id.tsk_header, "TASKS · $doneCount/${tasks.take(3).size} DONE")
         rv.setTextColor(R.id.tsk_header, palette.accentColor)
+        rv.setTextViewTextSize(R.id.tsk_header, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
         return rv
     }
 }
