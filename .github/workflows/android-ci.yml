@@ -303,11 +303,7 @@ jobs:
           disk-size: 4G
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
-          script: |
-            chmod +x scripts/emulator_smoke.sh
-            APK_PATH="$(find /tmp/ci-artifacts -name '*.apk' | head -n 1)"
-            echo "FOUND_APK=$APK_PATH"
-            bash scripts/emulator_smoke.sh "$APK_PATH" /tmp/emu-screenshots
+          script: bash scripts/emulator_smoke.sh /tmp/ci-artifacts /tmp/emu-screenshots
 
       - name: Upload emulator screenshots artifact
         if: always()

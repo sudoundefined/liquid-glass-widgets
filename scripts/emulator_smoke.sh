@@ -35,9 +35,13 @@ trap 'write_failure_tail $?' EXIT
 
 echo "### Android 14 Emulator Smoke Test" >> "$SUMMARY"
 
+if [ -n "$APK" ] && [ -d "$APK" ]; then
+  APK="$(find "$APK" -name '*.apk' -type f | head -n 1)"
+fi
+
 if [ -z "$APK" ] || [ ! -f "$APK" ]; then
   echo "ERROR: APK not found at '$APK'"
-  ls -la /tmp/ci-artifacts 2>/dev/null || true
+  find /tmp/ci-artifacts -maxdepth 5 2>/dev/null || true
   exit 1
 fi
 
