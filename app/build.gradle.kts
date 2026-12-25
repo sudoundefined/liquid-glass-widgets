@@ -14,7 +14,7 @@ android {
         minSdk = 34
         targetSdk = 36
         versionCode = 2
-        versionName = "1.1.0-nightly.1"
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -46,7 +46,7 @@ android {
             )
         }
         debug {
-            applicationIdSuffix = ".nightly"
+            applicationIdSuffix = ""
             isDebuggable = true
             buildConfigField("boolean", "SHOW_DEV_TOOLS", "true")
         }
