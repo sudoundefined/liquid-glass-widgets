@@ -58,11 +58,47 @@ jobs:
             git push origin "HEAD:refs/heads/${{ github.ref_name }}"
           fi
 
+      - name: Cache Robolectric runtime jar
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-14-10818077-i7
+
+      - name: Pre-warm Robolectric runtime jar (mirror with retries)
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="14-robolectric-10818077-i7"
+          DEST="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$VER"
+          JAR="$DEST/android-all-instrumented-$VER.jar"
+          POM="$DEST/android-all-instrumented-$VER.pom"
+          if [ ! -s "$JAR" ] || [ ! -s "$POM" ]; then
+            mkdir -p "$DEST"
+            BASE="org/robolectric/android-all-instrumented/$VER/android-all-instrumented-$VER"
+            for MIRROR in \
+              "https://maven-central.storage-download.googleapis.com/maven2" \
+              "https://repo.maven.apache.org/maven2"; do
+              echo "Fetching Robolectric from $MIRROR..."
+              if curl -fsSL --retry 4 --retry-delay 3 --retry-all-errors "$MIRROR/$BASE.pom" -o "$POM" && \
+                 curl -fsSL --retry 4 --retry-delay 3 --retry-all-errors "$MIRROR/$BASE.jar" -o "$JAR"; then
+                echo "ROBOLECTRIC_PREWARM=OK ($MIRROR)"
+                break
+              fi
+              rm -f "$POM" "$JAR"
+            done
+          else
+            echo "ROBOLECTRIC_CACHE=HIT"
+          fi
+
       - name: Compile, unit test, lint, and assemble debug APK
         shell: bash
         run: |
           set -o pipefail
-          gradle --no-daemon testDebugUnitTest lintDebug assembleDebug 2>&1 | tee /tmp/gradle-ci.log
+          EXTRA_ARGS=""
+          if [ -s "$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar" ]; then
+            EXTRA_ARGS="-Drobolectric.offline=true"
+          fi
+          gradle --no-daemon $EXTRA_ARGS testDebugUnitTest lintDebug assembleDebug 2>&1 | tee /tmp/gradle-ci.log
 
       - name: Verify built APK artifact (checksum, badging, permissions, zipalign, apksigner, fonts)
         if: always()
