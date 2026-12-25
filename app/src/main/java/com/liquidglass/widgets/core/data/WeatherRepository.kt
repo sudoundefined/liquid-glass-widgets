@@ -183,6 +183,34 @@ class WeatherRepository(
         }
     }
 
+    suspend fun getSecondaryWeather(forceRefresh: Boolean = false): WeatherSnapshot = withContext(Dispatchers.IO) {
+        val units = prefs.getUnitsConfig()
+        val city = units.secondaryCityName.trim()
+        if (city.isEmpty()) return@withContext WeatherSnapshot()
+        val cached = prefs.getSecondaryWeatherCache()
+        if (!forceRefresh && cached.cityName.equals(city, ignoreCase = true) && isCacheFresh(cached.updatedAtMs)) {
+            return@withContext cached
+        }
+        return@withContext runCatching {
+            val url = "https://api.open-meteo.com/v1/forecast" +
+                "?latitude=${units.secondaryLat}&longitude=${units.secondaryLon}" +
+                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
+                "&timezone=auto"
+            val forecastJson = httpGet(url)
+            val snap = parseForecastAndAqi(city, forecastJson, null)
+            prefs.saveSecondaryWeatherCache(snap)
+            snap
+        }.getOrElse { err ->
+            val failed = if (cached.cityName.equals(city, ignoreCase = true) && cached.hasData) {
+                cached.copy(lastError = err.message ?: "Offline")
+            } else {
+                WeatherSnapshot(cityName = city, lastError = err.message ?: "Offline")
+            }
+            if (failed.hasData) prefs.saveSecondaryWeatherCache(failed)
+            failed
+        }
+    }
+
     suspend fun searchCities(query: String): List<GeoCity> = withContext(Dispatchers.IO) {
         if (query.trim().length < 2) return@withContext emptyList()
         runCatching {

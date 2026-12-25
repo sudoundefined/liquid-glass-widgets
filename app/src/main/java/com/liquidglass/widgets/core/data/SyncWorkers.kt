@@ -14,9 +14,11 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.liquidglass.widgets.widgets.health.StepCounterWidget
 import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
+import com.liquidglass.widgets.widgets.weather.CityCompareWidget
 import com.liquidglass.widgets.widgets.weather.CurrentWeatherWidget
 import com.liquidglass.widgets.widgets.weather.FiveDayForecastWidget
 import com.liquidglass.widgets.widgets.weather.HourlyForecastWidget
+import com.liquidglass.widgets.widgets.weather.RainRadarWidget
 import com.liquidglass.widgets.widgets.weather.SunMoonArcWidget
 import com.liquidglass.widgets.widgets.weather.UvAqiWidget
 import kotlinx.coroutines.runBlocking
@@ -28,7 +30,9 @@ class WeatherSyncWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val prefs = GlassPreferencesRepository(applicationContext)
-        val snap = WeatherRepository(applicationContext, prefs).getWeather(forceRefresh = true)
+        val repo = WeatherRepository(applicationContext, prefs)
+        val snap = repo.getWeather(forceRefresh = true)
+        repo.getSecondaryWeather(forceRefresh = true)
         SyncWorkers.refreshProviders(
             applicationContext,
             listOf(
@@ -36,7 +40,9 @@ class WeatherSyncWorker(
                 HourlyForecastWidget::class.java,
                 FiveDayForecastWidget::class.java,
                 UvAqiWidget::class.java,
-                SunMoonArcWidget::class.java
+                SunMoonArcWidget::class.java,
+                RainRadarWidget::class.java,
+                CityCompareWidget::class.java
             )
         )
         return if (snap.lastError != null && runAttemptCount < 3) Result.retry() else Result.success()

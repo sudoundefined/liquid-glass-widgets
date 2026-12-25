@@ -468,5 +468,65 @@
                 android:resource="@xml/widget_agenda_info" />
         </receiver>
 
+        <receiver
+            android:name=".widgets.productivity.ExpenseRingWidget"
+            android:exported="true"
+            android:label="@string/widget_expense_ring">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_expense_ring_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.system.NetworkSpeedWidget"
+            android:exported="true"
+            android:label="@string/widget_network_speed">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_network_speed_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.health.BreathingWidget"
+            android:exported="true"
+            android:label="@string/widget_breathing">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_breathing_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.weather.RainRadarWidget"
+            android:exported="true"
+            android:label="@string/widget_rain_radar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rain_radar_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.weather.CityCompareWidget"
+            android:exported="true"
+            android:label="@string/widget_city_compare">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_city_compare_info" />
+        </receiver>
+
     </application>
 </manifest>

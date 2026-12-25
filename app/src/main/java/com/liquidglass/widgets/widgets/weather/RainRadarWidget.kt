@@ -1,0 +1,79 @@
+package com.liquidglass.widgets.widgets.weather
+
+import android.content.Context
+import android.graphics.Color
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+import java.util.Locale
+
+/**
+ * Displays real Open-Meteo hourly precipitation probability with honest empty/offline state.
+ */
+class RainRadarWidget : BaseGlassWidgetProvider() {
+
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val rv = RemoteViews(context.packageName, R.layout.widget_rain_radar)
+        applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
+
+        val wx = prefs.getWeatherCache()
+        val hasHourly = wx.hasData && wx.hourly.isNotEmpty()
+        val maxRain = if (hasHourly) wx.hourly.maxOfOrNull { it.precipPct } ?: 0 else 0
+        val cityHeader = wx.cityName.ifBlank { prefs.getUnitsConfig().cityName }.uppercase(Locale.US)
+
+        rv.setImageViewBitmap(
+            R.id.rain_ring,
+            CanvasGaugeRenderer.renderRing(
+                sizePx = 160,
+                progress = if (hasHourly) (maxRain / 100f).coerceIn(0.05f, 1f) else 0.04f,
+                centerLabel = if (hasHourly) "$maxRain%" else "—",
+                subLabel = "RAIN",
+                accentStart = Color.parseColor("#38BDF8"),
+                accentEnd = palette.accentColor,
+                palette = palette
+            )
+        )
+        rv.setTextViewText(R.id.rain_kicker, "RAIN RADAR · $cityHeader")
+        rv.setTextColor(R.id.rain_kicker, palette.accentColor)
+
+        val summary = when {
+            !hasHourly -> if (!wx.lastError.isNullOrBlank()) "Offline · tap to retry" else "No rain data yet"
+            maxRain >= 50 -> "Umbrella advised today"
+            maxRain >= 20 -> "Light showers possible"
+            else -> "Low rain risk ahead"
+        }
+        rv.setTextViewText(R.id.rain_summary, summary)
+        rv.setTextColor(R.id.rain_summary, palette.primaryText)
+
+        val strip = if (hasHourly) {
+            wx.hourly.take(4).joinToString(" · ") { pt ->
+                val hh = if (pt.timeIso.length >= 13) "${pt.timeIso.substring(11, 13)}h" else pt.timeIso
+                "$hh ${pt.precipPct}%"
+            }
+        } else {
+            "Tap to load hourly rain forecast"
+        }
+        rv.setTextViewText(R.id.rain_strip, strip)
+        rv.setTextColor(R.id.rain_strip, palette.secondaryText)
+
+        rv.setOnClickPendingIntent(
+            R.id.widget_root,
+            actionPendingIntent(context, WidgetActionReceiver.ACTION_REFRESH_WEATHER, appWidgetId, requestCodeOffset = 1)
+        )
+        return rv
+    }
+}

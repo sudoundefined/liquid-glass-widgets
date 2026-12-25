@@ -74,4 +74,14 @@
     <string name="widget_media_player_desc">Universal play/pause/skip controls with zero notification permission</string>
     <string name="widget_agenda">Agenda Shortcut</string>
     <string name="widget_agenda_desc">Zero-permission date card that opens your Calendar app</string>
+    <string name="widget_expense_ring">Expense Ring</string>
+    <string name="widget_expense_ring_desc">Daily expense budget ring with dynamic currency symbol</string>
+    <string name="widget_network_speed">Network Status</string>
+    <string name="widget_network_speed_desc">Active Wi-Fi or cellular status and session transfer delta</string>
+    <string name="widget_breathing">4-7-8 Breathing</string>
+    <string name="widget_breathing_desc">Tap-guided calm breathing cue ring with cycle counter</string>
+    <string name="widget_rain_radar">Rain Radar</string>
+    <string name="widget_rain_radar_desc">Hourly precipitation probability ring and 4-hour strip</string>
+    <string name="widget_city_compare">City Compare</string>
+    <string name="widget_city_compare_desc">Side-by-side weather for your primary and second city</string>
 </resources>

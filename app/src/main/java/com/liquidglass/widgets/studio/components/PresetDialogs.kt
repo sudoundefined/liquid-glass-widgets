@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -17,7 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -127,12 +131,39 @@ fun PresetModalHost(
                         )
                     }
                     is PresetModalState.Share -> {
+                        val qrBitmap = androidx.compose.runtime.remember(textValue) {
+                            if (com.liquidglass.widgets.core.util.QrCodeGenerator.canEncode(textValue)) {
+                                runCatching {
+                                    com.liquidglass.widgets.core.util.QrCodeGenerator.renderQrBitmap(textValue, 440)
+                                }.getOrNull()
+                            } else null
+                        }
+                        if (qrBitmap != null) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = qrBitmap.asImageBitmap(),
+                                    contentDescription = "Preset share QR code",
+                                    modifier = Modifier
+                                        .size(180.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "Preset JSON exceeds QR limit (${com.liquidglass.widgets.core.util.QrCodeGenerator.MAX_PAYLOAD_BYTES} bytes). Copy code below.",
+                                fontSize = 11.sp,
+                                color = c.sub
+                            )
+                        }
                         OutlinedTextField(
                             value = textValue,
                             onValueChange = {},
                             readOnly = true,
-                            minLines = 6,
-                            maxLines = 10,
+                            minLines = 4,
+                            maxLines = 8,
                             shape = RoundedCornerShape(12.dp),
                             colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()

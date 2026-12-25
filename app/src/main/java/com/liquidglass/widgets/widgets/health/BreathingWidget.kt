@@ -1,0 +1,59 @@
+package com.liquidglass.widgets.widgets.health
+
+import android.content.Context
+import android.graphics.Color
+import android.widget.RemoteViews
+import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
+import com.liquidglass.widgets.widgets.WidgetActionReceiver
+
+/**
+ * Interactive 4-7-8 calm breathing cue widget (tap-driven, zero background animation battery cost).
+ */
+class BreathingWidget : BaseGlassWidgetProvider() {
+
+    override suspend fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        config: GlassStyleConfig,
+        palette: GlassPalette,
+        prefs: GlassPreferencesRepository,
+        widthDp: Float,
+        heightDp: Float,
+        isWide: Boolean
+    ): RemoteViews {
+        val rv = RemoteViews(context.packageName, R.layout.widget_breathing)
+        applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
+
+        val state = prefs.getBreathingState()
+        val ph = Math.floorMod(state.phase, 3)
+        val labels = arrayOf("INHALE", "HOLD", "EXHALE")
+        val secs = arrayOf("4s", "7s", "8s")
+        val fracs = floatArrayOf(0.42f, 0.72f, 0.96f)
+
+        rv.setImageViewBitmap(
+            R.id.br_ring,
+            CanvasGaugeRenderer.renderRing(
+                sizePx = 160,
+                progress = fracs[ph],
+                centerLabel = secs[ph],
+                subLabel = labels[ph],
+                accentStart = Color.parseColor("#5AC8FA"),
+                accentEnd = Color.parseColor("#A78BFA"),
+                palette = palette
+            )
+        )
+        val cycleSuffix = if (state.completedCycles > 0) " · ${state.completedCycles} done" else " · Tap"
+        rv.setTextViewText(R.id.br_title, "4-7-8 Calm$cycleSuffix")
+        rv.setTextColor(R.id.br_title, palette.secondaryText)
+        rv.setOnClickPendingIntent(
+            R.id.widget_root,
+            actionPendingIntent(context, WidgetActionReceiver.ACTION_BREATH_NEXT, appWidgetId, requestCodeOffset = 1)
+        )
+        return rv
+    }
+}

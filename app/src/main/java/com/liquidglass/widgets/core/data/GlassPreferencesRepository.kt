@@ -68,6 +68,11 @@ class GlassPreferencesRepository(private val context: Context) {
         val NOTE_INDEX = intPreferencesKey("quick_note_index")
         val POMODORO = stringPreferencesKey("pomodoro_state")
         val COMPOSER_SLOTS = stringPreferencesKey("composer_slots")
+        val REDO_GLASS_SNAPSHOT = stringPreferencesKey("redo_glass_snapshot")
+        val SECONDARY_WEATHER_CACHE = stringPreferencesKey("secondary_weather_cache")
+        val EXPENSE_STATE = stringPreferencesKey("expense_state")
+        val BREATHING_STATE = stringPreferencesKey("breathing_state")
+        val NETWORK_BASELINE = stringPreferencesKey("network_baseline")
         fun widgetOverride(id: Int) = stringPreferencesKey("widget_override_$id")
     }
 
@@ -89,6 +94,11 @@ class GlassPreferencesRepository(private val context: Context) {
 
     val previousSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { prefs ->
         val raw = prefs[Keys.PREVIOUS_GLASS_SNAPSHOT]
+        if (raw.isNullOrBlank()) null else runCatching { json.decodeFromString<GlassPresetSnapshot>(raw) }.getOrNull()
+    }
+
+    val redoSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { prefs ->
+        val raw = prefs[Keys.REDO_GLASS_SNAPSHOT]
         if (raw.isNullOrBlank()) null else runCatching { json.decodeFromString<GlassPresetSnapshot>(raw) }.getOrNull()
     }
 
@@ -441,6 +451,57 @@ class GlassPreferencesRepository(private val context: Context) {
 
     suspend fun saveComposerSlots(slots: List<ComposerSlot>) {
         context.glassDataStore.edit { it[Keys.COMPOSER_SLOTS] = json.encodeToString(slots) }
+    }
+
+    suspend fun saveRedoSnapshot(snapshot: GlassPresetSnapshot?) {
+        context.glassDataStore.edit {
+            if (snapshot == null) it.remove(Keys.REDO_GLASS_SNAPSHOT)
+            else it[Keys.REDO_GLASS_SNAPSHOT] = json.encodeToString(snapshot)
+        }
+    }
+
+    suspend fun getSecondaryWeatherCache(): WeatherSnapshot {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.SECONDARY_WEATHER_CACHE], WeatherSnapshot())
+    }
+
+    suspend fun saveSecondaryWeatherCache(snapshot: WeatherSnapshot) {
+        context.glassDataStore.edit { it[Keys.SECONDARY_WEATHER_CACHE] = json.encodeToString(snapshot) }
+    }
+
+    suspend fun getExpenseState(currencyCode: String): ExpenseState {
+        val prefs = context.glassDataStore.data.first()
+        val today = LocalDate.now().toString()
+        val stored = decode(
+            prefs[Keys.EXPENSE_STATE],
+            ExpenseState(dateKey = today, spent = 0, budget = com.liquidglass.widgets.core.util.CurrencyFormatter.defaultDailyBudget(currencyCode))
+        )
+        return if (stored.dateKey == today) stored else stored.copy(dateKey = today, spent = 0)
+    }
+
+    suspend fun saveExpenseState(state: ExpenseState) {
+        val today = LocalDate.now().toString()
+        context.glassDataStore.edit { it[Keys.EXPENSE_STATE] = json.encodeToString(state.copy(dateKey = today)) }
+    }
+
+    suspend fun getBreathingState(): BreathingState {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.BREATHING_STATE], BreathingState())
+    }
+
+    suspend fun saveBreathingState(state: BreathingState) {
+        context.glassDataStore.edit {
+            it[Keys.BREATHING_STATE] = json.encodeToString(state.copy(phase = Math.floorMod(state.phase, 3)))
+        }
+    }
+
+    suspend fun getNetworkBaseline(): NetworkBaseline {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.NETWORK_BASELINE], NetworkBaseline())
+    }
+
+    suspend fun saveNetworkBaseline(baseline: NetworkBaseline) {
+        context.glassDataStore.edit { it[Keys.NETWORK_BASELINE] = json.encodeToString(baseline) }
     }
 
     private fun defaultUnitsForLocale(): UnitsConfig {
