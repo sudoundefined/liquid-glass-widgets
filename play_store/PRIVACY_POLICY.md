@@ -1,0 +1,58 @@
+# Privacy Policy — Glasora: Glass Widgets
+
+**Effective Date:** December 25, 2026  
+**App Name:** Glasora (`Glasora: Glass Widgets`)  
+**Package ID:** `com.liquidglass.widgets`  
+**Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
+
+## 1. Summary
+
+Glasora is a privacy-first, ad-free Android home-screen personalization studio and widget pack.
+
+- **No account required.**
+- **No ads, ad SDKs, or behavioral tracking.**
+- **No developer-operated servers or cloud analytics.**
+- **Preferences, presets, notes, tasks, expense entries, photos, and widget configurations stay locally on your device.**
+
+## 2. Information Accessed & How It Is Used
+
+All sensitive permissions are **optional** and requested only if you enable the related widget feature:
+
+| Permission | Feature | Where Data Goes |
+| :--- | :--- | :--- |
+| **Approximate / Precise Location** (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`) | Auto-detecting your city for Weather, AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — you may search/set cities manually instead.)* | Latitude and longitude are sent over HTTPS directly to Open-Meteo (`api.open-meteo.com` / `air-quality-api.open-meteo.com`) to fetch forecasts. Coordinates are **not** sent to the developer or stored by third-party ad networks. |
+| **Bluetooth Connect** (`BLUETOOTH_CONNECT`) | Reading battery levels of paired accessories in the Battery Rings widget. | Stays on-device only. |
+| **Activity Recognition** (`ACTIVITY_RECOGNITION`) | Counting daily steps using the hardware `TYPE_STEP_COUNTER` sensor in the Step Counter widget. *(No Health Connect permission is requested.)* | Stays on-device only. |
+| **Usage Access** (`PACKAGE_USAGE_STATS`) | Showing daily Screen Time and Wi-Fi/mobile Data Usage inside those respective widgets. | Stays on-device only. |
+| **Do Not Disturb Policy** (`ACCESS_NOTIFICATION_POLICY`) | Toggling DND from the Quick Toggles widget. | System control only; no notification content is read. |
+| **Modify System Settings** (`WRITE_SETTINGS`) | Toggling auto-rotate from the Quick Toggles widget. | System control only. |
+| **Selected Photos** (Android Photo Picker — zero broad storage permission) | Displaying chosen images in the Photo Frame widget or calibrating wallpaper blur. | Stays on-device only. |
+| **Set Wallpaper / Boot Completed / Internet / Network State** | Applying generated wallpapers, restoring widgets after reboot, checking connectivity, and fetching weather or currency rates. | Network calls go only to the keyless public endpoints listed below. |
+
+## 3. Third-Party Public Data Endpoints
+
+When connected to the internet and using weather, city search, or currency widgets, the app makes direct HTTPS requests (no API keys, no user IDs) to:
+
+- **Open-Meteo Weather, Air Quality & Geocoding:** `https://api.open-meteo.com`, `https://air-quality-api.open-meteo.com`, `https://geocoding-api.open-meteo.com`
+- **Public Exchange Rates:** `https://api.frankfurter.app` (fallback: `https://open.er-api.com`)
+
+These providers receive standard HTTP request metadata (such as IP address and requested coordinates/city/currency pair) under their own privacy policies.
+
+## 4. Data Storage, Backups, Diagnostics & Deletion
+
+- **Local Storage:** Settings, presets, notes, tasks, hydration, expenses, and widget templates are stored in Android DataStore on your device.
+- **Export / Backup & QR Sharing:** JSON exports and QR preset codes contain only visual/settings data you explicitly choose to share or save.
+- **Diagnostics Report:** The redacted diagnostics report generated inside Settings is created locally on-device and never includes GPS coordinates, tokens, or personal data. It is only copied if you tap **Copy**.
+- **Data Deletion:** You may clear app data or uninstall **Glasora** at any time in Android Settings to remove all locally stored data immediately.
+
+## 5. Children's Privacy
+
+Glasora does not knowingly collect personal information from children under 13 (or the applicable age of digital consent in your region).
+
+## 6. Changes to This Policy
+
+Updates to this Privacy Policy will be published at this URL with a revised effective date.
+
+## 7. Contact
+
+If you have questions about this Privacy Policy, contact: *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
