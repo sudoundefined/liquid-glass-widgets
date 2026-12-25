@@ -1,14 +1,17 @@
 package com.liquidglass.widgets.studio.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,13 +21,17 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
@@ -33,6 +40,7 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -46,7 +54,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,12 +69,18 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import com.liquidglass.widgets.BuildConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -259,13 +275,37 @@ fun StudioHeader(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge,
-                color = c.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (!showBack && BuildConfig.APPLICATION_ID.endsWith(".nightly")) {
+                    Surface(
+                        shape = CircleShape,
+                        color = c.primaryContainer,
+                        border = BorderStroke(1.dp, c.mint)
+                    ) {
+                        Text(
+                            text = "NIGHTLY",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            color = c.onPrimaryContainer,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(PrismaticSpace.xs / 2))
             Text(
                 text = subtitle,
@@ -454,17 +494,33 @@ fun StudioChip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
+    val reducedMotion = rememberReducedMotion()
+    var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(PrismaticRadius.chip)
-    val bg by animateColorAsState(if (selected) c.mint else c.surface, label = "sChipBg")
-    val border by animateColorAsState(if (selected) c.mint else c.edge, label = "sChipEdge")
-    val fg by animateColorAsState(if (selected) c.onMint else c.ink, label = "sChipFg")
+    val bg by animateColorAsState(
+        targetValue = if (selected) c.mint else c.surface,
+        animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+        label = "sChipBg"
+    )
+    val border by animateColorAsState(
+        targetValue = if (isFocused && !selected) c.mint else if (selected) c.mint else c.edge,
+        animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+        label = "sChipEdge"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) c.onMint else c.ink,
+        animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+        label = "sChipFg"
+    )
 
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = PrismaticSize.touchMinimum)
             .clip(shape)
             .background(bg)
-            .border(1.dp, border, shape)
+            .border(if (isFocused) 2.dp else 1.dp, if (isFocused && selected) c.onMint.copy(alpha = 0.7f) else border, shape)
+            .onFocusChanged { isFocused = it.isFocused }
+            .focusable()
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.sm),
         contentAlignment = Alignment.Center
@@ -486,41 +542,118 @@ fun StudioSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
-    Row(
+    val reducedMotion = rememberReducedMotion()
+    val safeOptions = options.ifEmpty { return }
+    val selectedIndex = safeOptions.indexOf(selected).coerceAtLeast(0)
+    val gapDp = PrismaticSpace.xs
+    var focusedIndex by remember { androidx.compose.runtime.mutableStateOf(-1) }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(PrismaticRadius.control))
             .background(c.bg)
             .border(1.dp, c.edge, RoundedCornerShape(PrismaticRadius.control))
-            .padding(PrismaticSpace.xs),
-        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)
+            .padding(gapDp)
+            .selectableGroup()
     ) {
-        options.forEach { option ->
-            val isSel = option == selected
-            val bg by animateColorAsState(if (isSel) c.mint else Color.Transparent, label = "segBg")
-            val fg by animateColorAsState(if (isSel) c.onMint else c.sub, label = "segFg")
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 40.dp)
-                    .clip(RoundedCornerShape(PrismaticRadius.chip))
-                    .background(bg)
-                    .clickable(role = Role.RadioButton) { onSelect(option) }
-                    .padding(horizontal = PrismaticSpace.xs, vertical = PrismaticSpace.sm),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+        val innerWidthDp = maxWidth.value
+        val itemWidth = MotionPolicy.segmentedItemWidthDp(safeOptions.size, innerWidthDp, gapDp.value).dp
+        val targetOffset = MotionPolicy.segmentedIndicatorOffsetDp(
+            index = selectedIndex,
+            count = safeOptions.size,
+            trackInnerWidthDp = innerWidthDp,
+            gapDp = gapDp.value
+        ).dp
+        val animatedOffset by animateDpAsState(
+            targetValue = targetOffset,
+            animationSpec = MotionPolicy.dpSettleSpec(reducedMotion),
+            label = "segPillOffset"
+        )
+
+        // Anchored sliding pill indicator (Cosmos 1463945321)
+        Box(
+            modifier = Modifier
+                .offset(x = animatedOffset)
+                .width(itemWidth)
+                .height(PrismaticSize.touchMinimum)
+                .clip(RoundedCornerShape(PrismaticRadius.chip))
+                .background(c.mint)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gapDp)
+        ) {
+            safeOptions.forEachIndexed { idx, option ->
+                val isSel = idx == selectedIndex
+                val isFocused = idx == focusedIndex
+                val fg by animateColorAsState(
+                    targetValue = if (isSel) c.onMint else c.sub,
+                    animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                    label = "segFg"
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(PrismaticSize.touchMinimum)
+                        .clip(RoundedCornerShape(PrismaticRadius.chip))
+                        .then(
+                            if (isFocused) Modifier.border(
+                                width = 2.dp,
+                                color = if (isSel) c.onMint.copy(alpha = 0.7f) else c.mint,
+                                shape = RoundedCornerShape(PrismaticRadius.chip)
+                            ) else Modifier
+                        )
+                        .androidxFocusRingTracker(
+                            onFocusChange = { focused -> focusedIndex = if (focused) idx else if (focusedIndex == idx) -1 else focusedIndex },
+                            onArrowLeft = {
+                                val prev = MotionPolicy.prevCarouselIndex(idx, safeOptions.size)
+                                if (prev != idx) onSelect(safeOptions[prev])
+                            },
+                            onArrowRight = {
+                                val next = MotionPolicy.nextCarouselIndex(idx, safeOptions.size)
+                                if (next != idx) onSelect(safeOptions[next])
+                            }
+                        )
+                        .clickable(role = Role.RadioButton) { onSelect(option) }
+                        .padding(horizontal = PrismaticSpace.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = fg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
 }
+
+private fun Modifier.androidxFocusRingTracker(
+    onFocusChange: (Boolean) -> Unit,
+    onArrowLeft: () -> Unit,
+    onArrowRight: () -> Unit
+): Modifier = this
+    .onFocusChanged { onFocusChange(it.isFocused) }
+    .onPreviewKeyEvent { ev ->
+        if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+            when (ev.key) {
+                androidx.compose.ui.input.key.Key.DirectionLeft -> {
+                    onArrowLeft(); true
+                }
+                androidx.compose.ui.input.key.Key.DirectionRight -> {
+                    onArrowRight(); true
+                }
+                else -> false
+            }
+        } else false
+    }
+    .focusable()
 
 @Composable
 fun StudioSwitchRow(
@@ -734,4 +867,90 @@ fun SectionHeaderRow(
 @Composable
 fun SpacerW(dp: Dp) {
     Spacer(Modifier.width(dp))
+}
+
+/**
+ * Shared Pool 1649654424 carousel controls: accessible 48dp Prev/Next buttons +
+ * anchored animated mint pill dots that snap immediately under reduced motion.
+ */
+@Composable
+fun MotionCarouselControls(
+    currentIndex: Int,
+    count: Int,
+    labels: List<String>,
+    onSelect: (Int) -> Unit,
+    prevContentDescription: String = "Previous item",
+    nextContentDescription: String = "Next item",
+    modifier: Modifier = Modifier
+) {
+    if (count <= 1) return
+    val c = LocalStudioColors.current
+    val reducedMotion = rememberReducedMotion()
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = { onSelect(MotionPolicy.prevCarouselIndex(currentIndex, count)) },
+            enabled = currentIndex > 0,
+            modifier = Modifier.defaultMinSize(
+                minWidth = PrismaticSize.touchMinimum,
+                minHeight = PrismaticSize.touchMinimum
+            )
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = prevContentDescription,
+                tint = if (currentIndex > 0) c.ink else c.sub.copy(alpha = 0.4f)
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            for (idx in 0 until count) {
+                val isCur = idx == currentIndex
+                val dotW by animateDpAsState(
+                    targetValue = if (isCur) 22.dp else 8.dp,
+                    animationSpec = MotionPolicy.dpSettleSpec(reducedMotion),
+                    label = "sharedDotW"
+                )
+                val dotColor by animateColorAsState(
+                    targetValue = if (isCur) c.mint else c.edge,
+                    animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                    label = "sharedDotCol"
+                )
+                val itemLabel = labels.getOrElse(idx) { "Item ${idx + 1}" }
+                Box(
+                    modifier = Modifier
+                        .height(8.dp)
+                        .width(dotW)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                        .clickable(role = Role.Button) { onSelect(idx) }
+                        .semantics {
+                            contentDescription = itemLabel
+                            selected = isCur
+                        }
+                )
+            }
+        }
+
+        IconButton(
+            onClick = { onSelect(MotionPolicy.nextCarouselIndex(currentIndex, count)) },
+            enabled = currentIndex < count - 1,
+            modifier = Modifier.defaultMinSize(
+                minWidth = PrismaticSize.touchMinimum,
+                minHeight = PrismaticSize.touchMinimum
+            )
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = nextContentDescription,
+                tint = if (currentIndex < count - 1) c.ink else c.sub.copy(alpha = 0.4f)
+            )
+        }
+    }
 }

@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,6 +55,7 @@ import com.liquidglass.widgets.studio.components.MainNavDestination
 import com.liquidglass.widgets.studio.components.PresetModalHost
 import com.liquidglass.widgets.studio.components.PresetModalState
 import com.liquidglass.widgets.studio.components.StudioNavBar
+import com.liquidglass.widgets.studio.components.rememberReducedMotion
 import kotlinx.coroutines.launch
 
 private enum class AppRoute {
@@ -318,11 +320,15 @@ private fun LiquidGlassAppRoot(
                 .padding(bottom = innerPadding.calculateBottomPadding())
                 .let { if (!showBottomNav) it.navigationBarsPadding() else it }
         ) {
+            val reducedMotion = rememberReducedMotion()
             AnimatedContent(
                 targetState = route,
                 transitionSpec = {
-                    val dur = if (uiPrefs.batterySaver) PrismaticMotion.reducedMotionMs else PrismaticMotion.shortMs
-                    fadeIn(tween(dur)) togetherWith fadeOut(tween(dur / 2))
+                    if (reducedMotion || uiPrefs.batterySaver) {
+                        fadeIn(snap()) togetherWith fadeOut(snap())
+                    } else {
+                        fadeIn(tween(PrismaticMotion.shortMs)) togetherWith fadeOut(tween(PrismaticMotion.shortMs / 2))
+                    }
                 },
                 label = "appRoute"
             ) { current ->
@@ -343,6 +349,10 @@ private fun LiquidGlassAppRoot(
 
                     AppRoute.HOME -> HomePreviewScreen(
                         glassConfig = glassConfig,
+                        uiPrefs = uiPrefs,
+                        onUpdateAppearance = { mode ->
+                            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(appearance = mode)) }
+                        },
                         onRefreshAll = {
                             SyncWorkers.refreshAllWidgets(context)
                             showMessage("Refreshed all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widget providers")
