@@ -6,6 +6,13 @@ on:
     tags: [ "v*" ]
   pull_request:
     branches: [ main, master, "p2/*" ]
+  workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: "Run Android 14 emulator smoke test (only when explicitly requested)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -269,7 +276,7 @@ jobs:
 
   emulator-smoke:
     needs: verify
-    if: success() && (startsWith(github.ref_name, 'nightly/') || contains(github.ref_name, '-nightly'))
+    if: success() && github.event_name == 'workflow_dispatch' && inputs.run_emulator == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

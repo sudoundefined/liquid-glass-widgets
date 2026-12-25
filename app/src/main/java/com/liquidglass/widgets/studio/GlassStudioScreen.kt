@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,12 +38,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +65,8 @@ import com.liquidglass.widgets.core.glass.SurfaceFinish
 import com.liquidglass.widgets.studio.components.GlassWeatherWidgetPreview
 import com.liquidglass.widgets.studio.components.LiquidGlassSurface
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
+import com.liquidglass.widgets.studio.components.MotionCarouselControls
+import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.SectionHeaderRow
 import com.liquidglass.widgets.studio.components.StudioBannerCard
 import com.liquidglass.widgets.studio.components.StudioCard
@@ -66,6 +77,8 @@ import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.StudioSliderRow
 import com.liquidglass.widgets.studio.components.StudioSwitchRow
+import com.liquidglass.widgets.studio.components.rememberReducedMotion
+import kotlinx.coroutines.launch
 
 enum class StudioEditorTab(val label: String) {
     MATERIAL("Material"),
@@ -104,7 +117,13 @@ fun GlassStudioScreen(
 ) {
     val c = LocalStudioColors.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val reducedMotion = rememberReducedMotion() || uiPrefs.batterySaver
     var showBeforeCompare by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val materials = remember { GlassMaterial.entries }
+    val initialMatIdx = remember { materials.indexOf(glassConfig.glassMaterial).coerceAtLeast(0) }
+    val pagerState = rememberPagerState(initialPage = initialMatIdx, pageCount = { materials.size })
+
     val activeWall = remember(glassConfig.proceduralWallpaperId) {
         ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
     }
@@ -115,6 +134,40 @@ fun GlassStudioScreen(
     val opacityPct = (glassConfig.opacity * 100f).toInt().coerceIn(10, 85)
     val blurDp = glassConfig.blurRadiusPx.toInt().coerceIn(0, 40)
     val roundingDp = glassConfig.cornerRadiusDp.toInt().coerceIn(8, 40)
+
+    LaunchedEffect(glassConfig.glassMaterial) {
+        val targetIdx = materials.indexOf(glassConfig.glassMaterial).coerceAtLeast(0)
+        if (pagerState.currentPage != targetIdx) {
+            if (reducedMotion) pagerState.scrollToPage(targetIdx)
+            else pagerState.animateScrollToPage(targetIdx)
+        }
+    }
+
+    LaunchedEffect(pagerState.settledPage, showBeforeCompare) {
+        if (!showBeforeCompare) {
+            val mat = materials.getOrElse(pagerState.settledPage) { glassConfig.glassMaterial }
+            if (mat != glassConfig.glassMaterial) {
+                onRecordUndo()
+                onUpdateGlass(
+                    glassConfig.copy(
+                        glassMaterial = mat,
+                        preset = mat.toLegacyPreset(),
+                        opacity = mat.defaultOpacity(),
+                        blurRadiusPx = mat.defaultBlurDp().toFloat()
+                    ),
+                    false
+                )
+            }
+        }
+    }
+
+    fun goToMaterial(index: Int) {
+        val safe = index.coerceIn(0, materials.lastIndex)
+        scope.launch {
+            if (reducedMotion) pagerState.scrollToPage(safe)
+            else pagerState.animateScrollToPage(safe)
+        }
+    }
 
     val wallpaperPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -165,32 +218,90 @@ fun GlassStudioScreen(
                             text = if (previewSnap != null) {
                                 "Before · ${previewSnap.material}"
                             } else {
-                                "Live preview · ${glassConfig.glassMaterial.label}"
+                                "Swipe materials · ${glassConfig.glassMaterial.label}"
                             },
                             fontSize = 12.sp,
                             color = c.sub
                         )
                     }
-                    Text("4×2", fontSize = 12.sp, color = c.sub)
+                    Text("${pagerState.currentPage + 1} / ${materials.size}", fontSize = 12.sp, color = c.sub)
                 }
             }
 
-            // Live Glass Hero Preview (supports Before/After compare)
+            // Live Glass Hero Preview Carousel (Pool 1649654424) + Before/After compare
             item {
-                MeshWallpaperSurface(
-                    wallpaperKey = previewWall.collectionKey,
-                    cornerRadius = 24.dp,
-                    contentPadding = PaddingValues(18.dp),
-                    previewWidth = 540,
-                    previewHeight = 250
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.onPreviewKeyEvent { ev ->
+                        if (ev.type == KeyEventType.KeyDown && previewSnap == null) {
+                            when (ev.key) {
+                                Key.DirectionLeft -> {
+                                    goToMaterial(MotionPolicy.prevCarouselIndex(pagerState.currentPage, materials.size))
+                                    true
+                                }
+                                Key.DirectionRight -> {
+                                    goToMaterial(MotionPolicy.nextCarouselIndex(pagerState.currentPage, materials.size))
+                                    true
+                                }
+                                else -> false
+                            }
+                        } else false
+                    }
                 ) {
-                    GlassWeatherWidgetPreview(
-                        opacityPercent = previewSnap?.opacity ?: opacityPct,
-                        blurDp = previewSnap?.blur ?: blurDp,
-                        cornerRadius = (previewSnap?.rounding ?: roundingDp).dp,
-                        material = previewSnap?.let { GlassMaterial.fromLabel(it.material) } ?: glassConfig.glassMaterial,
-                        lightBackdrop = previewWall.isLight
-                    )
+                    MeshWallpaperSurface(
+                        wallpaperKey = previewWall.collectionKey,
+                        cornerRadius = 24.dp,
+                        contentPadding = PaddingValues(vertical = 16.dp, horizontal = 14.dp),
+                        previewWidth = 540,
+                        previewHeight = 250,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(188.dp)
+                    ) {
+                        if (previewSnap != null) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                GlassWeatherWidgetPreview(
+                                    opacityPercent = previewSnap.opacity,
+                                    blurDp = previewSnap.blur,
+                                    cornerRadius = previewSnap.rounding.dp,
+                                    material = GlassMaterial.fromLabel(previewSnap.material),
+                                    lightBackdrop = previewWall.isLight
+                                )
+                            }
+                        } else {
+                            HorizontalPager(
+                                state = pagerState,
+                                pageSpacing = 14.dp,
+                                modifier = Modifier.fillMaxSize()
+                            ) { page ->
+                                val mat = materials[page]
+                                val pageOpacity = if (mat == glassConfig.glassMaterial) opacityPct else (mat.defaultOpacity() * 100f).toInt().coerceIn(10, 85)
+                                val pageBlur = if (mat == glassConfig.glassMaterial) blurDp else mat.defaultBlurDp().coerceIn(0, 40)
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    GlassWeatherWidgetPreview(
+                                        opacityPercent = pageOpacity,
+                                        blurDp = pageBlur,
+                                        cornerRadius = roundingDp.dp,
+                                        material = mat,
+                                        lightBackdrop = previewWall.isLight ||
+                                            mat == GlassMaterial.CLEAR ||
+                                            mat == GlassMaterial.PEARL
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (previewSnap == null) {
+                        MotionCarouselControls(
+                            currentIndex = pagerState.currentPage,
+                            count = materials.size,
+                            labels = materials.map { it.label },
+                            onSelect = ::goToMaterial,
+                            prevContentDescription = "Previous glass material",
+                            nextContentDescription = "Next glass material"
+                        )
+                    }
                 }
             }
 

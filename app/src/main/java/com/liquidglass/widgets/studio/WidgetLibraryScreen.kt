@@ -1,5 +1,11 @@
 package com.liquidglass.widgets.studio
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,12 +56,14 @@ import com.liquidglass.widgets.core.data.WidgetRegistry
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
+import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.SectionHeaderRow
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
+import com.liquidglass.widgets.studio.components.rememberReducedMotion
 
 @Composable
 fun WidgetLibraryScreen(
@@ -67,6 +75,7 @@ fun WidgetLibraryScreen(
     onOpenSettings: () -> Unit
 ) {
     val c = LocalStudioColors.current
+    val reducedMotion = rememberReducedMotion()
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(WidgetCategory.TIME) }
     var favoritesOnly by remember { mutableStateOf(false) }
@@ -75,15 +84,6 @@ fun WidgetLibraryScreen(
         ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
     }
 
-    val filtered = remember(category, search, favoritesOnly, uiPrefs.favoriteWidgetIds) {
-        WidgetRegistry.filter(
-            category = category,
-            query = search,
-            favoritesOnly = favoritesOnly,
-            favoriteIds = uiPrefs.favoriteWidgetIds
-        )
-    }
-    val pairedRows = remember(filtered) { filtered.chunked(2) }
     val moreCategories = remember(category) {
         WidgetCategory.entries.filter { it != WidgetCategory.ALL && it != category }
     }
@@ -91,7 +91,7 @@ fun WidgetLibraryScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
             title = "Widget Library",
-            subtitle = "Find something for your day.",
+            subtitle = "Browse ${WidgetRegistry.count} native glass widgets.",
             onOpenSettings = onOpenSettings
         )
 
@@ -163,54 +163,74 @@ fun WidgetLibraryScreen(
                 }
             }
 
-            // Result count heading
+            // Result count heading + animated grid (honors reduced motion)
             item {
-                val heading = when {
-                    favoritesOnly -> "Favorites"
-                    category == WidgetCategory.ALL -> "Browse widgets"
-                    else -> "${category.label} widgets"
-                }
-                SectionHeaderRow(
-                    title = heading,
-                    trailing = "${filtered.size} ${if (filtered.size == 1) "widget" else "widgets"}"
-                )
-            }
-
-            // Grid or Empty state
-            if (pairedRows.isEmpty()) {
-                item {
-                    StudioEmptyState(
-                        icon = Icons.Rounded.SearchOff,
-                        title = "No matching widgets",
-                        subtitle = "Try another search or category.",
-                        buttonLabel = "Show all",
-                        onButtonClick = {
-                            category = WidgetCategory.ALL
-                            search = ""
-                            favoritesOnly = false
+                val filterKey = Triple(category, favoritesOnly, search.trim())
+                AnimatedContent(
+                    targetState = filterKey,
+                    transitionSpec = {
+                        if (reducedMotion || uiPrefs.batterySaver) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            fadeIn(tween(MotionPolicy.STANDARD_CROSSFADE_MS)) togetherWith fadeOut(tween(140))
                         }
-                    )
-                }
-            } else {
-                items(pairedRows) { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        pair.forEach { entry ->
-                            WidgetLibraryTile(
-                                entry = entry,
-                                wallKey = activeWall.collectionKey,
-                                lightBackdrop = activeWall.isLight,
-                                isFavorite = entry.id in uiPrefs.favoriteWidgetIds,
-                                isAdded = entry.id in uiPrefs.addedWidgetIds,
-                                onToggleFav = { onToggleFavorite(entry.id) },
-                                onAdd = { onAddWidget(entry) },
-                                modifier = Modifier.weight(1f)
+                    },
+                    label = "widgetLibraryFilter"
+                ) { (activeCat, activeFav, activeQuery) ->
+                    val currentList = remember(activeCat, activeFav, activeQuery, uiPrefs.favoriteWidgetIds) {
+                        WidgetRegistry.filter(
+                            category = activeCat,
+                            query = activeQuery,
+                            favoritesOnly = activeFav,
+                            favoriteIds = uiPrefs.favoriteWidgetIds
+                        )
+                    }
+                    val currentPairs = remember(currentList) { currentList.chunked(2) }
+                    val heading = when {
+                        activeFav -> "Favorites"
+                        activeCat == WidgetCategory.ALL -> "Browse widgets"
+                        else -> "${activeCat.label} widgets"
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SectionHeaderRow(
+                            title = heading,
+                            trailing = "${currentList.size} ${if (currentList.size == 1) "widget" else "widgets"}"
+                        )
+                        if (currentPairs.isEmpty()) {
+                            StudioEmptyState(
+                                icon = Icons.Rounded.SearchOff,
+                                title = "No matching widgets",
+                                subtitle = "Try another search or category.",
+                                buttonLabel = "Show all",
+                                onButtonClick = {
+                                    category = WidgetCategory.ALL
+                                    search = ""
+                                    favoritesOnly = false
+                                }
                             )
-                        }
-                        if (pair.size == 1) {
-                            Spacer(Modifier.weight(1f))
+                        } else {
+                            currentPairs.forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { entry ->
+                                        WidgetLibraryTile(
+                                            entry = entry,
+                                            wallKey = activeWall.collectionKey,
+                                            lightBackdrop = activeWall.isLight,
+                                            isFavorite = entry.id in uiPrefs.favoriteWidgetIds,
+                                            isAdded = entry.id in uiPrefs.addedWidgetIds,
+                                            onToggleFav = { onToggleFavorite(entry.id) },
+                                            onAdd = { onAddWidget(entry) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
