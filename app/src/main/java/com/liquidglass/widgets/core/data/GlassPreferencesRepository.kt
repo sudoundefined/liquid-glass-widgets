@@ -73,6 +73,7 @@ class GlassPreferencesRepository(private val context: Context) {
         val EXPENSE_STATE = stringPreferencesKey("expense_state")
         val BREATHING_STATE = stringPreferencesKey("breathing_state")
         val NETWORK_BASELINE = stringPreferencesKey("network_baseline")
+        val CUSTOM_WIDGET_TEMPLATE = stringPreferencesKey("custom_widget_template")
         fun widgetOverride(id: Int) = stringPreferencesKey("widget_override_$id")
     }
 
@@ -502,6 +503,15 @@ class GlassPreferencesRepository(private val context: Context) {
 
     suspend fun saveNetworkBaseline(baseline: NetworkBaseline) {
         context.glassDataStore.edit { it[Keys.NETWORK_BASELINE] = json.encodeToString(baseline) }
+    }
+
+    suspend fun getCustomWidgetTemplate(): CustomWidgetTemplate {
+        val prefs = context.glassDataStore.data.first()
+        return decode(prefs[Keys.CUSTOM_WIDGET_TEMPLATE], CustomWidgetTemplate())
+    }
+
+    suspend fun saveCustomWidgetTemplate(template: CustomWidgetTemplate) {
+        context.glassDataStore.edit { it[Keys.CUSTOM_WIDGET_TEMPLATE] = json.encodeToString(template) }
     }
 
     private fun defaultUnitsForLocale(): UnitsConfig {

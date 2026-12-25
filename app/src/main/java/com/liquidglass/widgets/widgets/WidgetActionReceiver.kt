@@ -76,6 +76,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_EXPENSE_RESET = "com.liquidglass.widgets.ACTION_EXPENSE_RESET"
         const val ACTION_REFRESH_NETWORK = "com.liquidglass.widgets.ACTION_REFRESH_NETWORK"
         const val ACTION_BREATH_NEXT = "com.liquidglass.widgets.ACTION_BREATH_NEXT"
+        const val ACTION_REFRESH_CUSTOM_BUILDER = "com.liquidglass.widgets.ACTION_REFRESH_CUSTOM_BUILDER"
         const val EXTRA_CALC_KEY = "extra_calc_key"
         const val EXTRA_ITEM_INDEX = "extra_item_index"
         private const val WEATHER_REFRESH_DEBOUNCE_MS = 15_000L
@@ -260,6 +261,12 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         val nextCycles = if (nextPhase == 0) cur.completedCycles + 1 else cur.completedCycles
                         prefs.saveBreathingState(cur.copy(phase = nextPhase, completedCycles = nextCycles))
                         SyncWorkers.refreshProviders(context, listOf(BreathingWidget::class.java))
+                    }
+                    ACTION_REFRESH_CUSTOM_BUILDER -> {
+                        SyncWorkers.refreshProviders(
+                            context,
+                            listOf(com.liquidglass.widgets.widgets.custom.CustomBuilderWidget::class.java)
+                        )
                     }
                 }
             } finally {

@@ -43,6 +43,8 @@ fun HomePreviewScreen(
     onOpenInstalled: () -> Unit = {},
     onOpenSmartStack: () -> Unit = {},
     onOpenComposer: () -> Unit = {},
+    onOpenCustomBuilder: () -> Unit = {},
+    onOpenPro: () -> Unit = {},
     onOpenWidgets: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
     onOpenWallpapers: () -> Unit = {},
@@ -183,6 +185,20 @@ fun HomePreviewScreen(
                             title = com.liquidglass.widgets.core.GlasoraBrand.COMPOSE_NAME,
                             subtitle = "Plan & pin layout",
                             onClick = onOpenComposer,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickToolTile(
+                            title = "Custom Builder",
+                            subtitle = "Design your own card",
+                            onClick = onOpenCustomBuilder,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickToolTile(
+                            title = com.liquidglass.widgets.core.GlasoraBrand.PRO_NAME,
+                            subtitle = "Free tier & roadmap",
+                            onClick = onOpenPro,
                             modifier = Modifier.weight(1f)
                         )
                     }

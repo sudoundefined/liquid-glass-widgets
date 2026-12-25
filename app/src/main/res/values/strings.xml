@@ -84,4 +84,6 @@
     <string name="widget_rain_radar_desc">Hourly precipitation probability ring and 4-hour strip</string>
     <string name="widget_city_compare">City Compare</string>
     <string name="widget_city_compare_desc">Side-by-side weather for your primary and second city</string>
+    <string name="widget_custom_builder">Custom Card</string>
+    <string name="widget_custom_builder_desc">Build your own glass widget card with clock, weather, battery, or text</string>
 </resources>

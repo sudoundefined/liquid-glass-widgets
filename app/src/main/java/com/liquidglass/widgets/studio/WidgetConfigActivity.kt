@@ -170,6 +170,24 @@ private fun WidgetConfigScreen(
                 }
             }
 
+            // Per-widget Text Scale override (LG-020)
+            item {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Text Scale", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(90, 100, 110).forEach { pct ->
+                                GlassPillChip(
+                                    label = "$pct%",
+                                    selected = override.textScalePct == pct,
+                                    onClick = { override = override.copy(textScalePct = pct) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Flip vs Date override
             item {
                 LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {

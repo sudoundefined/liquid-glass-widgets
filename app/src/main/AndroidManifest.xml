@@ -528,5 +528,17 @@
                 android:resource="@xml/widget_city_compare_info" />
         </receiver>
 
+        <receiver
+            android:name=".widgets.custom.CustomBuilderWidget"
+            android:exported="true"
+            android:label="@string/widget_custom_builder">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_custom_builder_info" />
+        </receiver>
+
     </application>
 </manifest>

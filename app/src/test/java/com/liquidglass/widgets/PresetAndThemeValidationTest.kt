@@ -85,7 +85,7 @@ class PresetAndThemeValidationTest {
         assertEquals("sunset_prism", ProceduralWallpaperGenerator.findByKey("dusk").id)
         assertEquals("arctic_mist", ProceduralWallpaperGenerator.findByKey("arctic").id)
         assertTrue(ProceduralWallpaperGenerator.findByKey("arctic").isLight)
-        assertEquals(34, WidgetRegistry.catalog.size)
+        assertEquals(35, WidgetRegistry.catalog.size)
         val favs = WidgetRegistry.filter(WidgetCategory.ALL, "", true, setOf("analog_clock", "uv_aqi"))
         assertEquals(2, favs.size)
     }
