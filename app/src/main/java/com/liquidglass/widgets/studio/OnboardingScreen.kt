@@ -1,6 +1,8 @@
 package com.liquidglass.widgets.studio
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -61,12 +63,15 @@ import com.liquidglass.widgets.studio.components.GlassMediaWidgetPreview
 import com.liquidglass.widgets.studio.components.GlassWeatherWidgetPreview
 import com.liquidglass.widgets.studio.components.LiquidGlassSurface
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
+import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.StudioCard
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
+import com.liquidglass.widgets.studio.components.StudioSegmentedControl
 import com.liquidglass.widgets.studio.components.StudioSliderRow
 import com.liquidglass.widgets.studio.components.StudioSwitchRow
+import com.liquidglass.widgets.studio.components.rememberReducedMotion
 
 import com.liquidglass.widgets.core.data.WidgetRegistry
 
@@ -139,6 +144,7 @@ fun OnboardingScreen(
         Spacer(Modifier.height(10.dp))
 
         // Main onboarding content
+        val reducedMotion = rememberReducedMotion()
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -146,7 +152,13 @@ fun OnboardingScreen(
         ) {
             AnimatedContent(
                 targetState = fullTour * 10 + step,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                transitionSpec = {
+                    if (reducedMotion || uiPrefs.batterySaver) {
+                        fadeIn(snap()) togetherWith fadeOut(snap())
+                    } else {
+                        fadeIn(tween(MotionPolicy.STANDARD_CROSSFADE_MS)) togetherWith fadeOut(tween(140))
+                    }
+                },
                 label = "onboardingStep"
             ) { stateKey ->
                 val isTour = stateKey >= 10
@@ -591,6 +603,15 @@ private fun AppearanceStep(
             }
         }
     }
+
+    StudioSegmentedControl(
+        options = AppAppearance.entries.map { it.label },
+        selected = uiPrefs.appearance.label,
+        onSelect = { label ->
+            val picked = AppAppearance.entries.firstOrNull { it.label == label } ?: AppAppearance.SYSTEM
+            onUpdatePrefs(uiPrefs.copy(appearance = picked))
+        }
+    )
 
     StudioCard {
         StudioSwitchRow(

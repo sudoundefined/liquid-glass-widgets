@@ -13,8 +13,8 @@ android {
         applicationId = "com.liquidglass.widgets"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0-nightly.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -46,7 +46,7 @@ android {
             )
         }
         debug {
-            applicationIdSuffix = ""
+            applicationIdSuffix = ".nightly"
             isDebuggable = true
             buildConfigField("boolean", "SHOW_DEV_TOOLS", "true")
         }

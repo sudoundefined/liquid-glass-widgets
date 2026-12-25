@@ -693,6 +693,7 @@ fun SettingsScreen(
                                 diagnosticsText = buildString {
                                     appendLine("Glasora Redacted Diagnostics Report")
                                     appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                                    appendLine("Build: ${BuildConfig.BUILD_TYPE} (channel=${if (BuildConfig.APPLICATION_ID.endsWith(".nightly")) "nightly" else "stable"})")
                                     appendLine("Package: ${context.packageName}")
                                     appendLine("Android API: ${android.os.Build.VERSION.SDK_INT} (target ${context.applicationInfo.targetSdkVersion})")
                                     appendLine("Registered widgets: ${WidgetRegistry.count}")
