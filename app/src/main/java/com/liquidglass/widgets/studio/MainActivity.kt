@@ -155,6 +155,7 @@ private fun LiquidGlassAppRoot(
     val unitsConfig by prefs.unitsConfigFlow.collectAsState(initial = UnitsConfig())
     val savedPresets by prefs.savedPresetsFlow.collectAsState(initial = emptyList())
     val previousSnapshot by prefs.previousSnapshotFlow.collectAsState(initial = null)
+    val redoSnapshot by prefs.redoSnapshotFlow.collectAsState(initial = null)
     val appearancePrev by prefs.appearancePreviousFlow.collectAsState(initial = AppearanceSnapshot())
 
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
@@ -187,7 +188,10 @@ private fun LiquidGlassAppRoot(
 
     fun recordUndo() {
         val snap = GlassPresetSnapshot.fromConfig(glassConfig)
-        scope.launch { prefs.savePreviousSnapshot(snap) }
+        scope.launch {
+            prefs.savePreviousSnapshot(snap)
+            prefs.saveRedoSnapshot(null)
+        }
     }
 
     fun applyGlassUpdate(updated: GlassStyleConfig, refreshWidgets: Boolean = false) {
@@ -423,8 +427,9 @@ private fun LiquidGlassAppRoot(
                             if (prev != null) {
                                 val currentSnap = GlassPresetSnapshot.fromConfig(glassConfig)
                                 scope.launch {
+                                    prefs.saveRedoSnapshot(currentSnap)
                                     prefs.saveGlassConfig(prev.applyTo(glassConfig))
-                                    prefs.savePreviousSnapshot(currentSnap)
+                                    prefs.savePreviousSnapshot(null)
                                     SyncWorkers.refreshAllWidgets(context)
                                     showMessage("Change undone")
                                 }
@@ -432,6 +437,23 @@ private fun LiquidGlassAppRoot(
                                 showMessage("No changes to undo")
                             }
                         },
+                        hasRedo = redoSnapshot != null,
+                        onRedo = {
+                            val redo = redoSnapshot
+                            if (redo != null) {
+                                val currentSnap = GlassPresetSnapshot.fromConfig(glassConfig)
+                                scope.launch {
+                                    prefs.savePreviousSnapshot(currentSnap)
+                                    prefs.saveGlassConfig(redo.applyTo(glassConfig))
+                                    prefs.saveRedoSnapshot(null)
+                                    SyncWorkers.refreshAllWidgets(context)
+                                    showMessage("Change redone")
+                                }
+                            } else {
+                                showMessage("Nothing to redo")
+                            }
+                        },
+                        previousSnapshot = previousSnapshot,
                         onReset = {
                             recordUndo()
                             val defaults = glassConfig.copy(
@@ -578,7 +600,9 @@ private fun LiquidGlassAppRoot(
                         },
                         onRefreshWeather = {
                             scope.launch {
-                                val res = WeatherRepository(context, prefs).getWeather(forceRefresh = true)
+                                val repo = WeatherRepository(context, prefs)
+                                val res = repo.getWeather(forceRefresh = true)
+                                repo.getSecondaryWeather(forceRefresh = true)
                                 SyncWorkers.refreshAllWidgets(context)
                                 showMessage(if (res.lastError == null) "Weather refreshed" else "Offline — showing cached data")
                             }

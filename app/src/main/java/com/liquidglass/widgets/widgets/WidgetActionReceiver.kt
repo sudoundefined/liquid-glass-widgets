@@ -10,24 +10,29 @@ import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.core.data.WeatherRepository
 import com.liquidglass.widgets.core.util.CalculatorEngine
+import com.liquidglass.widgets.widgets.health.BreathingWidget
 import com.liquidglass.widgets.widgets.health.DailyQuotesWidget
 import com.liquidglass.widgets.widgets.health.PhotoFrameWidget
 import com.liquidglass.widgets.widgets.health.StepCounterWidget
 import com.liquidglass.widgets.widgets.health.WaterHabitWidget
 import com.liquidglass.widgets.widgets.system.BatteryRingsWidget
+import com.liquidglass.widgets.widgets.system.NetworkSpeedWidget
 import com.liquidglass.widgets.widgets.system.QuickTogglesWidget
 import com.liquidglass.widgets.widgets.system.RamMonitorWidget
 import com.liquidglass.widgets.widgets.utility.CalculatorWidget
 import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
+import com.liquidglass.widgets.widgets.weather.CityCompareWidget
 import com.liquidglass.widgets.widgets.weather.CurrentWeatherWidget
 import com.liquidglass.widgets.widgets.weather.FiveDayForecastWidget
 import com.liquidglass.widgets.widgets.weather.HourlyForecastWidget
+import com.liquidglass.widgets.widgets.weather.RainRadarWidget
 import com.liquidglass.widgets.widgets.weather.SunMoonArcWidget
 import com.liquidglass.widgets.widgets.weather.UvAqiWidget
 import android.media.AudioManager
 import android.view.KeyEvent
 import com.liquidglass.widgets.core.data.PomodoroState
 import com.liquidglass.widgets.widgets.media.MediaPlayerWidget
+import com.liquidglass.widgets.widgets.productivity.ExpenseRingWidget
 import com.liquidglass.widgets.widgets.productivity.NotesWidget
 import com.liquidglass.widgets.widgets.productivity.PomodoroWidget
 import com.liquidglass.widgets.widgets.productivity.TasksWidget
@@ -67,6 +72,10 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_MEDIA_PREV = "com.liquidglass.widgets.ACTION_MEDIA_PREV"
         const val ACTION_MEDIA_PLAY_PAUSE = "com.liquidglass.widgets.ACTION_MEDIA_PLAY_PAUSE"
         const val ACTION_MEDIA_NEXT = "com.liquidglass.widgets.ACTION_MEDIA_NEXT"
+        const val ACTION_EXPENSE_ADD = "com.liquidglass.widgets.ACTION_EXPENSE_ADD"
+        const val ACTION_EXPENSE_RESET = "com.liquidglass.widgets.ACTION_EXPENSE_RESET"
+        const val ACTION_REFRESH_NETWORK = "com.liquidglass.widgets.ACTION_REFRESH_NETWORK"
+        const val ACTION_BREATH_NEXT = "com.liquidglass.widgets.ACTION_BREATH_NEXT"
         const val EXTRA_CALC_KEY = "extra_calc_key"
         const val EXTRA_ITEM_INDEX = "extra_item_index"
         private const val WEATHER_REFRESH_DEBOUNCE_MS = 15_000L
@@ -134,7 +143,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         val shouldForce = (now - lastManualWeatherRefreshMs) >= WEATHER_REFRESH_DEBOUNCE_MS
                         if (shouldForce) {
                             lastManualWeatherRefreshMs = now
-                            WeatherRepository(context, prefs).getWeather(forceRefresh = true)
+                            val repo = WeatherRepository(context, prefs)
+                            repo.getWeather(forceRefresh = true)
+                            repo.getSecondaryWeather(forceRefresh = true)
                         }
                         SyncWorkers.refreshProviders(
                             context,
@@ -143,7 +154,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
                                 HourlyForecastWidget::class.java,
                                 FiveDayForecastWidget::class.java,
                                 UvAqiWidget::class.java,
-                                SunMoonArcWidget::class.java
+                                SunMoonArcWidget::class.java,
+                                RainRadarWidget::class.java,
+                                CityCompareWidget::class.java
                             )
                         )
                     }
@@ -223,6 +236,30 @@ class WidgetActionReceiver : BroadcastReceiver() {
                     ACTION_MEDIA_NEXT -> {
                         dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
                         SyncWorkers.refreshProviders(context, listOf(MediaPlayerWidget::class.java))
+                    }
+                    ACTION_EXPENSE_ADD -> {
+                        val code = prefs.getUnitsConfig().baseCurrency
+                        val step = intent.getStringExtra(EXTRA_ITEM_INDEX)?.toIntOrNull()
+                            ?: com.liquidglass.widgets.core.util.CurrencyFormatter.quickAddStep(code)
+                        val cur = prefs.getExpenseState(code)
+                        prefs.saveExpenseState(cur.copy(spent = (cur.spent + step).coerceAtLeast(0)))
+                        SyncWorkers.refreshProviders(context, listOf(ExpenseRingWidget::class.java))
+                    }
+                    ACTION_EXPENSE_RESET -> {
+                        val code = prefs.getUnitsConfig().baseCurrency
+                        val cur = prefs.getExpenseState(code)
+                        prefs.saveExpenseState(cur.copy(spent = 0))
+                        SyncWorkers.refreshProviders(context, listOf(ExpenseRingWidget::class.java))
+                    }
+                    ACTION_REFRESH_NETWORK -> {
+                        SyncWorkers.refreshProviders(context, listOf(NetworkSpeedWidget::class.java))
+                    }
+                    ACTION_BREATH_NEXT -> {
+                        val cur = prefs.getBreathingState()
+                        val nextPhase = (cur.phase + 1) % 3
+                        val nextCycles = if (nextPhase == 0) cur.completedCycles + 1 else cur.completedCycles
+                        prefs.saveBreathingState(cur.copy(phase = nextPhase, completedCycles = nextCycles))
+                        SyncWorkers.refreshProviders(context, listOf(BreathingWidget::class.java))
                     }
                 }
             } finally {

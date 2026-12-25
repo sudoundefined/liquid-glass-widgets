@@ -266,7 +266,10 @@ data class UnitsConfig(
     val longitude: Double = 77.5946,
     val useGpsLocation: Boolean = true,
     val baseCurrency: String = "INR",
-    val targetCurrency: String = "USD"
+    val targetCurrency: String = "USD",
+    val secondaryCityName: String = "",
+    val secondaryLat: Double = 0.0,
+    val secondaryLon: Double = 0.0
 )
 
 @Serializable
@@ -437,4 +440,24 @@ data class ComposerSlot(
     val widgetId: String,
     val spanCols: Int = 2,
     val spanRows: Int = 2
+)
+
+@Serializable
+data class ExpenseState(
+    val dateKey: String = "",
+    val spent: Int = 0,
+    val budget: Int = 2000
+)
+
+@Serializable
+data class BreathingState(
+    val phase: Int = 0, // 0 = INHALE 4s, 1 = HOLD 7s, 2 = EXHALE 8s
+    val completedCycles: Int = 0
+)
+
+@Serializable
+data class NetworkBaseline(
+    val rxBytes: Long = -1L,
+    val txBytes: Long = -1L,
+    val capturedAtMs: Long = 0L
 )

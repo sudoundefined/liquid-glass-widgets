@@ -36,7 +36,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +86,9 @@ fun GlassStudioScreen(
     onUpdateGlass: (GlassStyleConfig, Boolean) -> Unit,
     onRecordUndo: () -> Unit,
     onUndo: () -> Unit,
+    hasRedo: Boolean = false,
+    onRedo: () -> Unit = {},
+    previousSnapshot: com.liquidglass.widgets.core.data.GlassPresetSnapshot? = null,
     onReset: () -> Unit,
     onApplyAll: () -> Unit,
     onApplyToWidget: () -> Unit,
@@ -99,8 +104,13 @@ fun GlassStudioScreen(
 ) {
     val c = LocalStudioColors.current
     val context = LocalContext.current
+    var showBeforeCompare by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val activeWall = remember(glassConfig.proceduralWallpaperId) {
         ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
+    }
+    val previewSnap = if (showBeforeCompare && previousSnapshot != null) previousSnapshot else null
+    val previewWall = remember(previewSnap?.theme, activeWall.collectionKey) {
+        if (previewSnap != null) ProceduralWallpaperGenerator.findByKey(previewSnap.theme) else activeWall
     }
     val opacityPct = (glassConfig.opacity * 100f).toInt().coerceIn(10, 85)
     val blurDp = glassConfig.blurRadiusPx.toInt().coerceIn(0, 40)
@@ -152,7 +162,11 @@ fun GlassStudioScreen(
                                 .background(c.mint)
                         )
                         Text(
-                            text = "Live preview · ${glassConfig.glassMaterial.label}",
+                            text = if (previewSnap != null) {
+                                "Before · ${previewSnap.material}"
+                            } else {
+                                "Live preview · ${glassConfig.glassMaterial.label}"
+                            },
                             fontSize = 12.sp,
                             color = c.sub
                         )
@@ -161,21 +175,21 @@ fun GlassStudioScreen(
                 }
             }
 
-            // Live Glass Hero Preview
+            // Live Glass Hero Preview (supports Before/After compare)
             item {
                 MeshWallpaperSurface(
-                    wallpaperKey = activeWall.collectionKey,
+                    wallpaperKey = previewWall.collectionKey,
                     cornerRadius = 24.dp,
                     contentPadding = PaddingValues(18.dp),
                     previewWidth = 540,
                     previewHeight = 250
                 ) {
                     GlassWeatherWidgetPreview(
-                        opacityPercent = opacityPct,
-                        blurDp = blurDp,
-                        cornerRadius = roundingDp.dp,
-                        material = glassConfig.glassMaterial,
-                        lightBackdrop = activeWall.isLight
+                        opacityPercent = previewSnap?.opacity ?: opacityPct,
+                        blurDp = previewSnap?.blur ?: blurDp,
+                        cornerRadius = (previewSnap?.rounding ?: roundingDp).dp,
+                        material = previewSnap?.let { GlassMaterial.fromLabel(it.material) } ?: glassConfig.glassMaterial,
+                        lightBackdrop = previewWall.isLight
                     )
                 }
             }
@@ -203,6 +217,13 @@ fun GlassStudioScreen(
                             }
                         )
                     }
+                    if (previousSnapshot != null) {
+                        StudioChip(
+                            label = if (showBeforeCompare) "Showing Before" else "Compare",
+                            selected = showBeforeCompare,
+                            onClick = { showBeforeCompare = !showBeforeCompare }
+                        )
+                    }
                 }
             }
 
@@ -228,6 +249,14 @@ fun GlassStudioScreen(
                             cornerRadius = 13.dp,
                             contentPadding = PaddingValues(0.dp),
                             onClick = onUndo,
+                            modifier = Modifier.width(40.dp)
+                        )
+                        StudioGhostButton(
+                            text = "↷",
+                            minHeight = 42.dp,
+                            cornerRadius = 13.dp,
+                            contentPadding = PaddingValues(0.dp),
+                            onClick = onRedo,
                             modifier = Modifier.width(40.dp)
                         )
                         StudioGhostButton(

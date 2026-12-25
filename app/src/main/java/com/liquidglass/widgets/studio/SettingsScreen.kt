@@ -116,6 +116,10 @@ fun SettingsScreen(
     var openGroups by remember { mutableStateOf(setOf("Appearance", "Widgets & Refresh")) }
     var cityQuery by remember(unitsConfig.cityName) { mutableStateOf(unitsConfig.cityName) }
     var cityResults by remember { mutableStateOf<List<GeoCity>>(emptyList()) }
+    var city2Query by remember(unitsConfig.secondaryCityName) { mutableStateOf(unitsConfig.secondaryCityName) }
+    var city2Results by remember { mutableStateOf<List<GeoCity>>(emptyList()) }
+    var showDiagnosticsDialog by remember { mutableStateOf(false) }
+    var diagnosticsText by remember { mutableStateOf("") }
     var cacheMb by remember { mutableStateOf(ProceduralWallpaperGenerator.estimatedCacheMb()) }
     var permTick by remember { mutableIntStateOf(0) }
     var pendingBackup by remember { mutableStateOf<LiquidGlassBackupPayload?>(null) }
@@ -391,6 +395,67 @@ fun SettingsScreen(
                         }
                     }
 
+                    SettingsFieldLabel("2nd city (City Compare widget)")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = city2Query,
+                            onValueChange = { city2Query = it },
+                            placeholder = { Text("Optional 2nd city", color = c.sub, fontSize = 12.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = c.bg,
+                                unfocusedContainerColor = c.bg,
+                                focusedBorderColor = c.mint,
+                                unfocusedBorderColor = c.edge,
+                                focusedTextColor = c.ink,
+                                unfocusedTextColor = c.ink
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioChip(
+                            label = "Find",
+                            selected = unitsConfig.secondaryCityName.isNotBlank(),
+                            onClick = {
+                                scope.launch {
+                                    city2Results = WeatherRepository(context, prefs).searchCities(city2Query)
+                                    if (city2Results.isEmpty() && city2Query.isBlank()) {
+                                        onUpdateUnits(unitsConfig.copy(secondaryCityName = "", secondaryLat = 0.0, secondaryLon = 0.0))
+                                        onToast("Cleared 2nd city")
+                                    } else if (city2Results.isEmpty()) {
+                                        onToast("No matching city found")
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    if (city2Results.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(city2Results) { city ->
+                                StudioChip(
+                                    label = city.displayLabel,
+                                    selected = false,
+                                    onClick = {
+                                        onUpdateUnits(
+                                            unitsConfig.copy(
+                                                secondaryCityName = city.name,
+                                                secondaryLat = city.latitude,
+                                                secondaryLon = city.longitude
+                                            )
+                                        )
+                                        city2Query = city.name
+                                        city2Results = emptyList()
+                                        onRefreshWeather()
+                                    }
+                                )
+                            }
+                        }
+                    }
+
                     SettingsFieldLabel("Temperature units")
                     StudioSegmentedControl(
                         options = listOf("°C", "°F"),
@@ -595,7 +660,83 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            // Local Diagnostics & Redacted Support Report (LG-021)
+            item {
+                SettingsAccordionGroup(
+                    title = "Diagnostics & Report",
+                    subtitle = "Redacted local health check (zero PII)",
+                    icon = Icons.Rounded.Shield,
+                    expanded = "Diagnostics & Report" in openGroups,
+                    onToggle = { toggleGroup("Diagnostics & Report") }
+                ) {
+                    Text(
+                        text = "Generates a local, redacted summary of app version, SDK, widget counts, permission flags, and weather sync status. No GPS coordinates, tokens, or personal data are included.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+                    StudioPrimaryButton(
+                        text = "Generate redacted report",
+                        minHeight = 42.dp,
+                        cornerRadius = 14.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            scope.launch {
+                                val sys = SystemStatsProvider(context, prefs)
+                                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                                val mgr = android.appwidget.AppWidgetManager.getInstance(context)
+                                val pinnedTotal = WidgetRegistry.allProviderClasses.sumOf { cls ->
+                                    mgr.getAppWidgetIds(android.content.ComponentName(context, cls)).size
+                                }
+                                val wx = withContext(Dispatchers.IO) { prefs.getWeatherCache() }
+                                val ageMin = if (wx.hasData) ((System.currentTimeMillis() - wx.updatedAtMs) / 60_000L).coerceAtLeast(0L) else -1L
+                                diagnosticsText = buildString {
+                                    appendLine("Glasora Redacted Diagnostics Report")
+                                    appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                                    appendLine("Package: ${context.packageName}")
+                                    appendLine("Android API: ${android.os.Build.VERSION.SDK_INT} (target ${context.applicationInfo.targetSdkVersion})")
+                                    appendLine("Registered widgets: ${WidgetRegistry.count}")
+                                    appendLine("Pinned instances: $pinnedTotal")
+                                    appendLine("Refresh interval: ${uiPrefs.refreshMinutes}m (batterySaver=${uiPrefs.batterySaver})")
+                                    appendLine("Appearance: ${uiPrefs.appearance.name} (dynamicColor=${uiPrefs.dynamicColor})")
+                                    appendLine("Glass material: ${glassConfig.glassMaterial.label} / ${glassConfig.finish.label}")
+                                    appendLine("Weather cache: ${if (wx.hasData) "present (${ageMin}m old)" else "empty"} | error=${wx.lastError ?: "none"}")
+                                    appendLine("2nd city configured: ${unitsConfig.secondaryCityName.isNotBlank()}")
+                                    appendLine("Permissions -> loc=${isPermissionGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)}, bt=${isPermissionGranted(context, Manifest.permission.BLUETOOTH_CONNECT)}, act=${isPermissionGranted(context, Manifest.permission.ACTIVITY_RECOGNITION)}, usage=${sys.hasUsageStatsPermission()}, dnd=${nm.isNotificationPolicyAccessGranted}, write=${Settings.System.canWrite(context)}")
+                                }.trim()
+                                showDiagnosticsDialog = true
+                            }
+                        }
+                    )
+                }
+            }
         }
+    }
+
+    if (showDiagnosticsDialog) {
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        AlertDialog(
+            onDismissRequest = { showDiagnosticsDialog = false },
+            containerColor = c.surface,
+            title = { Text("Redacted Diagnostics Report", color = c.ink) },
+            text = {
+                Text(
+                    text = diagnosticsText,
+                    color = c.sub,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(diagnosticsText))
+                    onToast("Diagnostics report copied")
+                    showDiagnosticsDialog = false
+                }) { Text("Copy", color = c.mint) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiagnosticsDialog = false }) { Text("Close", color = c.sub) }
+            }
+        )
     }
 
     pendingBackup?.let { backup ->

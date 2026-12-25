@@ -196,14 +196,14 @@ jobs:
         run: |
           TAG="${{ github.ref_name }}"
           SRC="app/build/outputs/apk/debug/app-debug.apk"
-          OUT="/tmp/LiquidGlassWidgets-${TAG}.apk"
+          OUT="/tmp/Glasora-${TAG}.apk"
           cp "$SRC" "$OUT"
           SIZE=$(stat -c %s "$OUT")
           SHA=$(sha256sum "$OUT" | awk '{print $1}')
           cat > /tmp/release-notes.md <<EOF
           Direct Kotlin/Compose QA debug APK (no zip extraction required).
 
-          - **File:** \`LiquidGlassWidgets-${TAG}.apk\`
+          - **File:** \`Glasora-${TAG}.apk\`
           - **Size:** \`${SIZE}\` bytes
           - **SHA-256:** \`${SHA}\`
           - **SDK:** \`minSdk 34\` (Android 14+) · \`targetSdk 36\`
@@ -212,14 +212,14 @@ jobs:
 
           ### Install on phone
           1. If an older build with a different signing key (e.g. the Java sideload APK) is installed, **uninstall it first**.
-          2. Tap **\`LiquidGlassWidgets-${TAG}.apk\`** below to download and install directly.
+          2. Tap **\`Glasora-${TAG}.apk\`** below to download and install directly.
           3. Allow installing from your browser/Files app if prompted.
           EOF
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$OUT" --clobber -R "${{ github.repository }}"
-            gh release edit "$TAG" --prerelease --title "Liquid Glass Widgets ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
+            gh release edit "$TAG" --prerelease --title "Glasora ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
           else
-            gh release create "$TAG" "$OUT" --prerelease --title "Liquid Glass Widgets ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
+            gh release create "$TAG" "$OUT" --prerelease --title "Glasora ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
           fi
 
       - name: Build release AAB (unsigned unless RELEASE_STORE_FILE configured)
