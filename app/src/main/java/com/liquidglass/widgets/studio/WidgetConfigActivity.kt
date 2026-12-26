@@ -121,11 +121,26 @@ private fun WidgetConfigScreen(
     var note1 by remember { mutableStateOf("") }
     var note2 by remember { mutableStateOf("") }
     var note3 by remember { mutableStateOf("") }
+    var customLabel by remember { mutableStateOf("") }
+    var instanceCity by remember { mutableStateOf("") }
+    var instanceLat by remember { mutableStateOf<Double?>(null) }
+    var instanceLon by remember { mutableStateOf<Double?>(null) }
+    var cityResults by remember { mutableStateOf<List<com.liquidglass.widgets.core.data.GeoCity>>(emptyList()) }
+    var citySearching by remember { mutableStateOf(false) }
+    var citySearchStatus by remember { mutableStateOf("") }
+    var tasksCleared by remember { mutableStateOf(false) }
+    var notesCleared by remember { mutableStateOf(false) }
+    var templatesV2 by remember { mutableStateOf<List<com.liquidglass.widgets.core.data.CustomCardTemplateV2>>(emptyList()) }
 
     LaunchedEffect(appWidgetId) {
         if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
             override = prefs.getWidgetOverride(appWidgetId)
             photoCaption = override.photoCaption
+            customLabel = override.customLabel.orEmpty()
+            instanceCity = override.instanceCityName.orEmpty()
+            instanceLat = override.instanceLat
+            instanceLon = override.instanceLon
+            templatesV2 = prefs.getCustomTemplatesV2()
             val curTasks = prefs.getTasksForWidget(appWidgetId)
             task1 = curTasks.getOrNull(0)?.title.orEmpty()
             task2 = curTasks.getOrNull(1)?.title.orEmpty()
@@ -141,12 +156,11 @@ private fun WidgetConfigScreen(
         ActivityResultContracts.PickMultipleVisualMedia(maxItems = 8)
     ) { uris ->
         if (uris.isNotEmpty()) {
-            uris.forEach { uri ->
-                runCatching {
-                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
+            val safeUris = uris.filter { it.scheme.equals("content", ignoreCase = true) }
+            safeUris.forEach { uri ->
+                com.liquidglass.widgets.core.glass.SafeImageDecoder.tryPersistReadPermission(context, uri)
             }
-            override = override.copy(photoUris = uris.map { it.toString() }, activePhotoIndex = 0)
+            override = override.copy(photoUris = safeUris.map { it.toString() }, activePhotoIndex = 0)
         }
     }
 
@@ -304,10 +318,18 @@ private fun WidgetConfigScreen(
             item {
                 LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Tasks Checklist (This Widget)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        OutlinedTextField(value = task1, onValueChange = { task1 = it }, label = { Text("Task 1") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = task2, onValueChange = { task2 = it }, label = { Text("Task 2") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = task3, onValueChange = { task3 = it }, label = { Text("Task 3") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Tasks Checklist (This Widget)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            GlassPillChip("Clear all", tasksCleared, {
+                                task1 = ""; task2 = ""; task3 = ""; tasksCleared = true
+                            })
+                        }
+                        OutlinedTextField(value = task1, onValueChange = { task1 = it; tasksCleared = false }, label = { Text("Task 1") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = task2, onValueChange = { task2 = it; tasksCleared = false }, label = { Text("Task 2") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = task3, onValueChange = { task3 = it; tasksCleared = false }, label = { Text("Task 3") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -316,10 +338,117 @@ private fun WidgetConfigScreen(
             item {
                 LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Glass Notes Deck (This Widget)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        OutlinedTextField(value = note1, onValueChange = { note1 = it }, label = { Text("Note 1") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = note2, onValueChange = { note2 = it }, label = { Text("Note 2") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = note3, onValueChange = { note3 = it }, label = { Text("Note 3") }, modifier = Modifier.fillMaxWidth())
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Glass Notes Deck (This Widget)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            GlassPillChip("Clear all", notesCleared, {
+                                note1 = ""; note2 = ""; note3 = ""; notesCleared = true
+                            })
+                        }
+                        OutlinedTextField(value = note1, onValueChange = { note1 = it; notesCleared = false }, label = { Text("Note 1") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = note2, onValueChange = { note2 = it; notesCleared = false }, label = { Text("Note 2") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = note3, onValueChange = { note3 = it; notesCleared = false }, label = { Text("Note 3") }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
+            // Editable Custom Name & Per-Instance Options (v1.3.1 verified multi-city geocoding)
+            item {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Widget Name & Instance Options", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        OutlinedTextField(
+                            value = customLabel,
+                            onValueChange = { customLabel = it.take(32) },
+                            label = { Text("Custom widget name (My Widgets)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = instanceCity,
+                            onValueChange = {
+                                instanceCity = it.take(40)
+                                // Editing text invalidates previous coordinates until user picks a verified result
+                                instanceLat = null
+                                instanceLon = null
+                                citySearchStatus = ""
+                            },
+                            label = { Text("Weather city override (search & verify)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassPillChip(
+                                label = if (citySearching) "Searching…" else "Search city",
+                                selected = instanceLat != null && instanceLon != null,
+                                onClick = {
+                                    if (!citySearching && instanceCity.trim().length >= 2) {
+                                        citySearching = true
+                                        scope.launch {
+                                            val found = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs)
+                                                .searchCities(instanceCity.trim())
+                                            cityResults = found
+                                            citySearching = false
+                                            citySearchStatus = if (found.isEmpty()) "No matching cities found (check network)" else "Tap a result below to verify"
+                                        }
+                                    }
+                                }
+                            )
+                            if (instanceCity.isNotBlank() || instanceLat != null) {
+                                GlassPillChip("Use global city", false, {
+                                    instanceCity = ""
+                                    instanceLat = null
+                                    instanceLon = null
+                                    cityResults = emptyList()
+                                    citySearchStatus = "Cleared — widget will follow global weather location"
+                                })
+                            }
+                        }
+                        if (instanceLat != null && instanceLon != null) {
+                            Text(
+                                text = "Verified: $instanceCity (${String.format(java.util.Locale.US, "%.2f, %.2f", instanceLat, instanceLon)})",
+                                fontSize = 11.sp,
+                                color = Color(0xFFB8F3DF)
+                            )
+                        } else if (citySearchStatus.isNotBlank()) {
+                            Text(citySearchStatus, fontSize = 11.sp, color = GlassColors.InkSecondary)
+                        }
+                        if (cityResults.isNotEmpty()) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(cityResults) { geo ->
+                                    GlassPillChip(
+                                        label = geo.displayLabel,
+                                        selected = instanceLat == geo.latitude && instanceLon == geo.longitude,
+                                        onClick = {
+                                            instanceCity = geo.name
+                                            instanceLat = geo.latitude
+                                            instanceLon = geo.longitude
+                                            cityResults = emptyList()
+                                            citySearchStatus = ""
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Text("Smart Contrast Override", fontSize = 12.sp, color = GlassColors.InkSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassPillChip("Global", override.smartContrastOverride == null, { override = override.copy(smartContrastOverride = null) })
+                            GlassPillChip("On", override.smartContrastOverride == true, { override = override.copy(smartContrastOverride = true) })
+                            GlassPillChip("Off", override.smartContrastOverride == false, { override = override.copy(smartContrastOverride = false) })
+                        }
+                        if (templatesV2.isNotEmpty()) {
+                            Text("Custom Card Template", fontSize = 12.sp, color = GlassColors.InkSecondary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item {
+                                    GlassPillChip("Default", override.customTemplateId == null, { override = override.copy(customTemplateId = null) })
+                                }
+                                items(templatesV2) { tpl ->
+                                    GlassPillChip(tpl.name, override.customTemplateId == tpl.id, { override = override.copy(customTemplateId = tpl.id) })
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -333,7 +462,16 @@ private fun WidgetConfigScreen(
                     onClick = {
                         scope.launch {
                             if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
-                                var updated = override.copy(photoCaption = photoCaption)
+                                val verifiedCity = if (instanceCity.trim().isNotEmpty() && instanceLat != null && instanceLon != null) {
+                                    instanceCity.trim()
+                                } else null
+                                var updated = override.copy(
+                                    photoCaption = photoCaption,
+                                    customLabel = customLabel.trim().ifEmpty { null },
+                                    instanceCityName = verifiedCity,
+                                    instanceLat = if (verifiedCity != null) instanceLat else null,
+                                    instanceLon = if (verifiedCity != null) instanceLon else null
+                                )
                                 if (eventTitle.isNotBlank()) {
                                     val days = eventDaysAhead.toLongOrNull()?.coerceAtLeast(1L) ?: 30L
                                     val now = System.currentTimeMillis()
@@ -354,12 +492,20 @@ private fun WidgetConfigScreen(
                                             done = existingTasks.getOrNull(idx)?.done ?: false
                                         )
                                     }
-                                if (editedTasks.isNotEmpty()) {
+                                if (tasksCleared || editedTasks.isEmpty()) {
+                                    prefs.clearTasksForWidget(appWidgetId)
+                                } else {
                                     prefs.saveTasksForWidget(appWidgetId, editedTasks)
                                 }
                                 val editedNotes = listOf(note1, note2, note3).map { it.trim() }.filter { it.isNotEmpty() }
-                                if (editedNotes.isNotEmpty()) {
+                                if (notesCleared || editedNotes.isEmpty()) {
+                                    prefs.clearNotesForWidget(appWidgetId)
+                                } else {
                                     prefs.saveNotesForWidget(appWidgetId, editedNotes)
+                                }
+                                if (verifiedCity != null) {
+                                    prefs.recordRefreshRequested(appWidgetId, System.currentTimeMillis())
+                                    SyncWorkers.enqueueOneTimeWeatherSync(context)
                                 }
                             }
                             if (quoteText.isNotBlank()) {

@@ -181,15 +181,15 @@ fun GlassStudioScreen(
     val wallpaperPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+        if (uri != null && uri.scheme.equals("content", ignoreCase = true)) {
+            com.liquidglass.widgets.core.glass.SafeImageDecoder.tryPersistReadPermission(context, uri)
             onRecordUndo()
             onUpdateGlass(
                 glassConfig.copy(
                     wallpaperUri = uri.toString(),
                     proceduralWallpaperId = null,
+                    customMeshSpecId = null,
+                    customMeshSignature = null,
                     wallpaperBlurEnabled = true
                 ),
                 true
@@ -333,7 +333,15 @@ fun GlassStudioScreen(
                             onClick = {
                                 onRecordUndo()
                                 val wall = ProceduralWallpaperGenerator.findByKey(targetKey)
-                                onUpdateGlass(glassConfig.copy(proceduralWallpaperId = wall.id, wallpaperUri = null), false)
+                                onUpdateGlass(
+                                    glassConfig.copy(
+                                        proceduralWallpaperId = wall.id,
+                                        wallpaperUri = null,
+                                        customMeshSpecId = null,
+                                        customMeshSignature = null
+                                    ),
+                                    false
+                                )
                             }
                         )
                     }
@@ -543,7 +551,63 @@ fun GlassStudioScreen(
                         }
                     }
                     item {
+                        val previewPalette = remember(glassConfig) {
+                            com.liquidglass.widgets.core.glass.GlassPaletteResolver.resolveInternal(glassConfig, systemDark = true)
+                        }
+                        val pRatio = previewPalette.contrastRatioPrimary
+                        val sRatio = previewPalette.contrastRatioSecondary
+                        val aRatio = previewPalette.contrastRatioAccent
+                        val ratioStr = if (pRatio != null) {
+                            String.format(java.util.Locale.US, "%.1f:1", pRatio)
+                        } else {
+                            "Unmeasured"
+                        }
+                        val wcagTag = when {
+                            pRatio == null -> "Off"
+                            pRatio >= 7.0 -> "WCAG AAA"
+                            pRatio >= 4.5 -> "WCAG AA"
+                            else -> "Low contrast"
+                        }
                         StudioCard {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Smart Contrast", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                                Text(
+                                    text = "$ratioStr · $wcagTag",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (pRatio != null && pRatio >= 4.5) c.mint else c.sub
+                                )
+                            }
+                            if (sRatio != null || aRatio != null) {
+                                val secTxt = sRatio?.let { String.format(java.util.Locale.US, "Secondary %.1f:1", it) } ?: "Secondary —"
+                                val accTxt = aRatio?.let { String.format(java.util.Locale.US, "Accent %.1f:1", it) } ?: "Accent —"
+                                Text(
+                                    text = "$secTxt · $accTxt (composited)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.sub
+                                )
+                            }
+                            StudioSwitchRow(
+                                title = "Readability protection",
+                                subtitle = "Adds adaptive scrim & ink selection for legibility.",
+                                checked = glassConfig.smartContrastEnabled,
+                                onCheckedChange = {
+                                    onRecordUndo()
+                                    onUpdateGlass(glassConfig.copy(smartContrastEnabled = it), false)
+                                }
+                            )
+                            StudioSwitchRow(
+                                title = "High-contrast glass",
+                                subtitle = "Targets WCAG AAA (7:1) scrim strength.",
+                                checked = glassConfig.highContrastGlass,
+                                onCheckedChange = {
+                                    onRecordUndo()
+                                    onUpdateGlass(glassConfig.copy(highContrastGlass = it, smartContrastEnabled = it || glassConfig.smartContrastEnabled), false)
+                                }
+                            )
                             StudioSwitchRow(
                                 title = "Auto day / night",
                                 subtitle = "Clear during the day, smoked at night.",
@@ -553,6 +617,24 @@ fun GlassStudioScreen(
                                     onUpdateGlass(glassConfig.copy(autoDayNight = it), false)
                                 }
                             )
+                            Text("Curated optical presets", style = MaterialTheme.typography.labelLarge, color = c.sub)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(
+                                    "Airy Clear" to glassConfig.copy(glassMaterial = GlassMaterial.CLEAR, preset = GlassMaterial.CLEAR.toLegacyPreset(), opacity = 0.18f, blurRadiusPx = 10f, highContrastGlass = false),
+                                    "Balanced Frost" to glassConfig.copy(glassMaterial = GlassMaterial.FROSTED, preset = GlassMaterial.FROSTED.toLegacyPreset(), opacity = 0.44f, blurRadiusPx = 28f, highContrastGlass = false),
+                                    "Deep Obsidian" to glassConfig.copy(glassMaterial = GlassMaterial.OBSIDIAN, preset = GlassMaterial.OBSIDIAN.toLegacyPreset(), opacity = 0.80f, blurRadiusPx = 16f, highContrastGlass = false),
+                                    "High Contrast" to glassConfig.copy(glassMaterial = GlassMaterial.SMOKED, preset = GlassMaterial.SMOKED.toLegacyPreset(), opacity = 0.72f, blurRadiusPx = 22f, smartContrastEnabled = true, highContrastGlass = true)
+                                ).forEach { (label, presetCfg) ->
+                                    StudioChip(
+                                        label = label,
+                                        selected = false,
+                                        onClick = {
+                                            onRecordUndo()
+                                            onUpdateGlass(presetCfg, false)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

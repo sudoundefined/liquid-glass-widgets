@@ -67,6 +67,7 @@ fun WallpaperGalleryScreen(
     onSelectForBlur: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onOpenThemes: () -> Unit,
+    onOpenWallpaperStudio: () -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val c = LocalStudioColors.current
@@ -105,6 +106,16 @@ fun WallpaperGalleryScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                StudioBannerCard(
+                    icon = Icons.Rounded.Wallpaper,
+                    title = "Mesh Wallpaper Studio",
+                    subtitle = "Drag anchor nodes, extract photo colors & export PNG.",
+                    buttonLabel = "Create",
+                    onButtonClick = onOpenWallpaperStudio
+                )
+            }
+
             item {
                 StudioBannerCard(
                     icon = Icons.Rounded.Wallpaper,

@@ -71,6 +71,9 @@ private enum class AppRoute {
     SMART_STACK,
     COMPOSER,
     CUSTOM_BUILDER,
+    MY_WIDGETS,
+    COLLECTIONS,
+    WALLPAPER_STUDIO,
     GLASORA_PRO,
     STUDIO,
     WALLPAPERS,
@@ -230,6 +233,8 @@ private fun LiquidGlassAppRoot(
         val updatedGlass = glassConfig.copy(
             proceduralWallpaperId = preset.id,
             wallpaperUri = null,
+            customMeshSpecId = null,
+            customMeshSignature = null,
             wallpaperBlurEnabled = true,
             glassMaterial = nextMaterial,
             preset = nextMaterial.toLegacyPreset(),
@@ -244,16 +249,22 @@ private fun LiquidGlassAppRoot(
         }
     }
 
-    fun pinWidget(cls: Class<*>, widgetId: String? = null) {
+    fun pinWidget(cls: Class<*>, widgetId: String? = null, duplicateFromWidgetId: Int? = null) {
         val mgr = AppWidgetManager.getInstance(context)
         if (mgr.isRequestPinAppWidgetSupported) {
+            val component = ComponentName(context, cls)
+            val existingIds = runCatching { mgr.getAppWidgetIds(component) }.getOrDefault(IntArray(0))
             val callbackIntent = Intent(context, WidgetPinReceiver::class.java).apply {
                 action = WidgetPinReceiver.ACTION_WIDGET_PINNED
                 if (!widgetId.isNullOrBlank()) {
                     putExtra(WidgetPinReceiver.EXTRA_WIDGET_CATALOG_ID, widgetId)
                 }
+                if (duplicateFromWidgetId != null && com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(duplicateFromWidgetId)) {
+                    putExtra(WidgetPinReceiver.EXTRA_SOURCE_WIDGET_ID, duplicateFromWidgetId)
+                    putExtra(WidgetPinReceiver.EXTRA_EXISTING_WIDGET_IDS, existingIds)
+                }
             }
-            val reqCode = (cls.name.hashCode() and 0x7FFF)
+            val reqCode = ((cls.name.hashCode() and 0x3FFF) shl 1) xor (duplicateFromWidgetId ?: 0)
             val successCallback = PendingIntent.getBroadcast(
                 context,
                 reqCode,
@@ -261,10 +272,15 @@ private fun LiquidGlassAppRoot(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             runCatching {
-                mgr.requestPinAppWidget(ComponentName(context, cls), null, successCallback)
+                mgr.requestPinAppWidget(component, null, successCallback)
             }.onSuccess { requested ->
                 if (requested) {
-                    showMessage("Follow the launcher prompt to place this widget")
+                    val msg = if (duplicateFromWidgetId != null) {
+                        "Confirm placement to copy this widget's configuration"
+                    } else {
+                        "Follow the launcher prompt to place this widget"
+                    }
+                    showMessage(msg)
                 } else {
                     showMessage("Add from launcher widget picker")
                 }
@@ -280,7 +296,7 @@ private fun LiquidGlassAppRoot(
         route = when (route) {
             AppRoute.SETTINGS -> settingsBackRoute
             AppRoute.WIDGET_DETAIL -> detailBackRoute
-            AppRoute.THEMES -> AppRoute.WALLPAPERS
+            AppRoute.THEMES, AppRoute.WALLPAPER_STUDIO -> AppRoute.WALLPAPERS
             else -> AppRoute.HOME
         }
     }
@@ -374,15 +390,63 @@ private fun LiquidGlassAppRoot(
                         },
                         onPinWidget = { cls -> pinWidget(cls) },
                         onOpenDetail = ::openWidgetDetail,
-                        onOpenInstalled = { showInstalledSheet = true },
+                        onOpenInstalled = { navigateTo(AppRoute.MY_WIDGETS) },
                         onOpenSmartStack = { navigateTo(AppRoute.SMART_STACK) },
                         onOpenComposer = { navigateTo(AppRoute.COMPOSER) },
                         onOpenCustomBuilder = { navigateTo(AppRoute.CUSTOM_BUILDER) },
                         onOpenPro = { navigateTo(AppRoute.GLASORA_PRO) },
+                        onOpenCollections = { navigateTo(AppRoute.COLLECTIONS) },
+                        onOpenWallpaperStudio = { navigateTo(AppRoute.WALLPAPER_STUDIO) },
                         onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
                         onOpenStudio = { navigateTo(AppRoute.STUDIO) },
                         onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
                         onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.MY_WIDGETS -> MyWidgetsScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onBack = { route = AppRoute.HOME },
+                        onOpenLibrary = { navigateTo(AppRoute.WIDGETS) },
+                        onPinWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onDuplicatePinWidget = { entry, sourceId ->
+                            pinWidget(entry.providerClass, entry.id, duplicateFromWidgetId = sourceId)
+                        },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
+                    )
+
+                    AppRoute.COLLECTIONS -> CollectionsScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onApplyCollectionAppearance = { col ->
+                            val updated = col.toGlassStyleConfig(studioState.draft)
+                            scope.launch {
+                                prefs.saveGlassConfig(updated)
+                                studioVm.markApplied(updated)
+                                prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = col.wallpaperKey))
+                                SyncWorkers.refreshAllWidgets(context)
+                            }
+                        },
+                        onPinWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onBack = { route = AppRoute.HOME },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
+                    )
+
+                    AppRoute.WALLPAPER_STUDIO -> WallpaperStudioScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onApplyCoordinatedTheme = { updated ->
+                            scope.launch {
+                                prefs.saveGlassConfig(updated)
+                                studioVm.markApplied(updated)
+                                SyncWorkers.refreshAllWidgets(context)
+                            }
+                        },
+                        onBack = { route = AppRoute.WALLPAPERS },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
                     )
 
                     AppRoute.CUSTOM_BUILDER -> CustomBuilderScreen(
@@ -512,7 +576,7 @@ private fun LiquidGlassAppRoot(
                             }
                         },
                         onApplyToWidget = {
-                            showInstalledSheet = true
+                            navigateTo(AppRoute.MY_WIDGETS)
                         },
                         onOpenSaveModal = { modalState = PresetModalState.Save },
                         onOpenImportModal = { modalState = PresetModalState.Import },
@@ -557,6 +621,7 @@ private fun LiquidGlassAppRoot(
                             scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWallpaperKeys = next)) }
                         },
                         onOpenThemes = { navigateTo(AppRoute.THEMES) },
+                        onOpenWallpaperStudio = { navigateTo(AppRoute.WALLPAPER_STUDIO) },
                         onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
                     )
 

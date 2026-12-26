@@ -72,6 +72,8 @@ fun HomePreviewScreen(
     onOpenComposer: () -> Unit = {},
     onOpenCustomBuilder: () -> Unit = {},
     onOpenPro: () -> Unit = {},
+    onOpenCollections: () -> Unit = {},
+    onOpenWallpaperStudio: () -> Unit = {},
     onOpenWidgets: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
     onOpenWallpapers: () -> Unit = {},
@@ -338,6 +340,20 @@ fun HomePreviewScreen(
                             title = com.liquidglass.widgets.core.GlasoraBrand.PRO_NAME,
                             subtitle = "Free tier & roadmap",
                             onClick = onOpenPro,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickToolTile(
+                            title = "Collections",
+                            subtitle = "6 curated setups",
+                            onClick = onOpenCollections,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickToolTile(
+                            title = "Mesh Studio",
+                            subtitle = "Craft custom gradients",
+                            onClick = onOpenWallpaperStudio,
                             modifier = Modifier.weight(1f)
                         )
                     }

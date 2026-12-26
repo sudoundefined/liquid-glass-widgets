@@ -130,16 +130,26 @@ data class LiquidGlassBackupPayload(
     val bedsideMode: String,
     val bedsideEnabled: Boolean,
     val bedsideQuickTile: Boolean,
-    val presets: List<SavedGlassPreset> = emptyList()
+    val presets: List<SavedGlassPreset> = emptyList(),
+    // v3 extensions (backward-compatible defaults for v1/v2 backups)
+    val customCollections: List<GlasoraCollection> = emptyList(),
+    val customTemplatesV2: List<CustomCardTemplateV2> = emptyList(),
+    val customMeshSpecs: List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec> = emptyList(),
+    val typeDefaults: Map<String, WidgetConfigOverride> = emptyMap(),
+    val activeCustomMeshSpecId: String? = null
 )
 
 /**
- * Pure JVM validator for full versioned JSON backups (v1 backward-compatible, v2 current).
+ * Pure JVM validator for full versioned JSON backups (v1/v2 backward-compatible, v3 current).
  */
 object BackupValidator {
-    const val SUPPORTED_VERSION = 2
-    const val MAX_BACKUP_CHARS = 128_000
+    const val SUPPORTED_VERSION = 3
+    const val MAX_BACKUP_CHARS = 256_000
     const val MAX_PRESETS = 100
+    const val MAX_COLLECTIONS = 30
+    const val MAX_TEMPLATES = 24
+    const val MAX_MESH_SPECS = 12
+    const val MAX_TYPE_DEFAULTS = 35
     private val validRefresh = setOf(30, 60, 120)
     private val validSizes = setOf("AUTO", "2×2", "4×2")
     private val validDateFormats = setOf("EEE, MMM d", "d MMM", "MMM d", "EEE d MMM", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd")
@@ -150,7 +160,7 @@ object BackupValidator {
         val trimmed = rawJson.trim()
         if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("Backup file is empty."))
         if (trimmed.length > MAX_BACKUP_CHARS) {
-            return Result.failure(IllegalArgumentException("Backup file exceeds maximum safe size (128 KB)."))
+            return Result.failure(IllegalArgumentException("Backup file exceeds maximum safe size (256 KB)."))
         }
         return runCatching {
             val payload = jsonParser.decodeFromString(LiquidGlassBackupPayload.serializer(), trimmed)
@@ -208,6 +218,53 @@ object BackupValidator {
                 )
             }
 
+            // Sanitize v3 custom collections
+            val safeCollections = payload.customCollections.take(MAX_COLLECTIONS).mapNotNull { col ->
+                val validSlots = col.widgets.take(CollectionValidator.MAX_SLOTS)
+                    .filter { WidgetRegistry.resolveByIdOrAlias(it.widgetId) != null }
+                if (validSlots.isEmpty()) return@mapNotNull null
+                col.copy(
+                    id = col.id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.ifBlank { "col_restored" }.take(36),
+                    name = sanitizeText(col.name, 32).ifBlank { "Custom Collection" },
+                    subtitle = sanitizeText(col.subtitle, 80),
+                    opacityPct = col.opacityPct.coerceIn(10, 85),
+                    blurDp = col.blurDp.coerceIn(0, 40),
+                    cornerRadiusDp = col.cornerRadiusDp.coerceIn(12, 36),
+                    textScalePct = col.textScalePct.coerceIn(90, 110),
+                    isBuiltIn = false,
+                    widgets = validSlots
+                )
+            }
+
+            // Sanitize v3 Custom Builder V2 templates (blocks content://-only, strips non-content URIs)
+            val safeTemplates = payload.customTemplatesV2.take(MAX_TEMPLATES)
+                .map { CustomBuilderValidator.sanitize(it) }
+
+            // Sanitize v3 custom mesh wallpaper specs
+            val safeMeshSpecs = payload.customMeshSpecs.take(MAX_MESH_SPECS)
+                .map { it.sanitized() }
+
+            // Sanitize v3 widget-type defaults (only known registry IDs, safe numeric bounds)
+            val safeTypeDefaults = payload.typeDefaults.entries
+                .filter { (k, _) -> WidgetRegistry.resolveByIdOrAlias(k) != null }
+                .take(MAX_TYPE_DEFAULTS)
+                .associate { (k, v) ->
+                    val clean = v.copy(
+                        opacityPct = v.opacityPct?.coerceIn(10, 85),
+                        blurDp = v.blurDp?.coerceIn(0, 40),
+                        cornerRadiusDp = v.cornerRadiusDp?.coerceIn(12, 36),
+                        textScalePct = v.textScalePct.coerceIn(85, 120),
+                        customLabel = v.customLabel?.let { sanitizeText(it, 32).ifBlank { null } },
+                        instanceCityName = v.instanceCityName?.let { sanitizeText(it, 48).ifBlank { null } },
+                        photoUris = v.photoUris.filter { it.startsWith("content://") }
+                    )
+                    k to clean
+                }
+
+            val safeActiveMeshId = payload.activeCustomMeshSpecId?.takeIf { id ->
+                safeMeshSpecs.any { it.id == id }
+            }
+
             payload.copy(
                 name = sanitizeText(payload.name, 60).ifBlank { "Glasora backup" },
                 snapshot = s.copy(theme = normTheme, accent = safeAccent),
@@ -218,7 +275,12 @@ object BackupValidator {
                 targetCurrency = safeTarget,
                 bedsideMode = safeBedside,
                 proPreview = false,
-                presets = safePresets
+                presets = safePresets,
+                customCollections = safeCollections,
+                customTemplatesV2 = safeTemplates,
+                customMeshSpecs = safeMeshSpecs,
+                typeDefaults = safeTypeDefaults,
+                activeCustomMeshSpecId = safeActiveMeshId
             )
         }
     }
@@ -346,7 +408,21 @@ data class WidgetConfigOverride(
     val activePhotoIndex: Int = 0,
     val countdownId: String? = null,
     val converterMode: UnitConversionMode = UnitConversionMode.CURRENCY,
-    val textScalePct: Int = 100
+    val textScalePct: Int = 100,
+    // v1.3 multi-instance & My Widgets 2.0 fields (backward-compatible defaults)
+    val customLabel: String? = null,
+    val smartContrastOverride: Boolean? = null,
+    val highContrastOverride: Boolean? = null,
+    val instanceCityName: String? = null,
+    val instanceLat: Double? = null,
+    val instanceLon: Double? = null,
+    val customTemplateId: String? = null,
+    // Legacy field kept for backward-compatible JSON deserialization
+    val lastRefreshedMs: Long = 0L,
+    // v1.3.1 separated lifecycle timestamps (never fabricated)
+    val lastRefreshRequestedMs: Long = 0L,
+    val lastFetchSuccessMs: Long = 0L,
+    val lastRenderSuccessMs: Long = 0L
 )
 
 @Serializable

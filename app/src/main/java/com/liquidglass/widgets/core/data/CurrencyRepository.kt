@@ -51,9 +51,9 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
                 return@withContext parity
             }
 
-            // Primary: Frankfurter
+            // Primary: Frankfurter (canonical commercial-friendly v2 host serving /v1 format)
             val frankRate = runCatching {
-                val json = httpGet("https://api.frankfurter.app/latest?from=$safeBase&to=$safeTarget")
+                val json = httpGet("https://api.frankfurter.dev/v1/latest?from=$safeBase&to=$safeTarget")
                 parseFrankfurter(safeBase, safeTarget, json)
             }.getOrNull()
 

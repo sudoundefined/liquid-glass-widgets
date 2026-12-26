@@ -107,8 +107,15 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
 
     private suspend fun updateSingle(context: Context, mgr: AppWidgetManager, appWidgetId: Int) {
         val prefs = GlassPreferencesRepository(context)
-        val config = prefs.getEffectiveGlassConfig(appWidgetId)
-        val palette = GlassPaletteResolver.resolve(context, config)
+        val typeId = widgetTypeId()
+        val config = prefs.getEffectiveGlassConfig(appWidgetId, typeId)
+        val activeMesh = prefs.getMeshSpecById(config.customMeshSpecId)
+        val effectiveConfig = if (activeMesh != null) {
+            config.copy(customMeshSignature = activeMesh.contentSignature())
+        } else {
+            config
+        }
+        val palette = GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
         val options = mgr.getAppWidgetOptions(appWidgetId)
 
         val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160).coerceAtLeast(110).toFloat()
@@ -117,7 +124,7 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
         val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH.toInt()).coerceAtLeast(minH.toInt()).toFloat()
 
         val primaryWide = minW >= 220f
-        val primary = buildRemoteViews(context, appWidgetId, config, palette, prefs, minW, maxH, isWide = primaryWide)
+        val primary = buildRemoteViews(context, appWidgetId, effectiveConfig, palette, prefs, minW, maxH, isWide = primaryWide)
 
         val rv = if (supportsWideVariant() || supportsStripVariant()) {
             val map = linkedMapOf<SizeF, RemoteViews>()
@@ -125,12 +132,12 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
 
             if (supportsWideVariant() && maxW >= 220f && minW < 220f) {
                 map[SizeF(maxW, maxOf(maxH, 120f))] = buildRemoteViews(
-                    context, appWidgetId, config, palette, prefs, maxW, maxOf(maxH, 120f), isWide = true
+                    context, appWidgetId, effectiveConfig, palette, prefs, maxW, maxOf(maxH, 120f), isWide = true
                 )
             }
             if (supportsStripVariant() && maxW >= 220f && minH < 105f) {
                 map[SizeF(maxW, minH)] = buildRemoteViews(
-                    context, appWidgetId, config, palette, prefs, maxW, minH, isWide = true
+                    context, appWidgetId, effectiveConfig, palette, prefs, maxW, minH, isWide = true
                 )
             }
             if (map.size > 1) RemoteViews(map) else primary
@@ -138,7 +145,13 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
             primary
         }
         mgr.updateAppWidget(appWidgetId, rv)
+        if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            prefs.recordRenderSuccess(appWidgetId, System.currentTimeMillis())
+        }
     }
+
+    open fun widgetTypeId(): String? =
+        com.liquidglass.widgets.core.data.WidgetRegistry.catalog.firstOrNull { it.providerClass == javaClass }?.id
 
     open fun supportsWideVariant(): Boolean = false
     open fun supportsStripVariant(): Boolean = false
@@ -161,7 +174,7 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
      * Renders the optical Liquid Glass surface bitmap, gracefully falling back to
      * crisp XML optical border drawables if bitmap allocation fails (low memory / unsupported launcher effect).
      */
-    protected fun applyGlassBackground(
+    protected suspend fun applyGlassBackground(
         context: Context,
         rv: RemoteViews,
         widthDp: Float,
@@ -170,16 +183,21 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
         viewId: Int = R.id.glass_bg,
         splitCrease: Boolean = false,
         cornerOverrideDp: Float? = null,
-        resolvedPalette: GlassPalette? = null
+        resolvedPalette: GlassPalette? = null,
+        meshSpec: com.liquidglass.widgets.core.glass.MeshWallpaperSpec? = null
     ) {
-        val palette = resolvedPalette ?: GlassPaletteResolver.resolve(context, config)
+        val activeMesh = meshSpec ?: if (!config.customMeshSpecId.isNullOrBlank()) {
+            GlassPreferencesRepository(context).getMeshSpecById(config.customMeshSpecId)
+        } else null
+        val palette = resolvedPalette ?: GlassPaletteResolver.resolve(context, config, meshSpec = activeMesh)
         val bmp = LiquidGlassRenderer.renderCardOrNull(
             context = context,
             widthDp = widthDp,
             heightDp = heightDp,
             config = config,
             splitCrease = splitCrease,
-            cornerRadiusOverrideDp = cornerOverrideDp
+            cornerRadiusOverrideDp = cornerOverrideDp,
+            meshSpec = activeMesh
         )
         if (bmp != null) {
             rv.setImageViewBitmap(viewId, bmp)

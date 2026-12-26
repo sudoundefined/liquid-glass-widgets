@@ -38,6 +38,30 @@ class WeatherSyncWorker(
         val repo = WeatherRepository(applicationContext, prefs)
         val snap = repo.getWeather(forceRefresh = true)
         repo.getSecondaryWeather(forceRefresh = true)
+
+        // Sync all custom-city weather widget instances with request deduplication
+        val mgr = AppWidgetManager.getInstance(applicationContext)
+        val wxIds = runCatching {
+            mgr.getAppWidgetIds(ComponentName(applicationContext, CurrentWeatherWidget::class.java))
+        }.getOrDefault(IntArray(0))
+        val instances: List<Pair<Int, WidgetConfigOverride>> = buildList {
+            for (id in wxIds) {
+                val ov = prefs.getWidgetOverride(id)
+                if (!ov.instanceCityName.isNullOrBlank()) add(id to ov)
+            }
+        }
+        if (instances.isNotEmpty()) {
+            repo.syncDeduplicatedInstanceCities(instances, globalSnapshot = snap)
+        }
+        if (snap.hasData && snap.lastError == null) {
+            wxIds.forEach { id ->
+                val ov = prefs.getWidgetOverride(id)
+                if (ov.instanceCityName.isNullOrBlank()) {
+                    prefs.recordFetchSuccess(id, snap.updatedAtMs)
+                }
+            }
+        }
+
         SyncWorkers.refreshProviders(
             applicationContext,
             listOf(
