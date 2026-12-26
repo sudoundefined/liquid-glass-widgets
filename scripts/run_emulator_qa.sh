@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ARTIFACTS="${1:?Candidate artifacts directory required}"
+TEST_ARTIFACTS="${2:?Test APK artifacts directory required}"
+OUT="${3:-/tmp/emu-screenshots}"
+mkdir -p "$OUT"
+PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
+[[ "$PAGE_SIZE" =~ ^[0-9]+$ && "$PAGE_SIZE" -gt 0 ]]
+echo "RUNTIME_PAGE_SIZE=$PAGE_SIZE" | tee "$OUT/runtime-page-size.log"
+single_apk() {
+  local -a matches
+  mapfile -t matches < <(find "$1" -type f -name '*.apk')
+  if [ "${#matches[@]}" -ne 1 ]; then
+    echo "Expected exactly one APK in $1, found ${#matches[@]}" >&2
+    return 1
+  fi
+  printf '%s\n' "${matches[0]}"
+}
+APK="$(single_apk "$ARTIFACTS")"
+TEST_APK="$(single_apk "$TEST_ARTIFACTS")"
+if [ -n "${QA_BASELINE_RUN_ID:-}" ]; then
+  OLD="$(single_apk /tmp/historical-artifacts)"
+  BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+  python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "$APK" \
+    --expected-signer "${QA_CERT_SHA256:?Missing stable QA fingerprint}" \
+    --baseline "$OLD" --baseline-sha256 "${QA_BASELINE_SHA256:?Missing historical APK hash}" \
+    | tee "$OUT/upgrade-identity.log"
+  adb logcat -c
+  bash scripts/historical_upgrade_smoke.sh "$OLD" "$APK" | tee "$OUT/historical-upgrade.log"
+  adb logcat -d -s AndroidRuntime:E ActivityManager:E > "$OUT/historical-upgrade-logcat.log"
+  if grep -E 'FATAL EXCEPTION|ANR in com.liquidglass.widgets' "$OUT/historical-upgrade-logcat.log"; then
+    echo "Historical upgrade produced crash/ANR" >&2
+    exit 1
+  fi
+else
+  echo "HISTORICAL_UPGRADE=NOT_RUN (no historical run ID supplied)" | tee "$OUT/historical-upgrade.log"
+fi
+# Preserve the application's data when the historical path was selected.
+bash scripts/emulator_smoke.sh "$APK" "$OUT" auto 35
+# This is a separate stronger gate after the original UI smoke checks.
+bash scripts/widget_host_smoke.sh "$TEST_APK" "$OUT" || {
+  echo "- Bound host instrumentation: **FAIL** (see widget-host.log)" >> /tmp/emu-summary.md
+  exit 1
+}
+echo "- Bound host instrumentation: **PASS** (35 bindings and resize updates; simultaneous duplicate clock)" >> /tmp/emu-summary.md
+echo "- $(tail -n 1 "$OUT/historical-upgrade.log")" >> /tmp/emu-summary.md
+adb logcat -d -s AndroidRuntime:E ActivityManager:E > "$OUT/widget-host-logcat.log"
+if grep -E 'FATAL EXCEPTION|ANR in com.liquidglass.widgets' "$OUT/widget-host-logcat.log"; then
+  echo "- Post-host logcat: **FAIL** (crash/ANR)" >> /tmp/emu-summary.md
+  exit 1
+fi
+echo "- Runtime page size: $PAGE_SIZE bytes (16 KB runtime only if 16384)" >> /tmp/emu-summary.md
+echo "- Complete emulator QA: **PASS**" >> /tmp/emu-summary.md

@@ -1,22 +1,26 @@
-# Glasora: Glass Widgets (Android) — Build & Project Summary (`v1.3.1`)
+# Glasora: Glass Widgets (Android) — Build & Project Summary (v1.3.3 candidate)
 
 **Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
-**Canonical Branch:** **`main`** @ **`52087be`** (PR #9 merged; all merged feature/stabilization branches cleaned up — only `main` remains)  
-**Version:** `1.3.1` (`versionCode = 5`) · **Package ID:** `com.liquidglass.widgets`  
+**Last verified baseline:** **`main`** @ **`17561e0`** (PR #12 merged; post-merge CI [#51943758288](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51943758288) PASS)
+**Candidate version:** `1.3.3` (`versionCode = 7`, Android CI pending) · **Package ID:** `com.liquidglass.widgets`
 **SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**  
 **Published QA Release:** [`v1.3.1-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) — [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) (`66,950,888` B, SHA-256 `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4`)  
-**Post-Merge `main` Build CI:** [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) — **PASS** (`71/71` unit tests, `194` lint warnings / `0` errors / `0` info, `35` merged providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified)  
-**Emulator QA Matrix:** [`#51931832288`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931832288) (`workflow_dispatch` — **API 34, 35, and 36 ALL PASS**, `35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots per API)  
+**Historical v1.3.1 Build CI:** [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) — **PASS** (`71/71` unit tests, `194` lint warnings / `0` errors / `0` info, `35` merged providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified)
+**Historical v1.3.1 Emulator QA Matrix:** [`#51931832288`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931832288) (`workflow_dispatch` — **API 34, 35, and 36 ALL PASS**, `35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots per API)
 **Production Release AAB:** **SKIPPED (enforced signing gate)** — `0` GitHub Actions signing secrets configured (`RELEASE_STORE_*` / optional `QA_STORE_*`). Debug keys are never substituted for production.  
 **Parity Registry:** [widget-parity-manifest.json](registry/widget-parity-manifest.json) (`34` Java widgets ported + `custom_builder` = **`35` Kotlin widgets**)
 
 ---
 
+## v1.3.3 verification
+
+[RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) documents candidate changes and gates. Prior v1.3.2 verified CI: 80 Android unit tests, 194 lint warnings, zero errors, 35 providers; new Android build and emulator matrix are pending. Historical tables below remain historical.
+
 ## 1. Repository & Branch Status
 
 | Item | Status |
 | :--- | :--- |
-| **Active branch** | **`main`** (`origin/main` @ `52087be`) |
+| **Baseline** | **`main`** @ `17561e0` (v1.3.2; candidate based on this commit) |
 | **Merged & deleted branches** | `feat/v1.3-personalization`, `stabilize/v1.2.0`, `p3/builder-and-pro`, `p2/feature-parity`, `chore/glasora-rebrand` (all verified `0` commits ahead of `main` prior to deletion) |
 | **Preserved tags** | `v1.3.1-qa1`, `v1.3.0-qa1`, `v1.2.0-rc1-qa`, `v1.2.0-qa1`, `v1.1.0-qa1`, `v1.1.0-nightly-qa{1,2,3}` |
 | **Kotlin codebase** *(Canonical)* | `app/` (`com.liquidglass.widgets`): Kotlin, Jetpack Compose, Material 3 Expressive, DataStore, WorkManager, hardware step sensor, **`35` native `RemoteViews` providers**, zero WebViews |

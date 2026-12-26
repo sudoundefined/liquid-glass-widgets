@@ -85,3 +85,13 @@ For every widget: verify **placement**, **supported resize sizes**, **readabilit
 | 33 | **Expense Ring** (`expense_ring`) | `4×2` | Change currency in Settings → log expense on widget. | Ring & currency symbol update dynamically; persists locally. |
 | 34 | **Media Controls** (`media_player`) | `4×2` | Start Spotify/YouTube Music → tap Play/Pause, Next, Prev. | Dispatches media key events reliably via `AudioManager` with zero notification-listener perm. |
 | 35 | **Custom Card** (`custom_builder`) | `2×2 / 4×2` | Configure title/metric/kicker/tap action in Custom Builder; test Text Scale `90%/100%/110%`. | Renders template live; tap action fires; text scale applies cleanly without clipping. |
+
+## v1.3.3 candidate addendum (pending)
+
+See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). A successful bound
+AppWidgetHost instrumentation run is **not** Pixel/One UI/Nova device approval.
+Record device/launcher version, actual APK hash and signer, Android API and
+`adb shell getconf PAGE_SIZE` (16384 required for 16 KB runtime evidence).
+Verify real multi-instance placement/resize/pin, reboot/timezone, TalkBack and
+actual rendered contrast. A different QA certificate prevents in-place upgrade;
+never uninstall a user's existing app as an automated test workaround.

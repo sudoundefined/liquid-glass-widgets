@@ -14,6 +14,8 @@ LOG="/tmp/emu-run.log"
 SUMMARY="/tmp/emu-summary.md"
 
 mkdir -p "$OUT_DIR"
+# Clear only this run's known screenshots so old output cannot satisfy the gate.
+rm -f "$OUT_DIR"/emu_api*_0[1-5]_*.png
 : > "$LOG"
 : > "$SUMMARY"
 
@@ -77,6 +79,7 @@ for _ in $(seq 1 40); do
   [ "$BOOT" = "1" ] && break
   sleep 2
 done
+[ "${BOOT:-}" = "1" ] || { echo "Emulator boot timed out"; exit 1; }
 adb install -r -t "$APK" || { echo "adb install failed"; exit 1; }
 
 echo "[2/10] Verifying package metadata & registered widget receivers..."
@@ -131,10 +134,15 @@ PID_REDUCED="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}
 echo "- Reduced motion cold PID: \`${PID_REDUCED:-NOT_RUNNING}\`" >> "$SUMMARY"
 
 echo "[7/11] WidgetConfigActivity invalid-ID ownership rejection test..."
-adb shell am start -W -n "$PKG/$CFG_ACT" --ei appWidgetId 0 >/dev/null 2>&1 || true
+CFG_START="$(adb shell am start -W -n "$PKG/$CFG_ACT" --ei appWidgetId 0 2>&1)"
+if ! printf '%s\n' "$CFG_START" | grep -q "Status: ok"; then
+  printf '%s\n' "$CFG_START"
+  echo "Could not exercise invalid-ID launch"
+  exit 1
+fi
 sleep 1
 TOP_ACT="$(adb shell dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 1 || true)"
-if printf '%s\n' "$TOP_ACT" | grep -q "WidgetConfigActivity"; then
+if [ -z "$TOP_ACT" ] || printf '%s\n' "$TOP_ACT" | grep -q "WidgetConfigActivity"; then
   echo "ERROR: WidgetConfigActivity stayed open for invalid appWidgetId=0"
   echo "- WidgetConfigActivity invalid ID guard: **FAIL** (remained resumed)" >> "$SUMMARY"
   exit 1
@@ -152,7 +160,7 @@ PID_NOPERM="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}'
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_05_perms_revoked.png" || true
 echo "- Permission-revoked launch PID: \`${PID_NOPERM:-NOT_RUNNING}\`" >> "$SUMMARY"
 
-echo "[9/11] Multi-widget & system event broadcast smoke test (with multi-ID payload)..."
+echo "[9/11] Synthetic multi-ID broadcast guard smoke test (not rendering)..."
 for PROV in \
   ".widgets.time.DigitalPillClockWidget" \
   ".widgets.time.WorldClockWidget" \
@@ -173,7 +181,7 @@ for ACT_BCAST in \
   adb shell am broadcast -a "$ACT_BCAST" -n "$PKG/.core.data.BootAndSystemReceiver" >/dev/null 2>&1 || true
 done
 sleep 2
-echo "- Broadcast matrix: 10 representative widget providers (multi-ID 101,102) + TIMEZONE/TIME/DATE events" >> "$SUMMARY"
+echo "- Synthetic broadcasts: 10 representative providers (unbound IDs 101,102) + TIMEZONE/TIME/DATE attempts; not proof of rendering or delivery" >> "$SUMMARY"
 
 echo "[10/11] Upgrade-style in-place reinstall check (adb install -r)..."
 adb install -r -t "$APK" || { echo "Upgrade reinstall failed"; exit 1; }
@@ -182,27 +190,29 @@ sleep 3
 PID_UPGRADE="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 echo "- In-place reinstall (\`adb install -r\`) PID: \`${PID_UPGRADE:-NOT_RUNNING}\`" >> "$SUMMARY"
 
-echo "[11/11] Checking logcat for fatal exceptions, ANRs, and non-blank screenshots..."
+echo "[11/11] Checking logcat for fatal exceptions, ANRs, and PNG screenshot integrity (not visual assertions)..."
 FATALS="$(adb logcat -d -s AndroidRuntime:E 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)"
 FATALS="${FATALS:-0}"
 ANRS="$(adb logcat -d -s ActivityManager:E 2>/dev/null | grep -c "ANR in $PKG" || true)"
 ANRS="${ANRS:-0}"
 EMPTY_SHOTS=0
+SHOT_COUNT=0
 echo "- Fatal exceptions in logcat: **$FATALS**" >> "$SUMMARY"
 echo "- ANRs for \`$PKG\` in logcat: **$ANRS**" >> "$SUMMARY"
 echo "- Screenshots captured:" >> "$SUMMARY"
-for f in "$OUT_DIR"/*.png; do
+for f in "$OUT_DIR"/emu_api"${API_LVL}"_0[1-5]_*.png; do
   if [ -f "$f" ]; then
+    SHOT_COUNT=$((SHOT_COUNT + 1))
     SZ="$(stat -c %s "$f")"
     echo "  - \`$(basename "$f")\` (${SZ} bytes)" >> "$SUMMARY"
-    if [ "$SZ" -lt 4096 ]; then
+    if [ "$SZ" -lt 4096 ] || [ "$(od -An -tx1 -N8 "$f" | tr -d ' \n')" != "89504e470d0a1a0a" ]; then
       EMPTY_SHOTS=$((EMPTY_SHOTS + 1))
     fi
   fi
 done
-echo "- Scope note: Automated emulator smoke test verifies install, upgrade reinstall, invalid-ID rejection, permission revocation, reduced motion, font scaling, and broadcast resilience. It does **not** certify physical-device TalkBack traversal, OEM launcher pin/drag-resize callbacks, live Bluetooth/step sensor hardware, or real reboot persistence." >> "$SUMMARY"
+echo "- Scope note: Automated emulator smoke test checks install, same-APK reinstall, invalid-ID rejection, launches with optional permissions revoked and motion/font settings changed, synthetic broadcast attempts, and PNG integrity. It does not assert visual appearance or motion behavior. It does **not** certify physical-device TalkBack traversal, OEM launcher pin/drag-resize callbacks, live Bluetooth/step sensor hardware, or real reboot persistence." >> "$SUMMARY"
 
-if [ -z "$PID_NORMAL" ] || [ -z "$PID_LIVE" ] || [ -z "$PID_REDUCED" ] || [ -z "$PID_NOPERM" ] || [ -z "$PID_UPGRADE" ] || [ "$FATALS" -gt 0 ] || [ "$ANRS" -gt 0 ] || [ "$EMPTY_SHOTS" -gt 0 ]; then
+if [ -z "$PID_NORMAL" ] || [ -z "$PID_LIVE" ] || [ -z "$PID_REDUCED" ] || [ -z "$PID_NOPERM" ] || [ -z "$PID_UPGRADE" ] || [ "$FATALS" -gt 0 ] || [ "$ANRS" -gt 0 ] || [ "$EMPTY_SHOTS" -gt 0 ] || [ "$SHOT_COUNT" -ne 5 ]; then
   echo "" >> "$SUMMARY"
   echo "**Logcat errors:**" >> "$SUMMARY"
   echo '```text' >> "$SUMMARY"

@@ -25,7 +25,7 @@ data class ContrastDecision(
     val effectiveBgArgb: Int = 0xFF13223E.toInt()
 ) {
     val meetsWcagAa: Boolean get() = contrastRatioPrimary >= SmartContrastEngine.WCAG_AA_NORMAL
-    val meetsSecondaryAa: Boolean get() = contrastRatioSecondary >= SmartContrastEngine.WCAG_AA_LARGE
+    val meetsSecondaryAa: Boolean get() = contrastRatioSecondary >= SmartContrastEngine.WCAG_AA_NORMAL
 }
 
 /**
@@ -63,8 +63,9 @@ object SmartContrastEngine {
     private fun linearizeChannel(c: Double): Double =
         if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
 
+    /** Estimated contrast of foreground composited over an opaque representative background. */
     fun contrastRatio(fgArgb: Int, bgArgb: Int): Double {
-        val l1 = relativeLuminance(fgArgb)
+        val l1 = relativeLuminance(compositeOver(fgArgb, bgArgb))
         val l2 = relativeLuminance(bgArgb)
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
     }
@@ -169,7 +170,7 @@ object SmartContrastEngine {
             }
         }
 
-        val accentRatio = accentArgb?.let { contrastRatio(it or (0xFF shl 24), effectiveBg) }
+        val accentRatio = accentArgb?.let { contrastRatio(it, effectiveBg) }
         val scrimColor = ((bestAlpha * 255f).toInt().coerceIn(0, 255) shl 24) or scrimBaseRgb
         val decision = ContrastDecision(
             backdropLuminance = baseLum,

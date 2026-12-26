@@ -39,3 +39,7 @@ captures/
 *.class
 hs_err_pid*
 replay_pid*
+
+# Python bytecode
+__pycache__/
+*.pyc

@@ -326,6 +326,36 @@ class V131RegressionTest {
     }
 
     @Test
+    fun contrastCompositesTransparentInkAndUsesNormalTextThreshold() {
+        val engine = SmartContrastEngine
+        val black = 0xFF000000.toInt()
+        assertEquals(1.0, engine.contrastRatio(0x00FFFFFF, black), 0.001)
+        assertTrue(engine.contrastRatio(0x80FFFFFF.toInt(), black) < 7.0)
+        assertEquals(21.0, engine.contrastRatio(0xFFFFFFFF.toInt(), black), 0.001)
+        val decision = engine.resolveDecision(black, 0xFF777777.toInt(), true, false)
+        assertFalse(decision.copy(contrastRatioSecondary = 3.5).meetsSecondaryAa)
+    }
+
+    @Test
+    fun estimatedAccentRatioUsesActualPaletteInk() {
+        for (systemDark in listOf(false, true)) {
+            for (material in listOf(GlassMaterial.CLEAR, GlassMaterial.FROSTED, GlassMaterial.SMOKED)) {
+                val cfg = GlassStyleConfig(
+                    glassMaterial = material,
+                    accentKey = "Mint",
+                    smartContrastEnabled = true
+                )
+                val palette = GlassPaletteResolver.resolveInternal(cfg, systemDark = systemDark)
+                assertEquals(
+                    SmartContrastEngine.contrastRatio(palette.accentColor, palette.effectiveBgArgb!!),
+                    palette.contrastRatioAccent!!,
+                    0.001
+                )
+            }
+        }
+    }
+
+    @Test
     fun backupV3ExportsAndRestoresCollectionsTemplatesMeshesAndTypeDefaultsAtomically() = runTest {
         val srcPrefs = GlassPreferencesRepository(ctx)
         val customCol = GlasoraCollection(

@@ -1,6 +1,6 @@
 # Glasora `v1.3.2` — Regression Test Matrix
 
-**Branch:** `stabilize/v1.3.2-p0-p1` (`com.liquidglass.widgets`, `versionCode = 6`, `versionName = "1.3.2"`, PR open into `main`)  
+**Historical baseline branch:** `stabilize/v1.3.2-p0-p1` (`com.liquidglass.widgets`, `versionCode = 6`, `versionName = "1.3.2"`, merged into `main` in PR #12)
 **Automated Layers:** JUnit / Robolectric Unit Tests (**`80/80` PASS**, `#51942104596`) · Android Lint (`194` warnings, `0` errors) · Strict APK / 16 KB ELF Verification · API 34/35/36 Emulator QA Smoke Matrix (`#51942481035`, **ALL PASS**)  
 **Manual Layer:** Physical-Device & Multi-Launcher QA ([PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md))
 

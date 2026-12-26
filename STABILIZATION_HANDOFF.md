@@ -1,10 +1,10 @@
 # Glasora v1.3.2 stabilization candidate — P0/P1
 
 Base: main, GitHub commit `8c3b826cc41ffefc8b9cf540680283c96cfdae31`.
-Candidate versionName 1.3.2, versionCode 6. The package ID, minimum/target SDK,
+VersionName 1.3.2, versionCode 6; merged via PR #12 at `17561e0`. For the next milestone see [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). The package ID, minimum/target SDK,
 permissions and 35 native provider declarations are unchanged.
 
-## Source changes (pending Android build/QA)
+## Source changes (v1.3.2; verified CI below)
 - Optional missing weather measurements are nullable; old weather snapshots
   using fabricated defaults are discarded at read time. Cache reads are
   location-key checked; network fetches are restricted to workers or explicit
