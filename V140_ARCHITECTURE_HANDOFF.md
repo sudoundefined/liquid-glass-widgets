@@ -36,13 +36,25 @@ content and automatic launcher recreation are deliberately not included.
 The picker target survives configuration changes; a parsed confirmation draft
 may be lost on process death, requiring re-selection rather than silent import.
 
-## Validation and CI
+## Verified CI & Emulator QA (`7342e23`)
 
-Six new regression tests in `V140RegressionTest.kt` (expected Android test
-count 92 if no other changes). No SDK, Gradle or Kotlin compiler available in
-the authoring environment; Android compilation and tests not run locally.
-The patch was checked for clean application against the pinned source snapshot.
-No APK/AAB or release tag has been produced.
+Eight tests in `V140RegressionTest.kt` (`6` from the patch + `2` added for deleted/unowned target rejection, state preservation, invalid crop, `NaN`, duplicate/unknown stack slides, and multibyte UTF-8 > `256 KB`).
+
+- **Full Matrix CI [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621)** (`workflow_dispatch`, `run_emulator=true` on `7342e232906ba71ee859b3d1d94c9b21085da360`): **PASS**
+  - **PR #15 CI:** [`#51962159236`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962159236) (**PASS**) · **Push CI:** [`#51962134021`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962134021) (**PASS**)
+  - **Android unit tests:** **`94/94` passed** (`0` failures, `0` errors)
+  - **Python verification tests:** **`7/7` passed** (CI + local `0.521s`)
+  - **Lint:** **`194` warnings, `0` errors, `0` info**
+  - **Package / SDK / Providers:** `com.liquidglass.widgets`, `versionCode = 8`, `versionName = "1.4.0"`, `minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`, **`35` merged widget providers**, `ACCESS_FINE_LOCATION` absent, fonts/OFL bundled
+  - **16 KB ZIP & ELF:** **`zipalign -c -P 16 4 and native ELF: OK`**
+  - **APK artifact (`Glasora-v1.4.0-qa1`, ID `17917871083`):** `67,180,264` bytes · SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3` · `apksigner` v2 verified (**ephemeral `CN=Android Debug`** cert `eb720dbc97fe726a783ca40f2e1c3ed7b7b5ba1ab46e85807fe3d6cd8597d67d`)
+  - **API 34 Emulator:** **PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS` (`35` bindings, `35` resize updates, `1` duplicate clock)**, invalid-ID guard closed, `adb install -r` PASS, `0` fatals, `0` ANRs, `5/5` valid PNGs, runtime `PAGE_SIZE=4096`
+  - **API 35 Emulator:** **PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS` (`35` bindings, `35` resize updates, `1` duplicate clock)**, invalid-ID guard closed, `adb install -r` PASS, `0` fatals, `0` ANRs, `5/5` valid PNGs, runtime `PAGE_SIZE=4096`
+  - **API 36 Emulator:** **PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS` (`35` bindings, `35` resize updates, `1` duplicate clock)**, invalid-ID guard closed, `adb install -r` PASS, `0` fatals, `0` ANRs, `5/5` valid PNGs, runtime `PAGE_SIZE=4096`
+  - **Historical upgrade:** `HISTORICAL_UPGRADE=NOT_RUN` (no stable QA signer secrets configured)
+- **Not verified in this environment:** Downloaded screenshot visual inspection, rendered pixel-contrast measurement, and render latency/PSS/battery benchmarks (`*.blob.core.windows.net` artifact downloads are blocked in this VM, and no physical device is attached). **No release tag or production `.aab` published.**
+
+## Remaining Verification & Release Gates
 
 1. Apply on a new branch from the pinned main, review the tree and run existing
    CI. Verify all tests and existing Python checks, no lint errors, exactly 35

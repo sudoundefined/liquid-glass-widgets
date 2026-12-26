@@ -6,9 +6,9 @@
 
 ---
 
-## v1.4.0 candidate regression additions (not yet executed)
+## v1.4.0 regression additions (**PASS** — `#51962158621`, `94/94` total)
 
-`V140RegressionTest`: six tests cover profile opt-in content and preservation, external backdrop stripping, malformed/oversized/unknown profile rejection, exact cache keys and trim, finite bitmap dimensions, and packed blur equivalence against a naive separable reference. CI must execute every test. Manual profile export/import (including rotation, cancellation, mismatch, removed target and existing content preservation), actual pixel contrast, and render/memory/battery benchmarks are required separately.
+`V140RegressionTest` (`8` tests): profile opt-in content and preservation, external backdrop stripping, malformed/oversized/unknown/wrong-type profile rejection, exact cache keys and generation-guarded trim, finite bitmap dimensions, packed blur equivalence against a naive separable reference, deleted/unowned target rejection + global/override state preservation, and invalid crop / `NaN` / duplicate & unknown stack slides / multibyte UTF-8 > `256 KB` rejection. Manual profile export/import UI flows (rotation, cancellation, mismatch, removed target), screenshot pixel contrast, and render/memory/battery benchmarks remain pending on physical devices.
 
 ## 1. Automated Unit & Robolectric Regression Suite
 
