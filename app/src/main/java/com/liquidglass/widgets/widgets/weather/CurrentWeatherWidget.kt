@@ -35,22 +35,29 @@ class CurrentWeatherWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = 25f)
 
         val units = prefs.getUnitsConfig()
-        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
+        val ov = prefs.getWidgetOverride(appWidgetId)
+        val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
+        val st = snap.status()
         val glyph = AppleStyleIconSet.wmoCodeToGlyph(snap.weatherCode, snap.isDay)
+        val cityLabel = when {
+            !ov.instanceCityName.isNullOrBlank() -> ov.instanceCityName
+            snap.hasData -> snap.cityName
+            else -> units.cityName
+        }
 
         rv.setImageViewBitmap(R.id.wx_icon, AppleStyleIconSet.renderWeatherGlyph(glyph, if (isStrip) 96 else 120))
-        applyHeaderStyle(rv, R.id.wx_city, if (snap.hasData) snap.cityName else units.cityName, palette)
+        applyHeaderStyle(rv, R.id.wx_city, cityLabel, palette)
         if (!isStrip) {
             rv.setViewVisibility(R.id.wx_badge, if (sizeClass == WidgetSizeClass.COMPACT_SQUARE) View.GONE else View.VISIBLE)
-            rv.setTextViewText(R.id.wx_badge, if (snap.lastError != null) "Offline" else if (snap.hasData) "Today" else "Sync")
+            rv.setTextViewText(R.id.wx_badge, st.shortBadge)
             rv.setTextColor(R.id.wx_badge, palette.accentColor)
         }
         if (!snap.hasData) {
             rv.setTextViewText(R.id.wx_temp, "—")
             rv.setTextColor(R.id.wx_temp, palette.primaryText)
-            rv.setTextViewText(R.id.wx_condition, if (snap.lastError != null) "Offline" else "Waiting for data")
+            rv.setTextViewText(R.id.wx_condition, st.shortBadge)
             rv.setTextColor(R.id.wx_condition, palette.secondaryText)
-            rv.setTextViewText(R.id.wx_meta, "Tap to refresh")
+            rv.setTextViewText(R.id.wx_meta, snap.lastError ?: st.message ?: "Tap to sync")
             rv.setTextColor(R.id.wx_meta, palette.tertiaryText)
         } else {
             rv.setTextViewText(R.id.wx_temp, UnitConverter.formatTemp(snap.currentTempC, units.useFahrenheit))
@@ -64,7 +71,10 @@ class CurrentWeatherWidget : BaseGlassWidgetProvider() {
             } else {
                 "Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)} · ${snap.humidityPct}%"
             }
-            rv.setTextViewText(R.id.wx_meta, if (snap.lastError != null) "Cached · $hl" else hl)
+            val meta = if (st.state != com.liquidglass.widgets.core.data.DataState.FRESH) {
+                "${st.shortBadge} · $hl"
+            } else hl
+            rv.setTextViewText(R.id.wx_meta, meta)
             rv.setTextColor(R.id.wx_meta, palette.tertiaryText)
         }
 

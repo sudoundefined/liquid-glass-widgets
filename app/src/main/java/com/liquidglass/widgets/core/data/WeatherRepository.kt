@@ -188,10 +188,180 @@ class WeatherRepository(
             cached.locationKey.isNotBlank() &&
             cached.locationKey == expectedKey &&
             isCacheFresh(cached.updatedAtMs, nowMs)
+
+        /** Pure JVM helper returning validated city cache key only when coords are resolved. */
+        fun locationKeyForInstance(override: WidgetConfigOverride): String? {
+            val city = override.instanceCityName?.trim().orEmpty()
+            val lat = override.instanceLat
+            val lon = override.instanceLon
+            if (city.isEmpty() || lat == null || lon == null) return null
+            if (lat.isNaN() || lon.isNaN() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+            return cityLocationKey(city, lat, lon)
+        }
+
+        /** Pure JVM helper to deduplicate weather instance requests by resolved locationKey. */
+        fun groupInstancesByLocationKey(
+            instances: List<Pair<Int, WidgetConfigOverride>>
+        ): Map<String, List<Pair<Int, WidgetConfigOverride>>> {
+            val grouped = linkedMapOf<String, MutableList<Pair<Int, WidgetConfigOverride>>>()
+            instances.forEach { pair ->
+                val key = locationKeyForInstance(pair.second) ?: return@forEach
+                grouped.getOrPut(key) { mutableListOf() }.add(pair)
+            }
+            return grouped
+        }
     }
 
     fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Reads weather strictly for a specific widget instance.
+     * NEVER substitutes global weather under an instance's custom city name.
+     */
+    suspend fun getWeatherForWidget(
+        appWidgetId: Int,
+        forceRefresh: Boolean = false
+    ): WeatherSnapshot = withContext(Dispatchers.IO) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            return@withContext getWeather(forceRefresh = forceRefresh)
+        }
+        val ov = prefs.getWidgetOverride(appWidgetId)
+        val instCity = ov.instanceCityName?.trim().orEmpty()
+        if (instCity.isEmpty()) {
+            return@withContext getWeather(forceRefresh = forceRefresh)
+        }
+        val locKey = locationKeyForInstance(ov)
+            ?: return@withContext WeatherSnapshot(
+                cityName = instCity,
+                updatedAtMs = 0L,
+                lastError = "Re-select city in Configure to verify coordinates"
+            )
+        val cached = prefs.getInstanceWeatherCache(appWidgetId)
+        val matchingCache = cached?.takeIf { it.locationKey == locKey }
+        if (!forceRefresh) {
+            return@withContext matchingCache ?: WeatherSnapshot(
+                cityName = instCity,
+                updatedAtMs = 0L,
+                lastError = "Waiting for sync",
+                locationKey = locKey,
+                resolvedLat = ov.instanceLat,
+                resolvedLon = ov.instanceLon
+            )
+        }
+        val fetched = fetchWeatherForLocation(
+            cityName = instCity,
+            lat = ov.instanceLat!!,
+            lon = ov.instanceLon!!,
+            locationKey = locKey,
+            existingCache = matchingCache,
+            includeForecastAndAqi = true
+        )
+        prefs.saveInstanceWeatherCache(appWidgetId, fetched)
+        if (fetched.hasData && fetched.lastError == null) {
+            prefs.recordFetchSuccess(appWidgetId, fetched.updatedAtMs)
+        }
+        fetched
+    }
+
+    suspend fun fetchWeatherForLocation(
+        cityName: String,
+        lat: Double,
+        lon: Double,
+        locationKey: String = cityLocationKey(cityName, lat, lon),
+        existingCache: WeatherSnapshot? = null,
+        includeForecastAndAqi: Boolean = true
+    ): WeatherSnapshot = withContext(Dispatchers.IO) {
+        runCatching {
+            val forecastUrl = if (includeForecastAndAqi) {
+                "https://api.open-meteo.com/v1/forecast" +
+                    "?latitude=$lat&longitude=$lon" +
+                    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
+                    "&hourly=temperature_2m,precipitation_probability,weather_code,is_day" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max" +
+                    "&forecast_days=5&forecast_hours=12&timezone=auto"
+            } else {
+                "https://api.open-meteo.com/v1/forecast" +
+                    "?latitude=$lat&longitude=$lon" +
+                    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
+                    "&timezone=auto"
+            }
+            val forecastJson = httpGet(forecastUrl)
+            val aqiJson = if (includeForecastAndAqi) {
+                val aqiUrl = "https://air-quality-api.open-meteo.com/v1/air-quality" +
+                    "?latitude=$lat&longitude=$lon&current=us_aqi&timezone=auto"
+                runCatching { httpGet(aqiUrl) }.getOrNull()
+            } else null
+
+            parseForecastAndAqi(
+                cityName = cityName,
+                forecastJson = forecastJson,
+                aqiJson = aqiJson,
+                locationKey = locationKey,
+                resolvedLat = lat,
+                resolvedLon = lon,
+                isGpsResolved = false
+            )
+        }.getOrElse { err ->
+            if (existingCache != null && existingCache.hasData && existingCache.locationKey == locationKey) {
+                existingCache.copy(lastError = err.message ?: "Offline")
+            } else {
+                WeatherSnapshot(
+                    cityName = cityName,
+                    updatedAtMs = 0L,
+                    lastError = err.message ?: "Offline",
+                    locationKey = locationKey,
+                    resolvedLat = lat,
+                    resolvedLon = lon
+                )
+            }
+        }
+    }
+
+    /**
+     * Fetches weather for all placed weather widget instances that specify custom cities,
+     * deduplicating HTTP requests when multiple widgets share the same city coordinates.
+     */
+    suspend fun syncDeduplicatedInstanceCities(
+        instances: List<Pair<Int, WidgetConfigOverride>>,
+        globalSnapshot: WeatherSnapshot? = null
+    ): Int = withContext(Dispatchers.IO) {
+        val grouped = groupInstancesByLocationKey(instances)
+        var fetchedCount = 0
+        grouped.forEach { (locKey, group) ->
+            val firstOv = group.first().second
+            val city = firstOv.instanceCityName!!.trim()
+            val lat = firstOv.instanceLat!!
+            val lon = firstOv.instanceLon!!
+            val reuseGlobal = globalSnapshot != null &&
+                globalSnapshot.hasData &&
+                globalSnapshot.lastError == null &&
+                globalSnapshot.locationKey == locKey
+            val snap = if (reuseGlobal) {
+                globalSnapshot!!.copy(cityName = city)
+            } else {
+                val existing = group.mapNotNull { (id, _) ->
+                    prefs.getInstanceWeatherCache(id)?.takeIf { it.locationKey == locKey && it.hasData }
+                }.maxByOrNull { it.updatedAtMs }
+                fetchedCount++
+                fetchWeatherForLocation(
+                    cityName = city,
+                    lat = lat,
+                    lon = lon,
+                    locationKey = locKey,
+                    existingCache = existing,
+                    includeForecastAndAqi = true
+                )
+            }
+            group.forEach { (widgetId, _) ->
+                prefs.saveInstanceWeatherCache(widgetId, snap)
+                if (snap.hasData && snap.lastError == null) {
+                    prefs.recordFetchSuccess(widgetId, snap.updatedAtMs)
+                }
+            }
+        }
+        fetchedCount
+    }
 
     suspend fun getWeather(forceRefresh: Boolean = false): WeatherSnapshot = withContext(Dispatchers.IO) {
         val cached = prefs.getWeatherCache()
@@ -293,32 +463,16 @@ class WeatherRepository(
         if (!forceRefresh && isCacheValidForLocation(cached, locKey)) {
             return@withContext cached
         }
-        return@withContext runCatching {
-            val url = "https://api.open-meteo.com/v1/forecast" +
-                "?latitude=${units.secondaryLat}&longitude=${units.secondaryLon}" +
-                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
-                "&timezone=auto"
-            val forecastJson = httpGet(url)
-            val snap = parseForecastAndAqi(
-                cityName = city,
-                forecastJson = forecastJson,
-                aqiJson = null,
-                locationKey = locKey,
-                resolvedLat = units.secondaryLat,
-                resolvedLon = units.secondaryLon,
-                isGpsResolved = false
-            )
-            prefs.saveSecondaryWeatherCache(snap)
-            snap
-        }.getOrElse { err ->
-            val failed = if (cached.locationKey == locKey && cached.hasData) {
-                cached.copy(lastError = err.message ?: "Offline")
-            } else {
-                WeatherSnapshot(cityName = city, updatedAtMs = 0L, lastError = err.message ?: "Offline", locationKey = locKey)
-            }
-            prefs.saveSecondaryWeatherCache(failed)
-            failed
-        }
+        val fetched = fetchWeatherForLocation(
+            cityName = city,
+            lat = units.secondaryLat,
+            lon = units.secondaryLon,
+            locationKey = locKey,
+            existingCache = cached.takeIf { it.locationKey == locKey },
+            includeForecastAndAqi = false
+        )
+        prefs.saveSecondaryWeatherCache(fetched)
+        fetched
     }
 
     suspend fun searchCities(query: String): List<GeoCity> = withContext(Dispatchers.IO) {

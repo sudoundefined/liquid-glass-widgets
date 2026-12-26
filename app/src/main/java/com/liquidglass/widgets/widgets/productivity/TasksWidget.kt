@@ -28,29 +28,39 @@ class TasksWidget : BaseGlassWidgetProvider() {
         val tasks = prefs.getTasksForWidget(appWidgetId)
         val rowIds = listOf(R.id.tsk_1, R.id.tsk_2, R.id.tsk_3)
         var doneCount = 0
-        rowIds.forEachIndexed { idx, viewId ->
-            val item = tasks.getOrNull(idx)
-            if (item != null) {
-                if (item.done) doneCount++
-                rv.setTextViewText(viewId, "${if (item.done) "☑" else "☐"}  ${item.title}")
-                rv.setTextColor(viewId, if (item.done) palette.tertiaryText else palette.primaryText)
-                rv.setTextViewTextSize(viewId, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(12f, ov.textScalePct))
-                rv.setOnClickPendingIntent(
-                    viewId,
-                    actionPendingIntent(
-                        context,
-                        WidgetActionReceiver.ACTION_TASK_TOGGLE,
-                        appWidgetId,
-                        extraKey = WidgetActionReceiver.EXTRA_ITEM_INDEX,
-                        extraValue = idx.toString(),
-                        requestCodeOffset = idx + 1
+        if (tasks.isEmpty()) {
+            rv.setTextViewText(R.id.tsk_1, "No tasks — tap header to add")
+            rv.setTextColor(R.id.tsk_1, palette.tertiaryText)
+            rv.setTextViewTextSize(R.id.tsk_1, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(11f, ov.textScalePct))
+            rv.setOnClickPendingIntent(R.id.tsk_1, configPendingIntent(context, appWidgetId))
+            rv.setTextViewText(R.id.tsk_2, "")
+            rv.setTextViewText(R.id.tsk_3, "")
+            rv.setTextViewText(R.id.tsk_header, "TASKS · EMPTY")
+        } else {
+            rowIds.forEachIndexed { idx, viewId ->
+                val item = tasks.getOrNull(idx)
+                if (item != null) {
+                    if (item.done) doneCount++
+                    rv.setTextViewText(viewId, "${if (item.done) "☑" else "☐"}  ${item.title}")
+                    rv.setTextColor(viewId, if (item.done) palette.tertiaryText else palette.primaryText)
+                    rv.setTextViewTextSize(viewId, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(12f, ov.textScalePct))
+                    rv.setOnClickPendingIntent(
+                        viewId,
+                        actionPendingIntent(
+                            context,
+                            WidgetActionReceiver.ACTION_TASK_TOGGLE,
+                            appWidgetId,
+                            extraKey = WidgetActionReceiver.EXTRA_ITEM_INDEX,
+                            extraValue = idx.toString(),
+                            requestCodeOffset = idx + 1
+                        )
                     )
-                )
-            } else {
-                rv.setTextViewText(viewId, "")
+                } else {
+                    rv.setTextViewText(viewId, "")
+                }
             }
+            rv.setTextViewText(R.id.tsk_header, "TASKS · $doneCount/${tasks.take(3).size} DONE")
         }
-        rv.setTextViewText(R.id.tsk_header, "TASKS · $doneCount/${tasks.take(3).size} DONE")
         rv.setTextColor(R.id.tsk_header, palette.accentColor)
         rv.setTextViewTextSize(R.id.tsk_header, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
         rv.setOnClickPendingIntent(R.id.tsk_header, configPendingIntent(context, appWidgetId))

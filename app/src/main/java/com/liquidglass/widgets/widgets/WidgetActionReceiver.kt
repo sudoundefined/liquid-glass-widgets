@@ -141,6 +141,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
                     }
                     ACTION_REFRESH_WEATHER -> {
                         val now = System.currentTimeMillis()
+                        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                            prefs.recordRefreshRequested(appWidgetId, now)
+                        }
                         if ((now - lastManualWeatherRefreshMs) >= WEATHER_REFRESH_DEBOUNCE_MS) {
                             lastManualWeatherRefreshMs = now
                             SyncWorkers.enqueueOneTimeWeatherSync(context)
