@@ -3,7 +3,7 @@
 **Effective Date:** December 26, 2026  
 **Working App Name:** Glasora (`Glasora: Glass Widgets` — pending final trademark & owner approval)  
 **Package ID:** `com.liquidglass.widgets`  
-**Version:** `1.3.1` (`versionCode = 5`)  
+**Version:** `1.4.0` (`versionCode = 8`)  
 **Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
 
 ## 1. Summary
@@ -15,7 +15,7 @@ Glasora is a privacy-first, ad-free Android 14+ home-screen personalization stud
 - **No developer-operated servers or cloud analytics.**
 - **No precise GPS (`ACCESS_FINE_LOCATION`) or background location permissions.**
 - **No Health Connect permission or cloud health sync.**
-- **Paid features (`Glasora Pro`) are currently disabled** — zero in-app purchases or payment collection in `v1.3.1`.
+- **Paid features (`Glasora Pro`) are currently disabled** — zero in-app purchases or payment collection in `v1.4.0`.
 - **Preferences, presets, collections, custom card templates, mesh wallpapers, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
 
 ## 2. Information Accessed & How It Is Used

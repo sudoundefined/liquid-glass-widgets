@@ -1,11 +1,11 @@
 # Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
 
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.0` candidate, `versionCode = 8`, API 34–36, **`35` widgets frozen**)
-**Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
-**Baseline:** `main` @ `8c3b826` (`v1.3.1`, `versionCode = 5`) → Stabilization PR `stabilize/v1.3.2-p0-p1` @ `c70685e` (`v1.3.2`, `versionCode = 6`; see [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) and [docs/archive/](docs/archive/))
+**Canonical Production App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.0`, `versionCode = 8`, `main` @ `1926ade`, API 34–36, **`35` widgets frozen**)
+**Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)  
+**Progression:** `v1.3.1` (`8c3b826`, `versionCode = 5`) → `v1.3.2` (`17561e0`, `versionCode = 6`) → `v1.3.3` (`9191859`, `versionCode = 7`) → **`v1.4.0` (`1926ade`, `versionCode = 8`, PR #15 merged)**
 
-## v1.4.0 — Architecture and performance (`feat/v1.4.0-architecture-performance` @ `7342e23`, PR #15 open)
+## v1.4.0 — Architecture and performance (PR #15 merged @ `1926ade`)
 
 | Priority | Item | Current Status |
 |---|---|---|
@@ -16,7 +16,7 @@
 | P1 | Measured quality | **PENDING** — physical-device render timing, PSS/memory, idle battery, actual pixel contrast, screenshot visual inspection, and TalkBack/16 KB runtime evidence. |
 | P2 | Remaining portability | **PLANNED** — multi-widget bundle mapping, advanced custom meshes/templates, and other instance content require a separate scoped design. |
 
-See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md). Verified by [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`94/94` Android tests, `7/7` Python tests, `194` lint warnings / `0` errors, `16 KB` static OK, artifact `Glasora-v1.4.0-qa1` / `17917871083`).
+See [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) and [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md). Verified by post-merge `main` CI [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) (`1926ade`, artifact `17919245834`) and full emulator matrix [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`7342e23`, `94/94` Android tests, `7/7` Python tests, `194` lint warnings / `0` errors, `16 KB` static OK, artifact `Glasora-v1.4.0-qa1` / `17917871083`).
 
 ## v1.3.3 — Release readiness (merged; latest build verified)
 

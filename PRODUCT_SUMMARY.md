@@ -3,7 +3,7 @@
 > **Tagline:** *Your screen, in a new light.*  
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
 > **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **`v1.4.0` (PR #15 open):** `versionCode = 8` @ `7342e23` · **Verified `main`:** `91918590` (PR #14 merged)
+> **Package ID:** `com.liquidglass.widgets` · **`v1.4.0` (PR #15 merged):** `versionCode = 8` · **Verified `main`:** `1926ade` ([CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472))
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -17,13 +17,13 @@
 | **Glasora `v1.2` RC1 (previous)** | `1.2.0` (`v1.2.0-rc1-qa`) | `com.liquidglass.widgets` | `66,342,727` B | `62489a898b440dd722e9def81dc6c2d1e7df71c0330cd498dba1d6fa8a70d698` | [**Download Glasora-v1.2.0-rc1-qa.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.2.0-rc1-qa/Glasora-v1.2.0-rc1-qa.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-rc1-qa) |
 
 > **Install note:** QA APKs are **debug-signed (v2)** for sideload testing on Android 14+ (API 34+). Ephemeral CI runner certs differ per run until stable `QA_KEYSTORE_B64` / `QA_CERT_SHA256` secrets are configured (see [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) & [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md)). No production `.aab` has been built because `RELEASE_STORE_*` secrets are not yet configured.  
-> **Verification:** Historical `v1.3.1` release CI [`#51931833043`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931833043). Current `v1.4.0` PR #15 CI artifact **`Glasora-v1.4.0-qa1`** (`17917871083`) is verified in [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621).
+> **Verification:** Historical `v1.3.1` release CI [`#51931833043`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931833043). Current `v1.4.0` post-merge `main` artifact **`Glasora-v1.4.0-qa1`** (`17919245834`) is verified in [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472); full emulator matrix artifact (`17917871083`) is verified in [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621).
 
 ---
 
-## v1.4.0 architecture/performance (PR #15 open — verified on CI & emulators)
+## v1.4.0 architecture/performance (PR #15 merged @ `1926ade` — verified on CI & emulators)
 
-The catalog remains frozen at 35. Portable per-instance profiles, exact striped render caching, lower blur allocations, and preference-flow deduplication passed [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621): **`94/94` Android unit tests**, **`7/7` Python tests**, **`194` lint warnings / `0` errors**, **`35` providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, and **API 34/35/36 `BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resizes, `1` duplicate clock, `0` fatals, `0` ANRs, `PAGE_SIZE=4096`). Named debug QA artifact **`Glasora-v1.4.0-qa1`** (`17917871083`, `67,180,264` B, SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3`, ephemeral debug cert). See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md).
+The catalog remains frozen at 35. Portable per-instance profiles, exact striped render caching, lower blur allocations, and preference-flow deduplication passed post-merge `main` CI [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) (`1926ade`, artifact **`Glasora-v1.4.0-qa1`** / `17919245834`, SHA-256 `b891ac4bc8d44f9a28e3d273de1483c9dc012f6b16a1e9179a9ec17628133ec7`) and full emulator matrix [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`7342e23`): **`94/94` Android unit tests**, **`7/7` Python tests**, **`194` lint warnings / `0` errors**, **`35` providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, and **API 34/35/36 `BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resizes, `1` duplicate clock, `0` fatals, `0` ANRs, `PAGE_SIZE=4096`). Named matrix artifact: **`Glasora-v1.4.0-qa1`** (`17917871083`, `67,180,264` B, SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3`, ephemeral debug cert). See [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) and [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md).
 
 **Remaining:** No release tag or production `.aab` published (`0` secrets configured); historical cross-version upgrade (`NOT_RUN`), rendered pixel-contrast inspection, device benchmarks, physical-device QA, and Play prerequisites remain pending.
 
