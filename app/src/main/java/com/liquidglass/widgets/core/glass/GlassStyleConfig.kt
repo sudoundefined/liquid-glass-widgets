@@ -260,14 +260,14 @@ object GlassPaletteResolver {
             GlassMaterial.FROSTED -> if (effectiveDark) Color.rgb(232, 240, 255) else Color.rgb(255, 255, 255)
             GlassMaterial.SATIN -> if (effectiveDark) Color.rgb(200, 216, 240) else Color.rgb(242, 246, 252)
             GlassMaterial.CRYSTAL -> if (effectiveDark) Color.rgb(228, 239, 253) else Color.rgb(250, 253, 255)
-            GlassMaterial.ADAPTIVE -> if (effectiveDark) Color.rgb(228, 239, 253) else Color.rgb(255, 255, 255)
+            GlassMaterial.ADAPTIVE -> if (effectiveDark) Color.rgb(18, 32, 60) else Color.rgb(255, 255, 255)
         }
         val baseBottom = when (config.glassMaterial) {
             GlassMaterial.OBSIDIAN, GlassMaterial.SMOKED -> Color.rgb(27, 41, 78)       // #1b294e
             GlassMaterial.PEARL -> Color.rgb(232, 238, 250)
             GlassMaterial.CLEAR -> Color.rgb(219, 248, 242)                             // #dbf8f2
             GlassMaterial.FROSTED -> if (effectiveDark) Color.rgb(196, 216, 238) else Color.rgb(231, 248, 239)
-            else -> if (effectiveDark) Color.rgb(167, 201, 218) else Color.rgb(219, 248, 242)
+            else -> if (effectiveDark) Color.rgb(24, 42, 74) else Color.rgb(219, 248, 242)
         }
 
         val tintedTop = if (useTint) blendArgb(baseTop, resolvedAccent, tint * 0.45f) else baseTop
@@ -346,7 +346,7 @@ object GlassPaletteResolver {
                 primaryText = decision?.primaryTextColor ?: Color.parseColor("#102D46"),
                 secondaryText = decision?.secondaryTextColor ?: Color.parseColor("#2D4D68"),
                 tertiaryText = decision?.tertiaryTextColor ?: Color.argb(176, 45, 77, 104),
-                accentColor = if (config.accentKey == "Dynamic" || config.accentKey == "Mint") Color.parseColor("#156B5D") else resolvedAccent,
+                accentColor = if (config.accentKey == "Mint") Color.parseColor("#156B5D") else resolvedAccent,
                 accentSecondary = resolvedSecondary,
                 trackColor = Color.argb(38, 16, 45, 70),
                 pillSurface = Color.argb(74, 255, 255, 255),
