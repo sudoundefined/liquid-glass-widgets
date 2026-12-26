@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -120,7 +121,7 @@ fun SettingsScreen(
     var city2Results by remember { mutableStateOf<List<GeoCity>>(emptyList()) }
     var showDiagnosticsDialog by remember { mutableStateOf(false) }
     var diagnosticsText by remember { mutableStateOf("") }
-    var cacheMb by remember { mutableIntStateOf(ProceduralWallpaperGenerator.estimatedCacheMb()) }
+    var cacheMb by remember { mutableFloatStateOf(ProceduralWallpaperGenerator.estimatedCacheMb()) }
     var permTick by remember { mutableIntStateOf(0) }
     var pendingBackup by remember { mutableStateOf<LiquidGlassBackupPayload?>(null) }
 
