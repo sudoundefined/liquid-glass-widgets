@@ -15,7 +15,7 @@ class WorldClockWidget : BaseGlassWidgetProvider() {
 
     companion object {
         fun formatUtcOffset(offsetId: String): String = when {
-            offsetId == "Z" || offsetId.isBlank() -> "UTC"
+            offsetId == "Z" || offsetId == "+00:00" || offsetId == "-00:00" || offsetId.isBlank() -> "UTC"
             offsetId.endsWith(":00") -> "UTC${offsetId.removeSuffix(":00")}"
             else -> "UTC$offsetId"
         }

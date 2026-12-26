@@ -103,9 +103,30 @@ class RcRegressionTest {
         val presets = (1..120).joinToString(",") { idx ->
             """{"id":"p$idx","name":"P$idx","state":{"theme":"midnight","material":"Clear","finish":"Crystal","opacity":30,"blur":16,"rounding":24}}"""
         }
-        val manyPresetsJson = """{"name":"Bulk","version":2,"snapshot":{},"presets":[$presets]}"""
+        val manyPresetsJson = """
+            {
+              "name": "Bulk",
+              "version": 2,
+              "snapshot": {"theme":"midnight","material":"Adaptive","finish":"Frosted","opacity":30,"blur":20,"rounding":24,"accent":"Dynamic"},
+              "appearance": "DARK",
+              "dynamicColor": true,
+              "widgetSize": "AUTO",
+              "refreshMinutes": 30,
+              "batterySaver": false,
+              "city": "Pune",
+              "useFahrenheit": false,
+              "use24HourClock": true,
+              "dateFormat": "EEE, MMM d",
+              "baseCurrency": "USD",
+              "targetCurrency": "EUR",
+              "bedsideMode": "Extra Dim",
+              "bedsideEnabled": true,
+              "bedsideQuickTile": true,
+              "presets": [$presets]
+            }
+        """.trimIndent()
         val parsed = BackupValidator.parseAndValidate(manyPresetsJson).getOrThrow()
-        assertTrue(parsed.presets.size <= BackupValidator.MAX_PRESETS)
+        assertEquals(BackupValidator.MAX_PRESETS, parsed.presets.size)
 
         assertTrue(PresetValidator.parseAndValidate("").isFailure)
         assertTrue(PresetValidator.parseAndValidate("{invalid").isFailure)
