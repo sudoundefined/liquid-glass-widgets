@@ -3,15 +3,20 @@
 > *Your screen, in a new light.*  
 > A premium, privacy-first Android home-screen personalization studio.
 
-Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.3.3` release-readiness candidate / `versionCode = 7`; last verified baseline: `main` at `17561e0`, `v1.3.2`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
+Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.4.0` PR #15 open / `versionCode = 8` @ `7342e23`; last merged `main`: `91918590`, `v1.3.3`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
 
-- **Latest Published QA Download (`v1.3.1`):** [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) *(debug-signed sideload only; `v1.3.2-qa1` tag awaits `QA_KEYSTORE_B64` & `QA_CERT_SHA256` secrets)*
+- **Latest Published QA Download (`v1.3.1`):** [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) *(debug-signed sideload only; `v1.4.0` CI artifact `Glasora-v1.4.0-qa1` is on [Run #51962158621](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621), release tag awaits `QA_KEYSTORE_B64` & `QA_CERT_SHA256` secrets)*
 - **Brand Guidelines:** [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) *(pre-release trademark & Play Store name availability check pending)*
-- **Full Summaries:** [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) · [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
+- **Full Summaries:** [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) · [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) · [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## Release-readiness candidate (v1.3.3)
+## Architecture and performance (`v1.4.0`, PR #15 open)
 
-See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) for CI gates, stable QA signing, real widget-host testing, and remaining manual QA. No v1.3.3 build or release is claimed until CI evidence exists.
+Portable per-instance profiles (appearance by default; optional supported personal content), exact striped render cache keys, lower blur allocations, and preference-flow deduplication. See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md).
+
+- **Verified (`7342e23`):** [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`workflow_dispatch`, `run_emulator=true`) — **`94/94` Android unit tests**, **`7/7` Python tests**, **`194` lint warnings / `0` errors**, **`35` providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, API 34/35/36 **`BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resizes, `1` duplicate clock, `0` fatals, `0` ANRs, `PAGE_SIZE=4096`). Named artifact: **`Glasora-v1.4.0-qa1`** (`17917871083`, `67,180,264` B, SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3`, ephemeral debug cert).
+- **Still pending:** Stable QA signing secrets / release tag, historical upgrade test (`NOT_RUN`), production `.aab`, screenshot pixel-contrast review, benchmarks, and physical-device / Play Store prerequisites.
+
+See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) for the unchanged release gates.
 
 ## Highlights (v1.3.1 and later)
 

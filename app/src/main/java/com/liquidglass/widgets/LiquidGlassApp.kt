@@ -28,8 +28,9 @@ class LiquidGlassApp : Application() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         GlassBitmapCache.trim(level)
-        if (level >= 40) {
-            ProceduralWallpaperGenerator.clearCache()
+        ProceduralWallpaperGenerator.trimMemory(level)
+        if (com.liquidglass.widgets.core.glass.BitmapCacheTrimPolicy.targetBytes(level, 1_000) < 1_000) {
+            com.liquidglass.widgets.studio.components.MeshPreviewBitmapCache.clear()
         }
     }
 

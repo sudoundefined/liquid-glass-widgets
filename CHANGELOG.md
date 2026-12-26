@@ -1,6 +1,18 @@
 # Glasora — Changelog
 
-## `v1.3.3` — Release-readiness candidate (unverified Android build)
+## `v1.4.0` — Architecture & performance (2026-12-26, `feat/v1.4.0-architecture-performance` @ `7342e23`, PR #15 open)
+
+- Version code 8; no new dependencies, permissions or widget providers.
+- Portable widget profile v1: user chooses a matching placed instance; appearance-only default and explicit optional personal content. No local widget identifiers, photo grants, coordinates, timers or caches in the wire schema.
+- Exact card cache keys, duplicate render suppression, trim-aware invalidation, reduced blur-buffer allocations, finite bitmap geometry, and dedicated flip-clock palette/mesh inputs.
+- Raw preference-flow deduplication before JSON decoding, snapshot-based style/mesh resolution, skip defaults for unplaced types.
+- **Verified:** [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`workflow_dispatch`, `run_emulator=true`), [`#51962159236`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962159236) (`pull_request`), [`#51962134021`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962134021) (`push`) — **`94/94` Android unit tests** (`+6` patch + `+2` extra in `V140RegressionTest.kt`), **`7/7` Python tests**, **`194` lint warnings / `0` errors**, **`35` providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, API 34/35/36 **`BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resize updates, `1` duplicate clock, `0` fatals, `0` ANRs, `5/5` valid PNGs, `PAGE_SIZE=4096`). Named debug QA artifact **`Glasora-v1.4.0-qa1`** (`17917871083`, `67,180,264` B, SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3`, ephemeral debug cert).
+- **Still pending:** Stable QA signing secrets / release tag, historical cross-version upgrade (`NOT_RUN`), production `.aab`, visual screenshot/pixel-contrast review, benchmarks, physical-device QA, and Play prerequisites. See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md).
+
+## `v1.3.3` — Release readiness & UI virtualization (build verified; merged PR #13 and #14)
+
+[CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981): 86 Android unit tests, 7 Python tests, 194 lint warnings / 0 errors, 35 providers and static 16 KB checks passed. The manual bound-host matrix [#51946215659](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51946215659) passed API 34/35/36 on the earlier PR #13 head, not the latest main. All three emulators used 4 KB runtime pages.
+
 
 - Version code 7; no catalog, manifest permissions, dependencies or package changes.
 - Fail-closed QA fingerprint, package/version/tag and historical APK checksum checks; QA prerelease requires same-commit, stable-signed API 34–36 emulator matrix evidence.
@@ -8,7 +20,7 @@
 - Optional historical APK upgrade on disposable emulators verifies older versionCode, same signer and private app-data marker; not a complete DataStore migration test.
 - Production bundle checksum/artifact output and configured certificate identity check.
 - Corrected alpha-aware estimated text/accent contrast and Studio estimate labeling. Actual rendered-pixel contrast remains unverified.
-- See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Candidate Android CI and physical devices are pending.
+- See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Same-commit emulator verification and physical devices are pending.
 
 ## `v1.3.2` — P0/P1 Stabilization (2026-12-26, PR #12 merged at `17561e0`)
 

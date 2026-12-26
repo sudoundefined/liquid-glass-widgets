@@ -32,7 +32,8 @@ data class WallpaperPreset(
  */
 object ProceduralWallpaperGenerator {
 
-    private val bitmapCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    private const val CACHE_BYTES = 16 * 1024 * 1024
+    private val bitmapCache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
 
@@ -208,6 +209,11 @@ object ProceduralWallpaperGenerator {
             }
         }
         return bmp
+    }
+
+    fun trimMemory(level: Int) {
+        val target = BitmapCacheTrimPolicy.targetBytes(level, CACHE_BYTES)
+        if (target < CACHE_BYTES) synchronized(bitmapCache) { bitmapCache.trimToSize(target) }
     }
 
     fun clearCache() {

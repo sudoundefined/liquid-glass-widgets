@@ -161,7 +161,7 @@ object BackupValidator {
     }
 
     // Bound nesting before invoking the serialization parser, including unknown fields.
-    private fun validateNesting(raw: String) {
+    internal fun validateNesting(raw: String) {
         var depth = 0
         var inString = false
         var escaped = false

@@ -363,6 +363,28 @@ jobs:
             app/build/reports/lint-results-debug.xml
           if-no-files-found: error
 
+      - name: Package named debug QA APK artifact
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER_NAME="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          OUT="/tmp/Glasora-v${VER_NAME}-qa1.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
+          (cd /tmp && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
+          echo "NAMED_QA_ARTIFACT=Glasora-v${VER_NAME}-qa1" >> "$GITHUB_ENV"
+          echo "NAMED_QA_APK=$OUT" >> "$GITHUB_ENV"
+
+      - name: Upload named debug QA APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAMED_QA_ARTIFACT }}
+          path: |
+            ${{ env.NAMED_QA_APK }}
+            ${{ env.NAMED_QA_APK }}.sha256
+          if-no-files-found: error
+
       - name: Upload reports from failed verification (no APK)
         if: failure()
         uses: actions/upload-artifact@v4

@@ -120,6 +120,10 @@ internal object MeshPreviewBitmapCache {
         return img
     }
 
+    fun clear() {
+        synchronized(cache) { cache.evictAll() }
+    }
+
     fun prewarmThumbnails() {
         ProceduralWallpaperGenerator.presets.forEach { preset ->
             getOrGenerate(preset.id, 320, 192)

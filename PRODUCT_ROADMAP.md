@@ -1,11 +1,26 @@
 # Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
 
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.3` candidate, `versionCode = 7`, API 34–36, **`35` widgets frozen**)
+**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.0` candidate, `versionCode = 8`, API 34–36, **`35` widgets frozen**)
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
 **Baseline:** `main` @ `8c3b826` (`v1.3.1`, `versionCode = 5`) → Stabilization PR `stabilize/v1.3.2-p0-p1` @ `c70685e` (`v1.3.2`, `versionCode = 6`; see [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) and [docs/archive/](docs/archive/))
 
-## v1.3.3 — Release readiness (candidate)
+## v1.4.0 — Architecture and performance (`feat/v1.4.0-architecture-performance` @ `7342e23`, PR #15 open)
+
+| Priority | Item | Current Status |
+|---|---|---|
+| P1 | Portable profile | **PASS (Unit + CI)** — same-type user-selected target, appearance-only default, optional supported content, atomic instance-only restore, no imported local references. |
+| P1 | Renderer | **PASS (Unit + CI + Emu)** — exact optical keys, striped shared render cache, bounded inputs, lower blur allocations, `35/35` host renders & resize updates on API 34/35/36 (`#51962158621`). |
+| P1 | State | **PASS (Unit + CI)** — raw preference flow deduplication before JSON decode; single-snapshot style/mesh resolution. |
+| P0 | Signing / Release | **BLOCKED (Secrets)** — `0` secrets configured; `v1.4.0-qa1` release tag, historical upgrade (`NOT_RUN`), and production `.aab` await owner-controlled keys. |
+| P1 | Measured quality | **PENDING** — physical-device render timing, PSS/memory, idle battery, actual pixel contrast, screenshot visual inspection, and TalkBack/16 KB runtime evidence. |
+| P2 | Remaining portability | **PLANNED** — multi-widget bundle mapping, advanced custom meshes/templates, and other instance content require a separate scoped design. |
+
+See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md). Verified by [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`94/94` Android tests, `7/7` Python tests, `194` lint warnings / `0` errors, `16 KB` static OK, artifact `Glasora-v1.4.0-qa1` / `17917871083`).
+
+## v1.3.3 — Release readiness (merged; latest build verified)
+
+[CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981): 86 Android unit tests, 7 Python tests, 194 lint warnings / 0 errors, 35 providers and static 16 KB checks passed. The manual bound-host matrix [#51946215659](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51946215659) passed API 34/35/36 on the earlier PR #13 head, not the latest main. All three emulators used 4 KB runtime pages.
 
 | Priority | Item | Exit criterion |
 |---|---|---|
@@ -16,7 +31,7 @@
 | P1 | Visual/performance quality | Evaluate actual rendered contrast (not model ratio) and refresh/bitmap/battery benchmarks. |
 | P1 | Portable instance backup | Design opt-in mapping and restore UX, preserve content, never grant imported URIs. Scheduled after release-readiness infrastructure. |
 
-See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Android CI is pending for this candidate.
+See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Full same-commit matrix and store prerequisites remain pending.
 
 ## P0/P1 Stabilization (`v1.3.2`, PR #12 merged on `main` @ `17561e0`)
 
