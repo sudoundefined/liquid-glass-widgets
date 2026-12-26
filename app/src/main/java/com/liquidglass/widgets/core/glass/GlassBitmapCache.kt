@@ -76,6 +76,7 @@ object GlassBitmapCache {
         append(':').append(if (config.smartContrastEnabled) 1 else 0)
         append(':').append(if (config.highContrastGlass) 1 else 0)
         append(':').append(config.customMeshSpecId.orEmpty())
+        append(':').append(config.customMeshSignature.orEmpty())
         append(':').append(if (isDark) 'D' else 'L')
         append(':').append(if (splitCrease) 'S' else 'N')
         append(':').append(accentColor)

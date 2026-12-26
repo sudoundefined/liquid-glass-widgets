@@ -164,7 +164,8 @@ data class GlassStyleConfig(
     // v1.3 Smart Contrast & custom mesh wallpaper support (backward-compatible defaults)
     val smartContrastEnabled: Boolean = true,
     val highContrastGlass: Boolean = false,
-    val customMeshSpecId: String? = null
+    val customMeshSpecId: String? = null,
+    val customMeshSignature: String? = null
 )
 
 data class GlassPalette(
@@ -186,12 +187,19 @@ data class GlassPalette(
     val trackColor: Int,
     val pillSurface: Int,
     val contrastScrimColor: Int = Color.TRANSPARENT,
-    val contrastRatioPrimary: Double = 7.0
+    val contrastRatioPrimary: Double? = null,
+    val contrastRatioSecondary: Double? = null,
+    val contrastRatioAccent: Double? = null,
+    val effectiveBgArgb: Int? = null
 )
 
 object GlassPaletteResolver {
 
-    fun resolve(context: Context, config: GlassStyleConfig): GlassPalette {
+    fun resolve(
+        context: Context,
+        config: GlassStyleConfig,
+        meshSpec: MeshWallpaperSpec? = null
+    ): GlassPalette {
         val systemDark = (context.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val accent = resolveMaterialYouAccent(context, fallback = Color.parseColor("#B8F3DF"))
@@ -200,7 +208,8 @@ object GlassPaletteResolver {
             config = config,
             systemDark = systemDark,
             accent = accent,
-            accentSecondary = accentSecondary
+            accentSecondary = accentSecondary,
+            meshSpec = meshSpec
         )
     }
 
@@ -211,11 +220,16 @@ object GlassPaletteResolver {
         config: GlassStyleConfig,
         systemDark: Boolean,
         accent: Int = Color.parseColor("#0A84FF"),
-        accentSecondary: Int = Color.parseColor("#5AC8FA")
+        accentSecondary: Int = Color.parseColor("#5AC8FA"),
+        meshSpec: MeshWallpaperSpec? = null
     ): GlassPalette {
         val op = config.opacity.coerceIn(0.10f, 0.85f)
         val spec = config.specularIntensity.coerceIn(0f, 1f)
         val tint = config.tintStrength.coerceIn(0f, 0.6f)
+        val safeMesh = meshSpec?.sanitized()
+
+        val wallPreset = ProceduralWallpaperGenerator.findByKey(config.proceduralWallpaperId)
+        val backdropIsLight = safeMesh?.isLight ?: wallPreset.isLight
 
         val effectiveDark = when {
             config.glassMaterial == GlassMaterial.SMOKED ||
@@ -226,23 +240,20 @@ object GlassPaletteResolver {
             config.preset == GlassPreset.LIQUID_CLEAR -> false
             config.autoDayNight -> systemDark
             else -> {
-                // Wallpaper-adaptive: Arctic wallpaper uses light glass + dark ink unless Smoked/Obsidian
-                val wall = ProceduralWallpaperGenerator.findByKey(config.proceduralWallpaperId)
-                if (wall.isLight && config.glassMaterial == GlassMaterial.ADAPTIVE) false else systemDark
+                if (backdropIsLight && config.glassMaterial == GlassMaterial.ADAPTIVE) false else systemDark
             }
         }
 
-        val wallPreset = ProceduralWallpaperGenerator.findByKey(config.proceduralWallpaperId)
         val resolvedAccent = when (config.accentKey) {
             "Mint" -> if (effectiveDark) Color.parseColor("#B8F3DF") else Color.parseColor("#156B5D")
             "Blue" -> Color.parseColor("#0A84FF")
             "Cyan" -> Color.parseColor("#5AC8FA")
             "Indigo" -> Color.parseColor("#7863E4")
-            "Wallpaper auto" -> wallPreset.orb1
+            "Wallpaper auto" -> safeMesh?.nodes?.firstOrNull()?.colorArgb?.toInt() ?: wallPreset.orb1
             else -> accent
         }
         val resolvedSecondary = when (config.accentKey) {
-            "Wallpaper auto" -> wallPreset.orb3
+            "Wallpaper auto" -> safeMesh?.nodes?.getOrNull(1)?.colorArgb?.toInt() ?: wallPreset.orb3
             else -> accentSecondary
         }
 
@@ -293,17 +304,24 @@ object GlassPaletteResolver {
         val midAlpha = (topAlpha * if (isSmoked) 0.94f else 0.42f).coerceIn(0.08f, 0.88f)
         val botAlpha = (topAlpha * if (isSmoked) 1.05f else 0.72f).coerceIn(0.12f, 0.92f)
 
-        val backdropSample = SmartContrastEngine.averageRgb(
-            listOf(wallPreset.baseStart, wallPreset.baseEnd, wallPreset.orb1, wallPreset.orb2)
-        )
+        val backdropSample = if (safeMesh != null) {
+            SmartContrastEngine.meshAverageRgb(safeMesh)
+        } else {
+            SmartContrastEngine.averageRgb(
+                listOf(wallPreset.baseStart, wallPreset.baseEnd, wallPreset.orb1, wallPreset.orb2)
+            )
+        }
         val rawFillTop = withAlpha(tintedTop, topAlpha)
         val rawFillBottom = withAlpha(tintedBottom, botAlpha)
+
+        val preUseLightAccent = if (effectiveDark) resolvedAccent else if (config.accentKey == "Mint") Color.parseColor("#156B5D") else resolvedAccent
         val decision = if (config.smartContrastEnabled || config.highContrastGlass) {
             SmartContrastEngine.resolveDecision(
                 backdropArgb = backdropSample,
                 glassFillArgb = withAlpha(tintedTop, ((topAlpha + botAlpha) * 0.5f).coerceIn(0f, 1f)),
                 readabilityProtection = config.smartContrastEnabled,
-                highContrastGlass = config.highContrastGlass
+                highContrastGlass = config.highContrastGlass,
+                accentArgb = preUseLightAccent
             )
         } else null
 
@@ -329,9 +347,13 @@ object GlassPaletteResolver {
                 trackColor = Color.argb(46, 255, 255, 255),
                 pillSurface = Color.argb(30, 255, 255, 255),
                 contrastScrimColor = decision?.scrimColor ?: Color.TRANSPARENT,
-                contrastRatioPrimary = decision?.contrastRatioPrimary ?: 7.0
+                contrastRatioPrimary = decision?.contrastRatioPrimary,
+                contrastRatioSecondary = decision?.contrastRatioSecondary,
+                contrastRatioAccent = decision?.contrastRatioAccent,
+                effectiveBgArgb = decision?.effectiveBgArgb
             )
         } else {
+            val lightAccent = if (config.accentKey == "Mint") Color.parseColor("#156B5D") else resolvedAccent
             GlassPalette(
                 isDark = false,
                 fillTop = rawFillTop,
@@ -346,12 +368,17 @@ object GlassPaletteResolver {
                 primaryText = decision?.primaryTextColor ?: Color.parseColor("#102D46"),
                 secondaryText = decision?.secondaryTextColor ?: Color.parseColor("#2D4D68"),
                 tertiaryText = decision?.tertiaryTextColor ?: Color.argb(176, 45, 77, 104),
-                accentColor = if (config.accentKey == "Mint") Color.parseColor("#156B5D") else resolvedAccent,
+                accentColor = lightAccent,
                 accentSecondary = resolvedSecondary,
                 trackColor = Color.argb(38, 16, 45, 70),
                 pillSurface = Color.argb(74, 255, 255, 255),
                 contrastScrimColor = decision?.scrimColor ?: Color.TRANSPARENT,
-                contrastRatioPrimary = decision?.contrastRatioPrimary ?: 7.0
+                contrastRatioPrimary = decision?.contrastRatioPrimary,
+                contrastRatioSecondary = decision?.contrastRatioSecondary,
+                contrastRatioAccent = decision?.let {
+                    SmartContrastEngine.contrastRatio(lightAccent or (0xFF shl 24), it.effectiveBgArgb)
+                },
+                effectiveBgArgb = decision?.effectiveBgArgb
             )
         }
     }

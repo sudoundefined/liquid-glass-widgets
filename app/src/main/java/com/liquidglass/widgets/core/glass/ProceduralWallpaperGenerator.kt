@@ -175,8 +175,7 @@ object ProceduralWallpaperGenerator {
         val spec = rawSpec.sanitized()
         val w = width.coerceIn(120, 1440)
         val h = height.coerceIn(160, 3200)
-        val nodeSig = spec.nodes.joinToString("_") { "${(it.xFrac * 100).toInt()},${(it.yFrac * 100).toInt()},${it.colorArgb.toInt()}" }
-        val cacheKey = "mesh_${spec.id}_${w}x${h}_${(spec.intensity * 100).toInt()}_${(spec.softness * 100).toInt()}_$nodeSig"
+        val cacheKey = "mesh_${spec.id}_${w}x${h}_${spec.contentSignature()}"
         val shouldCache = w <= 720 && h <= 1600
         if (shouldCache) {
             synchronized(bitmapCache) {

@@ -19,16 +19,21 @@ data class ContrastDecision(
     val tertiaryTextColor: Int,
     val scrimColor: Int,
     val scrimAlpha: Float,
-    val contrastRatioPrimary: Double
+    val contrastRatioPrimary: Double,
+    val contrastRatioSecondary: Double = 0.0,
+    val contrastRatioAccent: Double? = null,
+    val effectiveBgArgb: Int = 0xFF13223E.toInt()
 ) {
     val meetsWcagAa: Boolean get() = contrastRatioPrimary >= SmartContrastEngine.WCAG_AA_NORMAL
+    val meetsSecondaryAa: Boolean get() = contrastRatioSecondary >= SmartContrastEngine.WCAG_AA_LARGE
 }
 
 /**
- * Glasora Smart Contrast Engine (Phase 3):
+ * Glasora Smart Contrast Engine (Phase 3 / v1.3.1):
  * - WCAG 2.1 relative luminance & contrast ratio computation
  * - Automatic light/dark ink selection against composited glass + wallpaper color
  * - Adaptive scrim solver targeting >= 4.5:1 normal text contrast (7.0:1 in High-Contrast mode)
+ * - Measures primary, secondary, and optional accent contrast against the final composited surface
  * - Bounded LRU cache with zero additional wallpaper permissions required
  */
 object SmartContrastEngine {
@@ -100,20 +105,33 @@ object SmartContrastEngine {
         return samples.map { relativeLuminance(it) }.average()
     }
 
+    /** Computes representative background RGB from a [MeshWallpaperSpec] without allocating a Bitmap. */
+    fun meshAverageRgb(spec: MeshWallpaperSpec): Int {
+        val safe = spec.sanitized()
+        val colors = buildList {
+            add(safe.baseStartArgb.toInt())
+            add(safe.baseEndArgb.toInt())
+            safe.nodes.forEach { add(it.colorArgb.toInt()) }
+        }
+        return averageRgb(colors)
+    }
+
     fun isLightBackdropColor(opaqueBgArgb: Int): Boolean = relativeLuminance(opaqueBgArgb) > 0.42
 
     fun resolveDecision(
         backdropArgb: Int,
         glassFillArgb: Int,
         readabilityProtection: Boolean,
-        highContrastGlass: Boolean
+        highContrastGlass: Boolean,
+        accentArgb: Int? = null
     ): ContrastDecision {
-        val key = "$backdropArgb:$glassFillArgb:${if (readabilityProtection) 1 else 0}:${if (highContrastGlass) 1 else 0}"
+        val key = "$backdropArgb:$glassFillArgb:${if (readabilityProtection) 1 else 0}:${if (highContrastGlass) 1 else 0}:${accentArgb ?: 0}"
         synchronized(decisionCache) {
             decisionCache.get(key)?.let { return it }
         }
 
-        val targetRatio = if (highContrastGlass) WCAG_AAA_NORMAL else WCAG_AA_NORMAL
+        val targetPrimary = if (highContrastGlass) WCAG_AAA_NORMAL else WCAG_AA_NORMAL
+        val targetSecondary = if (highContrastGlass) WCAG_AA_NORMAL else WCAG_AA_LARGE
         val compositedBase = compositeOver(glassFillArgb, backdropArgb)
         val baseLum = relativeLuminance(compositedBase)
 
@@ -127,21 +145,31 @@ object SmartContrastEngine {
 
         val scrimBaseRgb = if (preferLightInk) 0x071224 else 0xF5F9FF
         var bestAlpha = if (highContrastGlass) 0.42f else 0f
-        var bestRatio = if (preferLightInk) lightRatio else darkRatio
+        var effectiveBg = if (bestAlpha > 0f) {
+            compositeOver(((bestAlpha * 255f).toInt().coerceIn(0, 255) shl 24) or scrimBaseRgb, compositedBase)
+        } else {
+            compositedBase
+        }
+        var bestRatio = contrastRatio(primary, effectiveBg)
+        var bestSecRatio = contrastRatio(secondary, effectiveBg)
 
         if (readabilityProtection || highContrastGlass) {
             var alpha = bestAlpha
-            while (alpha <= 0.78f) {
+            while (alpha <= 0.84f) {
                 val scrimArgb = ((alpha * 255f).toInt().coerceIn(0, 255) shl 24) or scrimBaseRgb
-                val effectiveBg = compositeOver(scrimArgb, compositedBase)
-                val ratio = contrastRatio(primary, effectiveBg)
+                val candidateBg = compositeOver(scrimArgb, compositedBase)
+                val pRatio = contrastRatio(primary, candidateBg)
+                val sRatio = contrastRatio(secondary, candidateBg)
                 bestAlpha = alpha
-                bestRatio = ratio
-                if (ratio >= targetRatio) break
+                effectiveBg = candidateBg
+                bestRatio = pRatio
+                bestSecRatio = sRatio
+                if (pRatio >= targetPrimary && sRatio >= targetSecondary) break
                 alpha += 0.06f
             }
         }
 
+        val accentRatio = accentArgb?.let { contrastRatio(it or (0xFF shl 24), effectiveBg) }
         val scrimColor = ((bestAlpha * 255f).toInt().coerceIn(0, 255) shl 24) or scrimBaseRgb
         val decision = ContrastDecision(
             backdropLuminance = baseLum,
@@ -151,7 +179,10 @@ object SmartContrastEngine {
             tertiaryTextColor = tertiary,
             scrimColor = scrimColor,
             scrimAlpha = bestAlpha,
-            contrastRatioPrimary = bestRatio
+            contrastRatioPrimary = bestRatio,
+            contrastRatioSecondary = bestSecRatio,
+            contrastRatioAccent = accentRatio,
+            effectiveBgArgb = effectiveBg
         )
         synchronized(decisionCache) {
             decisionCache.put(key, decision)

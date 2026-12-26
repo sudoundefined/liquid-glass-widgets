@@ -42,6 +42,8 @@ data class GlasoraCollection(
         accentKey = accentKey,
         proceduralWallpaperId = wallpaperKey,
         wallpaperUri = null,
+        customMeshSpecId = null,
+        customMeshSignature = null,
         highContrastGlass = highContrastGlass,
         smartContrastEnabled = true
     )

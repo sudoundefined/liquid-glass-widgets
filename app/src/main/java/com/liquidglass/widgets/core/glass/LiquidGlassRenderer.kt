@@ -2,7 +2,6 @@ package com.liquidglass.widgets.core.glass
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
@@ -13,7 +12,6 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import android.net.Uri
 import java.util.Random
 
 /**
@@ -34,7 +32,8 @@ object LiquidGlassRenderer {
         config: GlassStyleConfig,
         splitCrease: Boolean = false,
         cornerRadiusOverrideDp: Float? = null,
-        blurBackdropOverride: Bitmap? = null
+        blurBackdropOverride: Bitmap? = null,
+        meshSpec: MeshWallpaperSpec? = null
     ): Bitmap? = try {
         renderCard(
             context = context,
@@ -43,7 +42,8 @@ object LiquidGlassRenderer {
             config = config,
             splitCrease = splitCrease,
             cornerRadiusOverrideDp = cornerRadiusOverrideDp,
-            blurBackdropOverride = blurBackdropOverride
+            blurBackdropOverride = blurBackdropOverride,
+            meshSpec = meshSpec
         )
     } catch (_: OutOfMemoryError) {
         null
@@ -58,27 +58,27 @@ object LiquidGlassRenderer {
         config: GlassStyleConfig,
         splitCrease: Boolean = false,
         cornerRadiusOverrideDp: Float? = null,
-        blurBackdropOverride: Bitmap? = null
+        blurBackdropOverride: Bitmap? = null,
+        meshSpec: MeshWallpaperSpec? = null
     ): Bitmap {
         val density = context.resources.displayMetrics.density
         val dims = BitmapBudget.computeSafeSize(widthDp, heightDp, density)
-        val palette = GlassPaletteResolver.resolve(context, config)
-        val effScale = dims.width.toFloat() / widthDp.coerceAtLeast(1f)
-        val cornerPx = ((cornerRadiusOverrideDp ?: config.cornerRadiusDp) * effScale)
-            .coerceAtMost(minOf(dims.width, dims.height) * 0.48f)
-
-        val backdrop = blurBackdropOverride ?: if (config.wallpaperBlurEnabled) {
-            loadBlurredBackdrop(context, config, dims.width, dims.height)
+        val effectiveConfig = if (meshSpec != null) {
+            config.copy(customMeshSpecId = meshSpec.id, customMeshSignature = meshSpec.contentSignature())
         } else {
-            null
+            config
         }
+        val palette = GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = meshSpec)
+        val effScale = dims.width.toFloat() / widthDp.coerceAtLeast(1f)
+        val cornerPx = ((cornerRadiusOverrideDp ?: effectiveConfig.cornerRadiusDp) * effScale)
+            .coerceAtMost(minOf(dims.width, dims.height) * 0.48f)
 
         val cacheKey = if (blurBackdropOverride == null) {
             GlassBitmapCache.cardKey(
                 width = dims.width,
                 height = dims.height,
                 cornerRadiusPx = cornerPx,
-                config = config,
+                config = effectiveConfig,
                 isDark = palette.isDark,
                 splitCrease = splitCrease,
                 accentColor = palette.accentColor
@@ -89,12 +89,18 @@ object LiquidGlassRenderer {
             GlassBitmapCache.get(cacheKey)?.let { return it }
         }
 
+        val backdrop = blurBackdropOverride ?: if (effectiveConfig.wallpaperBlurEnabled) {
+            loadBlurredBackdrop(context, effectiveConfig, dims.width, dims.height, meshSpec)
+        } else {
+            null
+        }
+
         val rendered = renderCardBitmap(
             width = dims.width,
             height = dims.height,
             cornerRadiusPx = cornerPx,
             palette = palette,
-            config = config,
+            config = effectiveConfig,
             densityScale = effScale,
             splitCrease = splitCrease,
             blurredBackdrop = backdrop
@@ -365,27 +371,29 @@ object LiquidGlassRenderer {
         context: Context,
         config: GlassStyleConfig,
         targetW: Int,
-        targetH: Int
+        targetH: Int,
+        meshSpec: MeshWallpaperSpec? = null
     ): Bitmap? {
         return runCatching {
+            var ownsRaw = false
             val raw: Bitmap = when {
+                meshSpec != null ->
+                    ProceduralWallpaperGenerator.generateMesh(meshSpec, 540, 1170)
                 !config.proceduralWallpaperId.isNullOrBlank() ->
                     ProceduralWallpaperGenerator.generate(config.proceduralWallpaperId, 540, 1170)
                 !config.wallpaperUri.isNullOrBlank() -> {
-                    val uri = Uri.parse(config.wallpaperUri)
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-                        BitmapFactory.decodeStream(stream, null, opts)
-                    } ?: return null
+                    val decoded = SafeImageDecoder.decodeBounded(context, config.wallpaperUri, 1024) ?: return null
+                    ownsRaw = true
+                    decoded
                 }
                 else -> return null
             }
 
             val r = config.cropRect.clamped()
-            val cropX = (r.left * raw.width).toInt().coerceIn(0, raw.width - 2)
-            val cropY = (r.top * raw.height).toInt().coerceIn(0, raw.height - 2)
-            val cropW = (r.width * raw.width).toInt().coerceIn(2, raw.width - cropX)
-            val cropH = (r.height * raw.height).toInt().coerceIn(2, raw.height - cropY)
+            val cropX = (r.left * raw.width).toInt().coerceIn(0, (raw.width - 2).coerceAtLeast(0))
+            val cropY = (r.top * raw.height).toInt().coerceIn(0, (raw.height - 2).coerceAtLeast(0))
+            val cropW = (r.width * raw.width).toInt().coerceIn(1, (raw.width - cropX).coerceAtLeast(1))
+            val cropH = (r.height * raw.height).toInt().coerceIn(1, (raw.height - cropY).coerceAtLeast(1))
             val cropped = Bitmap.createBitmap(raw, cropX, cropY, cropW, cropH)
 
             // Downscale for fast, smooth StackBlur then upscale gently onto card rect
@@ -393,6 +401,7 @@ object LiquidGlassRenderer {
             val smallH = (targetH / 3).coerceIn(48, 240)
             val small = Bitmap.createScaledBitmap(cropped, smallW, smallH, true)
             if (cropped !== raw && cropped !== small && !cropped.isRecycled) cropped.recycle()
+            if (ownsRaw && raw !== small && !raw.isRecycled) raw.recycle()
             val blurRadius = (config.blurRadiusPx / 3f).toInt().coerceIn(2, 20)
             FastStackBlur.blurBitmap(small, blurRadius)
         }.getOrNull()

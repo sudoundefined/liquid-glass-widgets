@@ -100,4 +100,24 @@ data class MeshWallpaperSpec(
             nodes = safeNodes
         )
     }
+
+    /** Deterministic content signature used to invalidate wallpaper and card bitmap caches on any edit. */
+    fun contentSignature(): String {
+        val s = sanitized()
+        val raw = buildString(128) {
+            append(s.id).append('|')
+            append(s.baseStartArgb.toString(16)).append('|')
+            append(s.baseEndArgb.toString(16)).append('|')
+            append((s.intensity * 100f).toInt()).append('|')
+            append((s.softness * 100f).toInt()).append('|')
+            s.nodes.forEach { n ->
+                append(n.id).append(':')
+                append((n.xFrac * 1000f).toInt()).append(',')
+                append((n.yFrac * 1000f).toInt()).append(',')
+                append((n.radiusFrac * 1000f).toInt()).append(',')
+                append(n.colorArgb.toString(16)).append(';')
+            }
+        }
+        return Integer.toHexString(raw.hashCode())
+    }
 }

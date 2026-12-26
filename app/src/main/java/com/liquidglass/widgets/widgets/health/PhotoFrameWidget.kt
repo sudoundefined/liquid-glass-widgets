@@ -1,8 +1,6 @@
 package com.liquidglass.widgets.widgets.health
 
 import android.content.Context
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
@@ -32,14 +30,16 @@ class PhotoFrameWidget : BaseGlassWidgetProvider() {
         val effScale = dims.width.toFloat() / widthDp.coerceAtLeast(1f)
         val cornerPx = config.cornerRadiusDp * effScale
 
+        var ownsRawPhoto = false
         val rawPhoto = ov.photoUris.takeIf { it.isNotEmpty() }?.let { list ->
             val idx = ov.activePhotoIndex.mod(list.size)
-            runCatching {
-                context.contentResolver.openInputStream(Uri.parse(list[idx]))?.use { s ->
-                    val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-                    BitmapFactory.decodeStream(s, null, opts)
-                }
-            }.getOrNull()
+            val decoded = com.liquidglass.widgets.core.glass.SafeImageDecoder.decodeBounded(
+                context = context,
+                uriStr = list[idx],
+                maxDimPx = maxOf(dims.width, dims.height).coerceIn(256, 1024)
+            )
+            if (decoded != null) ownsRawPhoto = true
+            decoded
         } ?: ProceduralWallpaperGenerator.generate("dawn_aurora", dims.width, dims.height)
 
         val framed = LiquidGlassRenderer.renderFramedPhoto(
@@ -50,6 +50,9 @@ class PhotoFrameWidget : BaseGlassWidgetProvider() {
             palette = palette,
             densityScale = effScale
         )
+        if (ownsRawPhoto && !rawPhoto.isRecycled) {
+            rawPhoto.recycle()
+        }
         rv.setImageViewBitmap(R.id.pf_image, framed)
         rv.setTextViewText(
             R.id.pf_caption,

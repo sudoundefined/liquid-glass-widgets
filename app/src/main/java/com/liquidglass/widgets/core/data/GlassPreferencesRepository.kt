@@ -160,6 +160,10 @@ class GlassPreferencesRepository(private val context: Context) {
         val units = getUnitsConfig()
         val ui = getUiPrefs()
         val presets = getSavedPresets()
+        val collections = getCustomCollections()
+        val templatesV2 = getCustomTemplatesV2()
+        val meshSpecs = getCustomMeshSpecs()
+        val typeDefaults = getAllTypeDefaults()
         val pretty = Json { prettyPrint = true; encodeDefaults = true }
         val payload = LiquidGlassBackupPayload(
             version = BackupValidator.SUPPORTED_VERSION,
@@ -179,13 +183,19 @@ class GlassPreferencesRepository(private val context: Context) {
             bedsideMode = ui.bedsideMode,
             bedsideEnabled = ui.bedsideEnabled,
             bedsideQuickTile = ui.bedsideQuickTile,
-            presets = presets
+            presets = presets,
+            customCollections = collections,
+            customTemplatesV2 = templatesV2,
+            customMeshSpecs = meshSpecs,
+            typeDefaults = typeDefaults,
+            activeCustomMeshSpecId = glass.customMeshSpecId
         )
         return pretty.encodeToString(LiquidGlassBackupPayload.serializer(), payload)
     }
 
     /**
      * Single atomic DataStore transaction — either every preference restores cleanly or none do.
+     * Supports v1, v2, and v3 backups seamlessly.
      */
     suspend fun applyBackupPayload(payload: LiquidGlassBackupPayload, replacePresets: Boolean) {
         context.glassDataStore.edit { prefs ->
@@ -193,8 +203,18 @@ class GlassPreferencesRepository(private val context: Context) {
             val currentUnits = decode(prefs[Keys.UNITS_CONFIG], defaultUnitsForLocale())
             val currentUi = decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
             val currentPresets = decode(prefs[Keys.SAVED_PRESETS], emptyList<SavedGlassPreset>())
+            val currentCollections = decode(prefs[Keys.CUSTOM_COLLECTIONS], emptyList<GlasoraCollection>())
+            val currentTemplates = decode(prefs[Keys.CUSTOM_TEMPLATES_V2], emptyList<CustomCardTemplateV2>())
+            val currentMeshes = decode(prefs[Keys.CUSTOM_MESH_SPECS], emptyList<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>())
 
-            val nextGlass = payload.snapshot.applyTo(currentGlass)
+            val activeMeshSpec = payload.activeCustomMeshSpecId?.let { id ->
+                payload.customMeshSpecs.firstOrNull { it.id == id }
+                    ?: currentMeshes.firstOrNull { it.id == id }
+            }
+            val nextGlass = payload.snapshot.applyTo(currentGlass).copy(
+                customMeshSpecId = activeMeshSpec?.id,
+                customMeshSignature = activeMeshSpec?.contentSignature()
+            )
             val nextUnits = currentUnits.copy(
                 cityName = payload.city,
                 useFahrenheit = payload.useFahrenheit,
@@ -225,6 +245,43 @@ class GlassPreferencesRepository(private val context: Context) {
             prefs[Keys.UNITS_CONFIG] = json.encodeToString(nextUnits)
             prefs[Keys.UI_PREFS] = json.encodeToString(nextUi)
             prefs[Keys.SAVED_PRESETS] = json.encodeToString(mergedPresets)
+
+            if (payload.customCollections.isNotEmpty() || replacePresets) {
+                val mergedCols = if (replacePresets) {
+                    payload.customCollections
+                } else {
+                    val ids = currentCollections.map { it.id }.toSet()
+                    currentCollections + payload.customCollections.filterNot { it.id in ids }
+                }.take(CollectionValidator.MAX_CUSTOM_COLLECTIONS)
+                prefs[Keys.CUSTOM_COLLECTIONS] = json.encodeToString(mergedCols)
+            }
+
+            if (payload.customTemplatesV2.isNotEmpty()) {
+                val mergedTpls = if (replacePresets) {
+                    payload.customTemplatesV2
+                } else {
+                    val ids = currentTemplates.map { it.id }.toSet()
+                    currentTemplates + payload.customTemplatesV2.filterNot { it.id in ids }
+                }.take(CustomBuilderValidator.MAX_TEMPLATES)
+                prefs[Keys.CUSTOM_TEMPLATES_V2] = json.encodeToString(mergedTpls)
+                mergedTpls.firstOrNull()?.let { prefs[Keys.CUSTOM_WIDGET_TEMPLATE] = json.encodeToString(it.toLegacyV1()) }
+            }
+
+            if (payload.customMeshSpecs.isNotEmpty() || replacePresets) {
+                val mergedMeshes = if (replacePresets) {
+                    payload.customMeshSpecs
+                } else {
+                    val ids = currentMeshes.map { it.id }.toSet()
+                    currentMeshes + payload.customMeshSpecs.filterNot { it.id in ids }
+                }.take(BackupValidator.MAX_MESH_SPECS)
+                prefs[Keys.CUSTOM_MESH_SPECS] = json.encodeToString(mergedMeshes)
+            }
+
+            if (payload.typeDefaults.isNotEmpty()) {
+                payload.typeDefaults.forEach { (typeId, ov) ->
+                    prefs[Keys.widgetTypeDefault(typeId)] = json.encodeToString(ov)
+                }
+            }
         }
     }
 
@@ -248,6 +305,7 @@ class GlassPreferencesRepository(private val context: Context) {
             it.remove(Keys.widgetNoteIndex(appWidgetId))
             it.remove(Keys.widgetPomodoro(appWidgetId))
             it.remove(Keys.widgetSmartStack(appWidgetId))
+            it.remove(Keys.widgetWeatherCache(appWidgetId))
         }
     }
 
@@ -255,7 +313,8 @@ class GlassPreferencesRepository(private val context: Context) {
         var removed = 0
         val prefixes = listOf(
             "widget_override_", "tasks_widget_", "notes_widget_",
-            "note_index_widget_", "pomodoro_widget_", "smart_stack_widget_"
+            "note_index_widget_", "pomodoro_widget_", "smart_stack_widget_",
+            "weather_cache_widget_"
         )
         context.glassDataStore.edit { prefs ->
             val orphanKeys = prefs.asMap().keys.filter { key ->
@@ -673,14 +732,81 @@ class GlassPreferencesRepository(private val context: Context) {
         return decode(raw, WidgetConfigOverride())
     }
 
+    suspend fun getAllTypeDefaults(): Map<String, WidgetConfigOverride> {
+        val prefs = context.glassDataStore.data.first()
+        val prefix = "widget_type_default_"
+        return buildMap {
+            prefs.asMap().forEach { (k, v) ->
+                if (k.name.startsWith(prefix) && v is String) {
+                    val typeId = k.name.removePrefix(prefix)
+                    if (typeId.isNotBlank()) {
+                        runCatching { json.decodeFromString<WidgetConfigOverride>(v) }
+                            .getOrNull()?.let { put(typeId, it) }
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun saveTypeDefault(widgetTypeId: String, override: WidgetConfigOverride) {
         context.glassDataStore.edit { it[Keys.widgetTypeDefault(widgetTypeId)] = json.encodeToString(override) }
     }
 
+    suspend fun recordRefreshRequested(appWidgetId: Int, timestampMs: Long = System.currentTimeMillis()) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
+        context.glassDataStore.edit { prefs ->
+            val cur = decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
+            prefs[Keys.widgetOverride(appWidgetId)] = json.encodeToString(cur.copy(lastRefreshRequestedMs = timestampMs))
+        }
+    }
+
+    suspend fun recordFetchSuccess(appWidgetId: Int, timestampMs: Long = System.currentTimeMillis()) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
+        context.glassDataStore.edit { prefs ->
+            val cur = decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
+            prefs[Keys.widgetOverride(appWidgetId)] = json.encodeToString(cur.copy(lastFetchSuccessMs = timestampMs))
+        }
+    }
+
+    suspend fun recordRenderSuccess(appWidgetId: Int, timestampMs: Long = System.currentTimeMillis()) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
+        context.glassDataStore.edit { prefs ->
+            val cur = decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
+            prefs[Keys.widgetOverride(appWidgetId)] = json.encodeToString(cur.copy(lastRenderSuccessMs = timestampMs))
+        }
+    }
+
+    /**
+     * Atomically clones an installed widget's configuration and instance-specific content
+     * to a newly confirmed widget ID without fabricating refresh timestamps.
+     */
     suspend fun duplicateWidgetConfig(sourceWidgetId: Int, targetWidgetId: Int) {
         if (!WidgetOwnershipValidator.isValidId(sourceWidgetId) || !WidgetOwnershipValidator.isValidId(targetWidgetId)) return
-        val src = getWidgetOverride(sourceWidgetId)
-        saveWidgetOverride(targetWidgetId, src.copy(lastRefreshedMs = System.currentTimeMillis()))
+        if (sourceWidgetId == targetWidgetId) return
+        context.glassDataStore.edit { prefs ->
+            prefs[Keys.widgetOverride(sourceWidgetId)]?.let { raw ->
+                val src = decode(raw, WidgetConfigOverride())
+                val copied = src.copy(
+                    lastRefreshedMs = 0L,
+                    lastRefreshRequestedMs = 0L,
+                    lastFetchSuccessMs = 0L,
+                    lastRenderSuccessMs = 0L
+                )
+                prefs[Keys.widgetOverride(targetWidgetId)] = json.encodeToString(copied)
+            }
+            prefs[Keys.widgetTasks(sourceWidgetId)]?.let { prefs[Keys.widgetTasks(targetWidgetId)] = it }
+            prefs[Keys.widgetNotes(sourceWidgetId)]?.let { prefs[Keys.widgetNotes(targetWidgetId)] = it }
+            prefs[Keys.widgetNoteIndex(sourceWidgetId)]?.let { prefs[Keys.widgetNoteIndex(targetWidgetId)] = it }
+            prefs[Keys.widgetSmartStack(sourceWidgetId)]?.let { prefs[Keys.widgetSmartStack(targetWidgetId)] = it }
+            prefs[Keys.widgetWeatherCache(sourceWidgetId)]?.let { prefs[Keys.widgetWeatherCache(targetWidgetId)] = it }
+            prefs[Keys.widgetPomodoro(sourceWidgetId)]?.let { raw ->
+                val srcPomo = decode(raw, PomodoroState())
+                val totalMs = if (srcPomo.isBreak) 5 * 60_000L else 25 * 60_000L
+                prefs[Keys.widgetPomodoro(targetWidgetId)] = json.encodeToString(
+                    PomodoroState(running = false, isBreak = srcPomo.isBreak, remainingMs = totalMs)
+                )
+            }
+        }
     }
 
     suspend fun getInstanceWeatherCache(appWidgetId: Int): WeatherSnapshot? {
@@ -735,6 +861,14 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.data.map { prefs ->
             decode(prefs[Keys.CUSTOM_MESH_SPECS], emptyList())
         }
+
+    suspend fun getCustomMeshSpecs(): List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec> =
+        customMeshSpecsFlow.first()
+
+    suspend fun getMeshSpecById(specId: String?): com.liquidglass.widgets.core.glass.MeshWallpaperSpec? {
+        if (specId.isNullOrBlank()) return null
+        return getCustomMeshSpecs().firstOrNull { it.id == specId }
+    }
 
     suspend fun saveCustomMeshSpecs(specs: List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>) {
         val safe = specs.take(12).map { it.sanitized() }
