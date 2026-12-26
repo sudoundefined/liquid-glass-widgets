@@ -134,20 +134,27 @@ data class LiquidGlassBackupPayload(
 )
 
 /**
- * Pure JVM validator for full versioned JSON backups (LG-015).
+ * Pure JVM validator for full versioned JSON backups (v1 backward-compatible, v2 current).
  */
 object BackupValidator {
-    const val SUPPORTED_VERSION = 1
+    const val SUPPORTED_VERSION = 2
+    const val MAX_BACKUP_CHARS = 128_000
+    const val MAX_PRESETS = 100
     private val validRefresh = setOf(30, 60, 120)
     private val validSizes = setOf("AUTO", "2×2", "4×2")
+    private val validDateFormats = setOf("EEE, MMM d", "d MMM", "MMM d", "EEE d MMM", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd")
+    private val validCurrencies = setOf("INR", "USD", "EUR", "GBP", "JPY", "AED", "SGD", "AUD", "CAD")
     private val jsonParser = Json { ignoreUnknownKeys = true }
 
     fun parseAndValidate(rawJson: String): Result<LiquidGlassBackupPayload> {
         val trimmed = rawJson.trim()
         if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("Backup file is empty."))
+        if (trimmed.length > MAX_BACKUP_CHARS) {
+            return Result.failure(IllegalArgumentException("Backup file exceeds maximum safe size (128 KB)."))
+        }
         return runCatching {
             val payload = jsonParser.decodeFromString(LiquidGlassBackupPayload.serializer(), trimmed)
-            if (payload.version != SUPPORTED_VERSION) {
+            if (payload.version !in 1..SUPPORTED_VERSION) {
                 throw IllegalArgumentException("Unsupported backup version v${payload.version}.")
             }
             val s = payload.snapshot
@@ -157,52 +164,100 @@ object BackupValidator {
             if (s.material !in PresetValidator.validMaterials || s.finish !in PresetValidator.validFinishes) {
                 throw IllegalArgumentException("Unsupported material or finish in backup.")
             }
+            val normTheme = s.theme.trim().lowercase().let { if (it == "dusk") "sunset" else it }
+            if (normTheme !in PresetValidator.validThemes) {
+                throw IllegalArgumentException("Unsupported theme in backup.")
+            }
             if (payload.refreshMinutes !in validRefresh) {
                 throw IllegalArgumentException("Invalid refresh interval in backup.")
             }
+            val safeAccent = PresetValidator.sanitizeAccent(s.accent)
             val safeSize = if (payload.widgetSize in validSizes) payload.widgetSize else "AUTO"
-            val safePresets = payload.presets.filter { p ->
-                p.name.isNotBlank() &&
-                    p.state.opacity in 10..85 &&
-                    p.state.blur in 0..40 &&
-                    p.state.rounding in 8..40 &&
-                    p.state.material in PresetValidator.validMaterials &&
-                    p.state.finish in PresetValidator.validFinishes
-            }.map { it.copy(name = it.name.trim().take(60)) }
+            val safeDateFormat = if (payload.dateFormat in validDateFormats) payload.dateFormat else "EEE, MMM d"
+            val safeBase = payload.baseCurrency.uppercase().let { if (it in validCurrencies) it else "USD" }
+            val safeTarget = payload.targetCurrency.uppercase().let { if (it in validCurrencies) it else "EUR" }
+            val safeBedside = if (payload.bedsideMode in setOf("Standard Dim", "Extra Dim")) payload.bedsideMode else "Standard Dim"
+            val safeCity = sanitizeText(payload.city, 64).ifBlank { "Bengaluru" }
+
+            val seenIds = mutableSetOf<String>()
+            val safePresets = payload.presets.take(MAX_PRESETS).mapNotNull { p ->
+                val cleanName = sanitizeText(p.name, 60)
+                val pTheme = p.state.theme.trim().lowercase().let { if (it == "dusk") "sunset" else it }
+                if (cleanName.isBlank() ||
+                    pTheme !in PresetValidator.validThemes ||
+                    p.state.opacity !in 10..85 ||
+                    p.state.blur !in 0..40 ||
+                    p.state.rounding !in 8..40 ||
+                    p.state.material !in PresetValidator.validMaterials ||
+                    p.state.finish !in PresetValidator.validFinishes
+                ) return@mapNotNull null
+                val rawId = sanitizeText(p.id, 64).replace(Regex("[^a-zA-Z0-9_-]"), "")
+                val finalId = if (rawId.isNotBlank() && seenIds.add(rawId)) rawId
+                else {
+                    var idx = seenIds.size + 1
+                    while (!seenIds.add("preset_restored_$idx")) idx++
+                    "preset_restored_$idx"
+                }
+                p.copy(
+                    id = finalId,
+                    name = cleanName,
+                    state = p.state.copy(
+                        theme = pTheme,
+                        accent = PresetValidator.sanitizeAccent(p.state.accent)
+                    )
+                )
+            }
 
             payload.copy(
+                name = sanitizeText(payload.name, 60).ifBlank { "Glasora backup" },
+                snapshot = s.copy(theme = normTheme, accent = safeAccent),
                 widgetSize = safeSize,
-                city = payload.city.trim().take(64).ifBlank { "Bengaluru" },
+                city = safeCity,
+                dateFormat = safeDateFormat,
+                baseCurrency = safeBase,
+                targetCurrency = safeTarget,
+                bedsideMode = safeBedside,
                 proPreview = false,
                 presets = safePresets
             )
         }
     }
+
+    internal fun sanitizeText(raw: String, maxLen: Int): String =
+        raw.filter { it >= ' ' || it == '\t' }.trim().take(maxLen)
 }
 
 /**
- * Pure JVM validator matching the Liquid Glass JSON preset schema.
+ * Pure JVM validator matching the Glasora JSON preset schema.
  */
 object PresetValidator {
+    const val MAX_PRESET_CHARS = 8_192
     val validMaterials: Set<String> = setOf(
         "Adaptive", "Clear", "Frosted", "Smoked", "Crystal", "Satin", "Obsidian", "Pearl"
     )
     val validFinishes: Set<String> = setOf("Crystal", "Frosted", "Satin", "Obsidian")
     val validThemes: Set<String> = setOf("midnight", "aurora", "arctic", "emerald", "sunset", "dusk", "obsidian")
+    val validAccents: Set<String> = setOf("Dynamic", "Wallpaper auto", "Mint", "Blue", "Cyan", "Indigo")
 
+    private val sharedJson = Json { ignoreUnknownKeys = true }
     private val prettyJson = Json { prettyPrint = true; encodeDefaults = true }
+
+    fun sanitizeAccent(raw: String?): String {
+        val candidate = raw?.trim().orEmpty()
+        return validAccents.firstOrNull { it.equals(candidate, ignoreCase = true) } ?: "Dynamic"
+    }
 
     fun encodeShareJson(preset: SavedGlassPreset): String = prettyJson.encodeToString(
         PresetSharePayload.serializer(),
         PresetSharePayload(
-            name = preset.name.take(60),
+            name = BackupValidator.sanitizeText(preset.name, 60),
             theme = preset.state.theme,
             material = preset.state.material,
             finish = preset.state.finish,
             opacity = preset.state.opacity,
             blur = preset.state.blur,
             rounding = preset.state.rounding,
-            accent = preset.state.accent,
+            accent = sanitizeAccent(preset.state.accent),
             autoNight = preset.state.autoNight
         )
     )
@@ -210,17 +265,22 @@ object PresetValidator {
     fun parseAndValidate(rawJson: String): Result<SavedGlassPreset> {
         val trimmed = rawJson.trim()
         if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("Paste a valid JSON preset."))
+        if (trimmed.length > MAX_PRESET_CHARS) {
+            return Result.failure(IllegalArgumentException("Preset code exceeds maximum safe size (8 KB)."))
+        }
         return runCatching {
-            val obj = Json.parseToJsonElement(trimmed).jsonObject
-            val name = obj["name"]?.jsonPrimitive?.takeIf { it.isString }?.content?.trim().orEmpty()
-            val theme = obj["theme"]?.jsonPrimitive?.takeIf { it.isString }?.content?.lowercase().orEmpty()
-            val material = obj["material"]?.jsonPrimitive?.takeIf { it.isString }?.content.orEmpty()
-            val finish = obj["finish"]?.jsonPrimitive?.takeIf { it.isString }?.content.orEmpty()
+            val obj = sharedJson.parseToJsonElement(trimmed).jsonObject
+            val name = BackupValidator.sanitizeText(
+                obj["name"]?.jsonPrimitive?.takeIf { it.isString }?.content.orEmpty(),
+                60
+            )
+            val theme = obj["theme"]?.jsonPrimitive?.takeIf { it.isString }?.content?.trim()?.lowercase().orEmpty()
+            val material = obj["material"]?.jsonPrimitive?.takeIf { it.isString }?.content?.trim().orEmpty()
+            val finish = obj["finish"]?.jsonPrimitive?.takeIf { it.isString }?.content?.trim().orEmpty()
             val opacity = obj["opacity"]?.jsonPrimitive?.intOrNull
             val blur = obj["blur"]?.jsonPrimitive?.intOrNull
             val rounding = obj["rounding"]?.jsonPrimitive?.intOrNull
-            val accent = obj["accent"]?.jsonPrimitive?.takeIf { it.isString }?.content?.trim()?.take(24)
-                ?.ifBlank { "Dynamic" } ?: "Dynamic"
+            val accent = sanitizeAccent(obj["accent"]?.jsonPrimitive?.takeIf { it.isString }?.content)
             val autoNight = obj["autoNight"]?.jsonPrimitive?.booleanOrNull ?: false
 
             val valid = name.isNotEmpty() &&
@@ -237,7 +297,7 @@ object PresetValidator {
 
             SavedGlassPreset(
                 id = "preset_${System.currentTimeMillis()}_${(100..999).random()}",
-                name = name.take(60),
+                name = name,
                 state = GlassPresetSnapshot(
                     theme = if (theme == "dusk") "sunset" else theme,
                     material = material,
@@ -275,6 +335,10 @@ data class UnitsConfig(
 @Serializable
 data class WidgetConfigOverride(
     val preset: GlassPreset? = null,
+    val finish: SurfaceFinish? = null,
+    val opacityPct: Int? = null,
+    val blurDp: Int? = null,
+    val cornerRadiusDp: Int? = null,
     val flipModeOverride: String? = null, // "AUTO", "FLIP", "DATE"
     val worldZones: List<String> = listOf("Asia/Kolkata", "Europe/London", "America/New_York", "Asia/Tokyo"),
     val photoUris: List<String> = emptyList(),
@@ -319,9 +383,26 @@ data class WeatherSnapshot(
     val hourly: List<HourlyPoint> = emptyList(),
     val daily: List<DailyPoint> = emptyList(),
     val updatedAtMs: Long = 0L,
-    val lastError: String? = null
+    val lastError: String? = null,
+    val locationKey: String = "",
+    val resolvedLat: Double? = null,
+    val resolvedLon: Double? = null,
+    val isGpsResolved: Boolean = false,
+    val permissionMissing: Boolean = false
 ) {
     val hasData: Boolean get() = updatedAtMs > 0L
+
+    fun status(
+        ttlMs: Long = WeatherRepository.CACHE_TTL_MS,
+        nowMs: Long = System.currentTimeMillis()
+    ): DataStatus = DataStateResolver.resolve(
+        hasData = hasData,
+        updatedAtMs = updatedAtMs,
+        ttlMs = ttlMs,
+        hasPermission = !permissionMissing,
+        lastError = lastError,
+        nowMs = nowMs
+    )
 }
 
 @Serializable
@@ -340,11 +421,26 @@ data class GeoCity(
 data class CurrencySnapshot(
     val base: String = "INR",
     val target: String = "USD",
-    val rate: Double = 0.0119,
+    val rate: Double? = null,
     val amount: Double = 1000.0,
-    val source: String = "Cached",
-    val updatedAtMs: Long = 0L
-)
+    val source: String = "",
+    val updatedAtMs: Long = 0L,
+    val lastError: String? = null
+) {
+    val hasData: Boolean get() = updatedAtMs > 0L && rate != null && !rate.isNaN() && rate > 0.0
+
+    fun status(
+        ttlMs: Long = CurrencyRepository.CACHE_TTL_MS,
+        nowMs: Long = System.currentTimeMillis()
+    ): DataStatus = DataStateResolver.resolve(
+        hasData = hasData,
+        updatedAtMs = updatedAtMs,
+        ttlMs = ttlMs,
+        hasPermission = true,
+        lastError = lastError,
+        nowMs = nowMs
+    )
+}
 
 @Serializable
 data class CountdownEvent(
@@ -363,7 +459,7 @@ data class QuoteItem(
 @Serializable
 data class HydrationState(
     val dateKey: String = "",
-    val consumedMl: Int = 750,
+    val consumedMl: Int = 0,
     val goalMl: Int = 2500,
     val habitTitle: String = "Morning Stretch",
     val habitDoneToday: Boolean = false
@@ -371,25 +467,28 @@ data class HydrationState(
 
 data class BatteryAccessory(
     val name: String,
-    val levelPct: Int,
+    val levelPct: Int?,
     val isCharging: Boolean = false,
-    val isPhone: Boolean = false
+    val isPhone: Boolean = false,
+    val isAvailable: Boolean = levelPct != null
 )
 
 data class StorageStats(
-    val usedBytes: Long,
-    val totalBytes: Long
+    val usedBytes: Long?,
+    val totalBytes: Long?
 ) {
-    val freeBytes: Long get() = (totalBytes - usedBytes).coerceAtLeast(0L)
-    val usedFraction: Float get() = if (totalBytes > 0L) (usedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+    val isAvailable: Boolean get() = usedBytes != null && totalBytes != null && totalBytes > 0L
+    val freeBytes: Long get() = if (isAvailable) (totalBytes!! - usedBytes!!).coerceAtLeast(0L) else 0L
+    val usedFraction: Float get() = if (isAvailable) (usedBytes!!.toFloat() / totalBytes!!.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
 data class RamStats(
-    val usedBytes: Long,
-    val totalBytes: Long
+    val usedBytes: Long?,
+    val totalBytes: Long?
 ) {
-    val availableBytes: Long get() = (totalBytes - usedBytes).coerceAtLeast(0L)
-    val usedFraction: Float get() = if (totalBytes > 0L) (usedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+    val isAvailable: Boolean get() = usedBytes != null && totalBytes != null && totalBytes > 0L
+    val availableBytes: Long get() = if (isAvailable) (totalBytes!! - usedBytes!!).coerceAtLeast(0L) else 0L
+    val usedFraction: Float get() = if (isAvailable) (usedBytes!!.toFloat() / totalBytes!!.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
 data class AppUsageEntry(
@@ -432,8 +531,20 @@ data class PomodoroState(
     val running: Boolean = false,
     val isBreak: Boolean = false,
     val remainingMs: Long = 25 * 60_000L,
-    val endEpochMs: Long = 0L
-)
+    val endEpochMs: Long = 0L,
+    val endElapsedMs: Long = 0L
+) {
+    fun computeRemainingMs(nowEpochMs: Long, nowElapsedMs: Long): Long {
+        val totalMs = if (isBreak) 5 * 60_000L else 25 * 60_000L
+        if (!running) return remainingMs.coerceIn(0L, totalMs)
+        val raw = when {
+            endElapsedMs > 0L && nowElapsedMs > 0L && endElapsedMs >= nowElapsedMs - totalMs -> endElapsedMs - nowElapsedMs
+            endEpochMs > 0L -> endEpochMs - nowEpochMs
+            else -> 0L
+        }
+        return raw.coerceIn(0L, totalMs)
+    }
+}
 
 @Serializable
 data class ComposerSlot(

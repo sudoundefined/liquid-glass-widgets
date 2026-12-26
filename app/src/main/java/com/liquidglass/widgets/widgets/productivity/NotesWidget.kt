@@ -25,8 +25,8 @@ class NotesWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
         val ov = prefs.getWidgetOverride(appWidgetId)
-        val notes = prefs.getNotes().ifEmpty { listOf("Add a note in Studio") }
-        val idx = Math.floorMod(prefs.getNoteIndex(), notes.size)
+        val notes = prefs.getNotesForWidget(appWidgetId).ifEmpty { listOf("Tap header to edit note") }
+        val idx = Math.floorMod(prefs.getNoteIndex(appWidgetId), notes.size)
         rv.setTextViewText(R.id.note_kicker, "GLASS NOTE ${idx + 1}/${notes.size}")
         rv.setTextColor(R.id.note_kicker, palette.accentColor)
         rv.setTextViewTextSize(R.id.note_kicker, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
@@ -34,6 +34,7 @@ class NotesWidget : BaseGlassWidgetProvider() {
         rv.setTextColor(R.id.note_body, palette.primaryText)
         rv.setTextViewTextSize(R.id.note_body, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(13f, ov.textScalePct))
         rv.setTextColor(R.id.note_hint, palette.tertiaryText)
+        rv.setOnClickPendingIntent(R.id.note_kicker, configPendingIntent(context, appWidgetId))
         rv.setOnClickPendingIntent(
             R.id.widget_root,
             actionPendingIntent(context, WidgetActionReceiver.ACTION_NOTE_NEXT, appWidgetId, requestCodeOffset = 1)

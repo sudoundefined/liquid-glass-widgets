@@ -546,7 +546,7 @@ fun StudioSegmentedControl(
     val safeOptions = options.ifEmpty { return }
     val selectedIndex = safeOptions.indexOf(selected).coerceAtLeast(0)
     val gapDp = PrismaticSpace.xs
-    var focusedIndex by remember { androidx.compose.runtime.mutableStateOf(-1) }
+    var focusedIndex by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -574,7 +574,7 @@ fun StudioSegmentedControl(
         // Anchored sliding pill indicator (Cosmos 1463945321)
         Box(
             modifier = Modifier
-                .offset(x = animatedOffset)
+                .offset { androidx.compose.ui.unit.IntOffset(animatedOffset.roundToPx(), 0) }
                 .width(itemWidth)
                 .height(PrismaticSize.touchMinimum)
                 .clip(RoundedCornerShape(PrismaticRadius.chip))

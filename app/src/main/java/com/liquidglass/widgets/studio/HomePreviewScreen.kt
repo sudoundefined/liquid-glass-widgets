@@ -232,9 +232,9 @@ fun HomePreviewScreen(
                         }
                         StudioPrimaryButton(
                             text = "Explore →",
-                            minHeight = 40.dp,
+                            minHeight = PrismaticSize.touchMinimum,
                             cornerRadius = 14.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             onClick = { onOpenDetail(activeFeatured) }
                         )
                     }

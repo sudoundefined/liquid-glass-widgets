@@ -1,31 +1,20 @@
-# Google Play Store Listing & Release Checklist — Glasora
+# Google Play Store Listing & Asset Specs — Glasora (`v1.2.0` RC)
 
-> **Before Publishing — Required Manual Actions:**
-> 1. **Trademark & Play Title Check:** Verify **"Glasora"** and **"Glasora: Glass Widgets"** on IP India, USPTO, EUIPO, WIPO Global Brand Database (Classes 9 & 42), and Google Play Store.
-> 2. **Host Privacy Policy:** Replace the placeholder email in `PRIVACY_POLICY.md`, publish it at a public HTTPS URL (e.g., GitHub Pages), and enter that URL in Play Console.
-> 3. **Production Upload Keystore:** Generate an upload keystore locally, add `RELEASE_STORE_FILE` (base64/path in CI), `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` secrets in GitHub Actions, and tag `v1.0.0` (non-`-qa`) to produce a signed `.aab`.
-> 4. **Phone Screenshots & Feature Graphic:** Capture real device screenshots (`1080×2400` or similar, 2–8 phone screenshots) + a `1024×500` feature graphic showcasing actual Glasora widgets.
-> 5. **Physical Device QA & Closed Testing:** Complete multi-launcher smoke QA and Google Play's **12-tester × 14-day** closed testing requirement (for personal developer accounts).
+> **Brand Notice:** Working brand **"Glasora"** / **"Glasora: Glass Widgets"** is **pending owner approval** and pre-release trademark / Play Store title availability checks (IP India, USPTO, EUIPO, WIPO — Classes 9 & 42).  
+> **Monetization Status:** `Glasora Pro` paid features are **disabled** (`LocalPreviewBillingBridge`, `isPlayBillingConnected = false`) until Open-Meteo commercial licensing and Google Play Billing are resolved.
 
 ---
 
 ## 1. Store Listing Copy
 
-- **App Title (22 / 30 chars):**
-  `Glasora: Glass Widgets`
+- **App Title (22 / 30 chars, pending approval):** `Glasora: Glass Widgets`
+- **Short Description (74 / 80 chars):** `35 minimal glassmorphic widgets with live studio, wallpapers & QR presets.`
+- **Tagline:** `Your screen, in a new light.`
+- **Category:** Personalization
+- **Contains Ads:** No
+- **In-App Purchases:** No *(paid features disabled in `v1.2.0`)*
 
-- **Short Description (74 / 80 chars):**
-  `35 minimal glassmorphic widgets with live studio, wallpapers & QR presets.`
-
-- **Tagline:**
-  `Your screen, in a new light.`
-
-- **Category:** Personalization  
-- **Contains Ads:** No  
-- **In-App Purchases:** No *(until live Play Billing SKUs are connected for optional future Glasora Pro expansion)*  
-- **Icon Ready:** `play_store/glasora_icon_512.png` (`512 × 512` PNG)
-
-- **Full Description:**
+### Full Description
 
 ```text
 Your screen, in a new light.
@@ -34,50 +23,76 @@ Glasora is a privacy-first, ad-free Android 14+ home-screen personalization stud
 
 WHY GLASORA
 • Zero ads, zero account, zero tracking — your presets, notes, and layouts stay on your device.
-• Native Android widgets designed for smooth performance and low battery impact.
+• Approximate location only (optional) — no precise GPS or background location permission requested.
+• Native Android widgets with honest live/stale/offline states, bounded bitmap caching, and low battery impact.
 • System-matched corner radii, adaptive light/dark themes, and graceful fallback optics.
 
 35 WIDGETS ACROSS 7 CATEGORIES
-• Time & Date (4): Analog Clock, Digital Pill Clock, World Clock, Flip Clock & Minimal Date
+• Time & Date (4): Analog Clock, Digital Pill Clock, World Clock (live TextClock zones), Flip Clock & Minimal Date
 • Weather (7): Current Weather, Hourly Forecast, 5-Day Forecast, UV & Air Quality, Sun & Moon Arc, Rain Radar, City Compare (dual-city live weather)
-• System & Battery (5): Battery Rings, Storage Gauge, RAM Monitor, Quick Toggles, Network Status
+• System & Battery (5): Battery Rings, Storage Gauge, RAM Monitor, Quick Toggles (Android 15+ safe DND), Network Status
 • Health & Lifestyle (6): Step Counter (on-device sensor), Water & Habit Tracker, Photo Frame, Daily Quotes, Event Countdown, 4-7-8 Breathing
 • Smart Utility (5): Interactive Calculator, Screen Time, Data Usage, Currency & Unit Converter, Shortcuts Dock
-• Productivity, Media & Smart (8): Glasora Stack, Tasks Checklist, Glass Notes, Pomodoro Focus, Agenda Shortcut, Expense Ring (dynamic currency), Media Controls, Custom Builder Card
+• Productivity, Media & Smart (8): Glasora Stack, Tasks Checklist (editable per widget), Glass Notes (editable per widget), Pomodoro Focus, Agenda Shortcut, Expense Ring (dynamic currency), Media Controls, Custom Builder Card
 
 POWERFUL COMPANION STUDIO
-• Glasora Studio — Customize 8 glass materials, 4 surface finishes, opacity, blur, rounding, accents, wallpaper calibration, Undo/Redo, and Before/After compare.
+• Glasora Studio — Non-destructive draft editor with 20-step Undo/Redo, Before/After compare, 8 glass materials, 4 surface finishes, opacity, blur, rounding, accents, and wallpaper calibration.
 • Custom Builder — Design your own widget card with live clock, date, battery, cached weather, saved note, or custom text plus configurable tap actions and per-widget text scale (90% / 100% / 110%).
 • Glasora Compose — Plan a 4-column home screen layout before pinning widgets to your launcher.
-• Glasora Stack — Combine rotating cards inside one sleek 4×2 widget.
-• Glasora Themes & QR Sharing — Save presets, export/import full JSON backups, and share looks via scannable QR codes.
+• Glasora Stack — Combine rotating cards inside one sleek 4×2 widget (independent per instance).
+• Glasora Themes & QR Sharing — Save presets, export/import validated atomic JSON backups (v2, v1 compatible), and share looks via scannable QR codes.
 • Glasora Bedside — Landscape dim night clock with Quick Settings tile.
 • Diagnostics & Redacted Report — One-tap local health check with zero personal data.
 
 PERMISSIONS (ALL OPTIONAL)
-Every permission is optional and requested only when you turn on the related widget: Location (auto weather city), Bluetooth Connect (paired accessory battery), Activity Recognition (hardware step counter), Usage Access (Screen Time & Data Usage), Do Not Disturb / Modify System Settings (Quick Toggles), and Android Photo Picker (Photo Frame / wallpaper blur). Manual city entry works without location access.
+Every permission is optional and requested only when you turn on the related widget: Approximate Location (optional auto weather city — manual city search needs zero permission), Bluetooth Connect (paired accessory battery), Activity Recognition (hardware step counter), Usage Access (Screen Time & Data Usage), Do Not Disturb / Modify System Settings (Quick Toggles), and Android Photo Picker (Photo Frame / wallpaper blur).
+
+THIRD-PARTY DATA ATTRIBUTION
+Weather & Air Quality data by Open-Meteo.com (CC BY 4.0) & CAMS ENSEMBLE.
+Rates By Exchange Rate API (open.er-api.com) & Frankfurter (MIT / ECB reference rates).
+Typography: Manrope & Roboto Flex (SIL Open Font License 1.1).
 ```
 
 ---
 
-## 2. Google Play Data Safety Questionnaire Guide
+## 2. Visual Asset Specifications
 
-> Verify these answers against your final signed `.aab` before submitting:
-
-- **Does your app collect or share any of the required user data types?**
-  - **Location (Approximate / Precise — optional):** Sent **ephemerally** over HTTPS directly from the device to Open-Meteo solely to return weather/AQI forecasts when the user enables GPS weather. **Not** collected on developer servers, **not** used for ads/analytics/profiling. *(Declare ephemeral processing accurately per Google Play's Data Safety guidance.)*
-  - **All other permissions (Bluetooth, Activity Recognition, Usage Access, Photo Picker, DND, Write Settings):** Processed **strictly on-device**; never transmitted off the device.
-- **Is data encrypted in transit?** Yes (HTTPS enforced via `network_security_config.xml`).
-- **Do you provide a way for users to request data deletion?** All data is stored locally; users can clear app storage or uninstall at any time. No developer-side accounts or servers exist.
-- **Independent security review / Ads / Accounts:** No account creation, no ads, no third-party analytics SDKs.
+| Asset | Dimensions / Format | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| **App Icon (Play Store)** | `512 × 512` PNG, 32-bit, no transparency (`<= 1 MB`) | **Ready** | `play_store/glasora_icon_512.png` (`233,893` B). |
+| **Adaptive Launcher Icon** | `108 × 108dp` fg/bg/monochrome | **Ready** | Bundled in `res/mipmap-anydpi-v26/`. |
+| **Feature Graphic** | `1024 × 500` PNG/JPEG (`<= 15 MB`), no border/alpha | **Pending (Design)** | Showcase 3–4 hero glass widgets (Weather, Digital Pill, Battery Rings, Stack) on Graphite `#11141E` + subtle aurora rim, tagline *"Your screen, in a new light."* |
+| **Phone Screenshots** | 2–8 screenshots, `1080 × 2400` (9:20) PNG/JPEG | **Pending (Real Device)** | Recommended set: (1) Home screen showcase w/ widgets, (2) Glasora Studio live draft + Undo/Redo, (3) Widget Library catalog (35 widgets), (4) Widget Detail multi-size carousel, (5) Wallpapers & Themes, (6) Per-widget Tasks/Notes config, (7) Bedside Mode, (8) Permission Center / Privacy. |
+| **Tablet / Foldable Screenshots** *(optional)* | `1600 × 2560` or 16:9 / 9:16 | **Optional** | Capture after phone launch if targeting large screens. |
 
 ---
 
-## 3. Target Audience & Content Rating Notes
+## 3. Google Play Data Safety Declaration (Code-Verified)
 
-- **Target Age:** 13+ / General Audience (no user-generated public content, no chat, no gambling, no ads, no financial transactions — Expense Ring is a local manual counter only).
-- **Special Declarations:**
-  - **Health Connect:** **NOT used** (removed for v1.0).
-  - **QUERY_ALL_PACKAGES:** **NOT used**.
-  - **Foreground Service / Media Projection / Accessibility:** **NOT used** (Media Controls use zero-permission `AudioManager` media key dispatch).
-  - **Broad Storage Permissions:** **NOT used** (uses Android Photo Picker & SAF).
+| Question / Data Type | Declaration | Code Evidence |
+| :--- | :--- | :--- |
+| **Does your app collect or share user data?** | **Yes — Approximate Location (ephemeral only, optional)** | `ACCESS_COARSE_LOCATION` read only when `useGpsLocation == true` in `WeatherRepository.kt`, sent directly via HTTPS to `api.open-meteo.com` / `air-quality-api.open-meteo.com`. Not sent to developer servers. |
+| **Location — Precise** | **Not collected / Not shared** | `ACCESS_FINE_LOCATION` removed; enforced by CI guard. |
+| **Location — Approximate** | **Collected: No (ephemerally processed)** / **Shared: No** *(verify Play's third-party service-provider nuance before submitting)*; **Purpose:** App functionality (weather forecasts); **Optional:** Yes (manual city search needs zero permission). | `WeatherRepository.kt` sends coarse lat/lon over HTTPS only; no advertising/analytics SDKs exist. |
+| **Health & Fitness (Steps)** | **Not collected / Not shared** (on-device only) | `StepRepository.kt` uses hardware `Sensor.TYPE_STEP_COUNTER` stored locally in DataStore; Health Connect removed. |
+| **Financial info (Expense Ring)** | **Not collected / Not shared** (manual local entry only) | Local DataStore only; `CurrencyRepository.kt` sends only 3-letter ISO currency codes (e.g., `USD`/`EUR`). |
+| **Photos / Videos** | **Not collected / Not shared** (on-device only) | Android Photo Picker (`PickVisualMedia`); zero broad storage permissions. |
+| **App activity / Installed apps (`PACKAGE_USAGE_STATS`)** | **Not collected / Not shared** (on-device only) | `ScreenTimeWidget` / `DataUsageWidget` read system stats locally only. |
+| **Device or other IDs / Contacts / Accounts** | **Not collected / Not shared** | Zero analytics/ad SDKs, zero sign-in, zero `AdvertisingId`. |
+| **Encrypted in transit?** | **Yes** | `usesCleartextTraffic="false"` + `network_security_config.xml`. |
+| **Data deletion mechanism?** | Clear app storage / uninstall (no accounts or developer servers). | Local DataStore only. |
+
+---
+
+## 4. Health Apps Declaration (Google Play Policy)
+
+- **Does your app access Health Connect?** **No** (`androidx.health.connect` and `READ_STEPS` are completely removed).
+- **Selected Health Category (Play Console):** **Activity & Fitness** *(for on-device `TYPE_STEP_COUNTER` Step Counter widget and local manual Water & Habit tracker; `4-7-8 Breathing` is a simple local visual cue — **not** a medical device or clinical feature)*.
+- **Medical / Diagnostic / Clinical Claims:** **None.** Clearly disclose in Play Console that Glasora is a general lifestyle/personalization widget app with no cloud health storage or medical claims.
+
+---
+
+## 5. Target Audience & Content Rating
+
+- **Target Age:** 13+ / General Audience (no UGC, no chat, no gambling, no ads, no real-money transactions).
+- **Special Declarations NOT used:** Health Connect, `ACCESS_FINE_LOCATION`, Background Location, `QUERY_ALL_PACKAGES`, Broad Storage (`READ_EXTERNAL_STORAGE`/`MANAGE_EXTERNAL_STORAGE`), SMS/Call Log, Accessibility Service, Notification Listener, Custom Foreground Service, Media Projection.

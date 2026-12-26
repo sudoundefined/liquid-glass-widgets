@@ -1,0 +1,60 @@
+# Glasora — Changelog
+
+## `v1.2.0-rc1-qa` — Release Candidate Hardening (2026-12-26, `stabilize/v1.2.0` @ `59887da`)
+
+### Fixed
+- **Step Counter reboot preservation (`StepRepository.kt`):** Preserves same-day pre-reboot step counts when `storedBaseline == -1L` instead of wiping to `0L` (new calendar days still reset cleanly to `0L`).
+- **World Clock UTC formatting (`WorldClockWidget.kt`):** Formats `+00:00` and `-00:00` offset IDs as plain `"UTC"` instead of `"UTC+00"`.
+- **Android 14–16 package visibility (`AndroidManifest.xml`):** Added 5 minimal targeted `<queries>` intents (`APP_CALENDAR`, `APP_MUSIC`, `DIAL`, `STILL_IMAGE_CAMERA`, `https`) so `AgendaWidget`, `MediaPlayerWidget`, and `ShortcutsDockWidget` resolve apps reliably without `QUERY_ALL_PACKAGES`.
+- **Lint & compiler hygiene (`227 → 198`, zero suppressions):** Resolved `QueryPermissionsNeeded` (5), `DefaultLocale` (1), `AutoboxingStateCreation` (3 Info — using `mutableIntStateOf` / `mutableFloatStateOf`), `UseOfNonLambdaOffsetOverload` (1), `ObsoleteSdkInt` (2 Kotlin), `TypographyDashes` (1), `DisableBaselineAlignment` (6), `RtlSymmetry` (8), `UselessParent` (2), and the `P3FeaturesTest.kt` redundant `Json` compiler warning. Confirmed `+1` warning in `v1.2.0` baseline (`223 → 224`) came from adding `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`.
+
+### Security & Hardening
+- **HTTP bounds & validation:** Added ISO 4217 regex validation (`^[A-Z]{3}$`) and `256 KB` response cap in `CurrencyRepository.kt`, plus `512 KB` response cap in `WeatherRepository.kt`.
+- **Release signing gate:** Added `keytool` and `jarsigner` non-debug certificate rejection in `.github/workflows/android-ci.yml`.
+- **Third-party attributions:** Updated `ExternalApiInfo` (`DataState.kt`), `PRIVACY_POLICY.md`, and `PLAY_STORE_LISTING.md` with CAMS ENSEMBLE, CC BY 4.0, Frankfurter/ECB, and *"Rates By Exchange Rate API"* attributions.
+
+### Testing & Documentation
+- **Tests:** Added `RcRegressionTest.kt` (**`54/54` unit tests passing**, `0` failures, `0` errors).
+- **Emulator QA (`#51902435645`):** Expanded `scripts/emulator_smoke.sh` (`aapt2`-verified `auto` package ID, invalid config ID guard, permission-revoked relaunch, multi-ID widget + timezone/date broadcasts, ANR detection). **API 34, 35, and 36 ALL PASS (`35/35` receivers, `0` fatals, `0` ANRs).**
+- **Added RC docs:** `RELEASE_READINESS.md`, `LINT_TRIAGE.md`, `REGRESSION_TEST_MATRIX.md`, `PHYSICAL_DEVICE_QA.md`, `SECURITY_PRIVACY_AUDIT.md`, `PLAY_STORE_CHECKLIST.md`, `CHANGELOG.md`.
+
+## `v1.2.0-qa1` — Stabilization Release (2026-12-26, `stabilize/v1.2.0` @ `f8f14a7`)
+
+### Fixed & Changed
+- **Honest `DataState` (zero fabricated values):** Added `DataState.kt` (`FRESH`, `STALE`, `UNAVAILABLE`, `ERROR`, `PERMISSION_REQUIRED`); eliminated synthetic weather, currency, battery, RAM, storage, and hydration defaults.
+- **Privacy tightened:** Removed `ACCESS_FINE_LOCATION` completely (retains optional `ACCESS_COARSE_LOCATION` only, with manual city fallback); enforced in CI.
+- **Weather cache & background sync:** Keyed weather cache by resolved `locationKey`; moved HTTP fetches out of broadcast receivers into WorkManager; removed `runBlocking`.
+- **Atomic `v2` backups & ownership:** Hardened `BackupValidator` (`v2`, reads `1..2`, `128 KB` / `100` preset caps) and `PresetValidator` (`8 KB` cap) with single-transaction atomic restore; added `WidgetOwnershipValidator`.
+- **Android 15+ DND & auto-rotate:** Safe `ToggleResult` handling without `startActivity()` from receiver context.
+- **Per-instance lifecycle & caching:** Added non-exported `WidgetPinReceiver`, orphan override pruning, `GlassBitmapCache` (`12 MB` LRU + `onTrimMemory`), per-instance state for Tasks, Notes, Pomodoro (`elapsedRealtime` + completion worker), and Smart Stack, plus inline Tasks/Notes editors & `SurfaceFinish` override in `WidgetConfigActivity`.
+- **World Clock & SmartStack:** Switched World Clock to live `<TextClock>` with accurate half-hour UTC offsets; added dedicated quote glyph in `CanvasGaugeRenderer`.
+- **Studio architecture & a11y:** Added `StudioViewModel` (non-destructive draft + 20-step Undo/Redo + Discard), guarded bidirectional pager sync, `Dynamic` Material You accent fix, reactive `ContentObserver` reduced motion, `collectAsStateWithLifecycle()`, and `48dp` touch targets.
+- **CI:** Strict APK/manifest/provider/signature checks; `v1.2.0-qa1` (`47/47` tests, API 34/35/36 smoke PASS).
+
+## P3 Builder, Text Scale & Glasora Pro Hub — 2026-12-25 (`PR #4`, CI `#51766793267`)
+
+### Added
+- **Custom Widget Builder (`LG-022` — 35th widget):** Added `CustomWidgetTemplate`, `CustomBuilderWidget.kt`, `widget_custom_builder.xml`, and `CustomBuilderScreen.kt`.
+- **Per-Widget Text Scale (`LG-020`):** Added `textScalePct` (`90% / 100% / 110%`) and `BaseGlassWidgetProvider.scaledSp()`.
+- **Glasora Pro Entitlement Hub (`LG-023`):** Added `ProEntitlement.kt` (`BillingBridge` contract) and `GlasoraProScreen.kt` (zero fake unlocks, zero paywalls on core 34 widgets).
+- **Tests:** Added `P3FeaturesTest.kt` (`32/32` unit tests).
+
+## P2 Feature Parity & CI Hardening — 2026-12-25 (`PR #3`, CI `#51764076762`)
+
+### Added
+- **Full 34/34 Kotlin Widget Parity (`LG-017`):** Ported `ExpenseRingWidget`, `NetworkSpeedWidget`, `BreathingWidget`, `RainRadarWidget`, and `CityCompareWidget`.
+- **Pure-Kotlin QR Preset Sharing (`LG-018`):** Zero-dependency ISO/IEC 18004 `QrCodeGenerator.kt`.
+- **Studio Compare & Redo History (`LG-020`):** Persisted `REDO_GLASS_SNAPSHOT`, **Redo (`↷`)**, and **Compare / Showing Before**.
+- **Local Diagnostics & Redacted Report (`LG-021`):** Zero-PII copyable support report in `SettingsScreen.kt`.
+- **Tests:** Added `P2FeaturesTest.kt` (`28/28` unit tests).
+
+## Glasora Rebrand & Onboarding Fix — 2026-12-24 (`v1.0`, `versionCode = 1`)
+
+### Fixed & Changed
+- Fixed cold-start onboarding race condition (`MainActivity.kt` waits on DataStore with branded `GlasoraSplash()`).
+- Completed rebrand from *Liquid Glass* to **Glasora** (`Glasora: Glass Widgets`), preserving `com.liquidglass.widgets`, provider IDs, and user data; added `BRAND_GUIDELINES.md`, launcher icons, and `512×512` Play Store icon.
+
+## Verified Build & Prismatic Integration — 2026-12-23 (`v1.0`, `versionCode = 1`)
+
+### Added & Changed
+- Integrated Prismatic UI Kit tokens (`Manrope` & `Roboto Flex` OFL variable fonts), `compileSdk/targetSdk = 36`, removed Health Connect `READ_STEPS`, eliminated legacy fabricated defaults, added `BackupValidator` v1, 3-step onboarding, and GitHub Actions CI.

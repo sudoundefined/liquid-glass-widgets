@@ -4,46 +4,39 @@ import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.liquidglass.widgets.core.data.CurrencyRepository
+import android.media.AudioManager
+import android.os.SystemClock
+import android.view.KeyEvent
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.data.PomodoroState
 import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.SystemStatsProvider
-import com.liquidglass.widgets.core.data.WeatherRepository
-import com.liquidglass.widgets.core.util.CalculatorEngine
+import com.liquidglass.widgets.core.data.WidgetOwnershipValidator
 import com.liquidglass.widgets.widgets.health.BreathingWidget
 import com.liquidglass.widgets.widgets.health.DailyQuotesWidget
 import com.liquidglass.widgets.widgets.health.PhotoFrameWidget
 import com.liquidglass.widgets.widgets.health.StepCounterWidget
 import com.liquidglass.widgets.widgets.health.WaterHabitWidget
-import com.liquidglass.widgets.widgets.system.BatteryRingsWidget
-import com.liquidglass.widgets.widgets.system.NetworkSpeedWidget
-import com.liquidglass.widgets.widgets.system.QuickTogglesWidget
-import com.liquidglass.widgets.widgets.system.RamMonitorWidget
-import com.liquidglass.widgets.widgets.utility.CalculatorWidget
-import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
-import com.liquidglass.widgets.widgets.weather.CityCompareWidget
-import com.liquidglass.widgets.widgets.weather.CurrentWeatherWidget
-import com.liquidglass.widgets.widgets.weather.FiveDayForecastWidget
-import com.liquidglass.widgets.widgets.weather.HourlyForecastWidget
-import com.liquidglass.widgets.widgets.weather.RainRadarWidget
-import com.liquidglass.widgets.widgets.weather.SunMoonArcWidget
-import com.liquidglass.widgets.widgets.weather.UvAqiWidget
-import android.media.AudioManager
-import android.view.KeyEvent
-import com.liquidglass.widgets.core.data.PomodoroState
 import com.liquidglass.widgets.widgets.media.MediaPlayerWidget
 import com.liquidglass.widgets.widgets.productivity.ExpenseRingWidget
 import com.liquidglass.widgets.widgets.productivity.NotesWidget
 import com.liquidglass.widgets.widgets.productivity.PomodoroWidget
 import com.liquidglass.widgets.widgets.productivity.TasksWidget
 import com.liquidglass.widgets.widgets.smart.SmartStackWidget
+import com.liquidglass.widgets.widgets.system.BatteryRingsWidget
+import com.liquidglass.widgets.widgets.system.NetworkSpeedWidget
+import com.liquidglass.widgets.widgets.system.QuickTogglesWidget
+import com.liquidglass.widgets.widgets.system.RamMonitorWidget
+import com.liquidglass.widgets.widgets.utility.CalculatorWidget
+import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Handles all instant on-widget interactive button taps using goAsync() so
- * updates feel crisp directly on the Android home screen.
+ * Handles all instant on-widget interactive button taps using goAsync().
+ * Strictly validates appWidgetId ownership and NEVER performs network I/O directly
+ * in the broadcast path (weather/currency refreshes delegate to WorkManager).
  */
 class WidgetActionReceiver : BroadcastReceiver() {
 
@@ -89,6 +82,13 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                // Reject explicit invalid/foreign appWidgetIds
+                if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
+                    !WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId)
+                ) {
+                    return@launch
+                }
+
                 val prefs = GlassPreferencesRepository(context)
                 val sys = SystemStatsProvider(context, prefs)
                 when (intent.action) {
@@ -112,16 +112,16 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         SyncWorkers.refreshProviders(context, listOf(DailyQuotesWidget::class.java))
                     }
                     ACTION_PHOTO_NEXT -> {
-                        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, PhotoFrameWidget::class.java)) {
                             val ov = prefs.getWidgetOverride(appWidgetId)
                             val count = ov.photoUris.size.coerceAtLeast(1)
                             prefs.saveWidgetOverride(appWidgetId, ov.copy(activePhotoIndex = (ov.activePhotoIndex + 1) % count))
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, PhotoFrameWidget::class.java)
                         }
-                        SyncWorkers.refreshProviders(context, listOf(PhotoFrameWidget::class.java))
                     }
                     ACTION_CALC_KEY -> {
                         val key = intent.getStringExtra(EXTRA_CALC_KEY) ?: return@launch
-                        val next = CalculatorEngine.press(prefs.getCalculatorState(), key)
+                        val next = com.liquidglass.widgets.core.util.CalculatorEngine.press(prefs.getCalculatorState(), key)
                         prefs.saveCalculatorState(next)
                         SyncWorkers.refreshProviders(context, listOf(CalculatorWidget::class.java))
                     }
@@ -129,37 +129,22 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         val units = prefs.getUnitsConfig()
                         val swapped = units.copy(baseCurrency = units.targetCurrency, targetCurrency = units.baseCurrency)
                         prefs.saveUnitsConfig(swapped)
-                        CurrencyRepository(prefs).getRate(swapped.baseCurrency, swapped.targetCurrency, forceRefresh = true)
+                        SyncWorkers.enqueueOneTimeCurrencySync(context)
                         SyncWorkers.refreshProviders(context, listOf(CurrencyUnitWidget::class.java))
                     }
                     ACTION_CONVERTER_MODE -> {
-                        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, CurrencyUnitWidget::class.java)) {
                             val ov = prefs.getWidgetOverride(appWidgetId)
                             prefs.saveWidgetOverride(appWidgetId, ov.copy(converterMode = ov.converterMode.next()))
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, CurrencyUnitWidget::class.java)
                         }
-                        SyncWorkers.refreshProviders(context, listOf(CurrencyUnitWidget::class.java))
                     }
                     ACTION_REFRESH_WEATHER -> {
                         val now = System.currentTimeMillis()
-                        val shouldForce = (now - lastManualWeatherRefreshMs) >= WEATHER_REFRESH_DEBOUNCE_MS
-                        if (shouldForce) {
+                        if ((now - lastManualWeatherRefreshMs) >= WEATHER_REFRESH_DEBOUNCE_MS) {
                             lastManualWeatherRefreshMs = now
-                            val repo = WeatherRepository(context, prefs)
-                            repo.getWeather(forceRefresh = true)
-                            repo.getSecondaryWeather(forceRefresh = true)
+                            SyncWorkers.enqueueOneTimeWeatherSync(context)
                         }
-                        SyncWorkers.refreshProviders(
-                            context,
-                            listOf(
-                                CurrentWeatherWidget::class.java,
-                                HourlyForecastWidget::class.java,
-                                FiveDayForecastWidget::class.java,
-                                UvAqiWidget::class.java,
-                                SunMoonArcWidget::class.java,
-                                RainRadarWidget::class.java,
-                                CityCompareWidget::class.java
-                            )
-                        )
                     }
                     ACTION_REFRESH_SYSTEM -> {
                         SyncWorkers.refreshProviders(context, listOf(BatteryRingsWidget::class.java, RamMonitorWidget::class.java))
@@ -184,47 +169,64 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         SyncWorkers.refreshProviders(context, listOf(QuickTogglesWidget::class.java))
                     }
                     ACTION_STACK_NEXT -> {
-                        prefs.cycleSmartStackNext()
-                        SyncWorkers.refreshProviders(context, listOf(SmartStackWidget::class.java))
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, SmartStackWidget::class.java)) {
+                            prefs.cycleSmartStackNext(appWidgetId)
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, SmartStackWidget::class.java)
+                        }
                     }
                     ACTION_TASK_TOGGLE -> {
                         val idx = intent.getStringExtra(EXTRA_ITEM_INDEX)?.toIntOrNull() ?: return@launch
-                        val tasks = prefs.getTasks().toMutableList()
-                        if (idx in tasks.indices) {
-                            tasks[idx] = tasks[idx].copy(done = !tasks[idx].done)
-                            prefs.saveTasks(tasks)
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, TasksWidget::class.java)) {
+                            val tasks = prefs.getTasksForWidget(appWidgetId).toMutableList()
+                            if (idx in tasks.indices) {
+                                tasks[idx] = tasks[idx].copy(done = !tasks[idx].done)
+                                prefs.saveTasksForWidget(appWidgetId, tasks)
+                            }
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, TasksWidget::class.java)
                         }
-                        SyncWorkers.refreshProviders(context, listOf(TasksWidget::class.java))
                     }
                     ACTION_NOTE_NEXT -> {
-                        prefs.cycleNoteNext()
-                        SyncWorkers.refreshProviders(context, listOf(NotesWidget::class.java))
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, NotesWidget::class.java)) {
+                            prefs.cycleNoteNext(appWidgetId)
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, NotesWidget::class.java)
+                        }
                     }
                     ACTION_POMO_TOGGLE -> {
-                        val cur = prefs.getPomodoroState()
-                        val now = System.currentTimeMillis()
-                        val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
-                        val next = if (cur.running) {
-                            val rem = (cur.endEpochMs - now).coerceIn(0L, totalMs)
-                            cur.copy(running = false, remainingMs = rem, endEpochMs = 0L)
-                        } else {
-                            val rem = if (cur.remainingMs <= 0L) totalMs else cur.remainingMs
-                            cur.copy(running = true, remainingMs = rem, endEpochMs = now + rem)
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, PomodoroWidget::class.java)) {
+                            val cur = prefs.getPomodoroState(appWidgetId)
+                            val nowEpoch = System.currentTimeMillis()
+                            val nowElapsed = SystemClock.elapsedRealtime()
+                            val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
+                            val next = if (cur.running) {
+                                val rem = cur.computeRemainingMs(nowEpoch, nowElapsed)
+                                SyncWorkers.cancelPomodoroCompletion(context, appWidgetId)
+                                cur.copy(running = false, remainingMs = rem, endEpochMs = 0L, endElapsedMs = 0L)
+                            } else {
+                                val rem = if (cur.remainingMs <= 0L) totalMs else cur.remainingMs
+                                SyncWorkers.schedulePomodoroCompletion(context, appWidgetId, rem)
+                                cur.copy(running = true, remainingMs = rem, endEpochMs = nowEpoch + rem, endElapsedMs = nowElapsed + rem)
+                            }
+                            prefs.savePomodoroState(appWidgetId, next)
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, PomodoroWidget::class.java)
                         }
-                        prefs.savePomodoroState(next)
-                        SyncWorkers.refreshProviders(context, listOf(PomodoroWidget::class.java))
                     }
                     ACTION_POMO_RESET -> {
-                        val cur = prefs.getPomodoroState()
-                        val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
-                        prefs.savePomodoroState(PomodoroState(running = false, isBreak = cur.isBreak, remainingMs = totalMs, endEpochMs = 0L))
-                        SyncWorkers.refreshProviders(context, listOf(PomodoroWidget::class.java))
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, PomodoroWidget::class.java)) {
+                            val cur = prefs.getPomodoroState(appWidgetId)
+                            val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
+                            SyncWorkers.cancelPomodoroCompletion(context, appWidgetId)
+                            prefs.savePomodoroState(appWidgetId, PomodoroState(running = false, isBreak = cur.isBreak, remainingMs = totalMs))
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, PomodoroWidget::class.java)
+                        }
                     }
                     ACTION_POMO_MODE -> {
-                        val nextBreak = !prefs.getPomodoroState().isBreak
-                        val totalMs = if (nextBreak) 5 * 60_000L else 25 * 60_000L
-                        prefs.savePomodoroState(PomodoroState(running = false, isBreak = nextBreak, remainingMs = totalMs, endEpochMs = 0L))
-                        SyncWorkers.refreshProviders(context, listOf(PomodoroWidget::class.java))
+                        if (WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, PomodoroWidget::class.java)) {
+                            val nextBreak = !prefs.getPomodoroState(appWidgetId).isBreak
+                            val totalMs = if (nextBreak) 5 * 60_000L else 25 * 60_000L
+                            SyncWorkers.cancelPomodoroCompletion(context, appWidgetId)
+                            prefs.savePomodoroState(appWidgetId, PomodoroState(running = false, isBreak = nextBreak, remainingMs = totalMs))
+                            SyncWorkers.refreshSingleWidget(context, appWidgetId, PomodoroWidget::class.java)
+                        }
                     }
                     ACTION_MEDIA_PREV -> {
                         dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)

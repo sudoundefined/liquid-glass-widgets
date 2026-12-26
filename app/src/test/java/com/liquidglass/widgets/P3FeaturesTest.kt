@@ -48,8 +48,12 @@ class P3FeaturesTest {
         assertEquals(tmpl, Json.decodeFromString(CustomWidgetTemplate.serializer(), encoded))
 
         val legacyJson = """{"photoCaption":"Trip"}"""
-        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString(WidgetConfigOverride.serializer(), legacyJson)
+        val decoded = lenientJson.decodeFromString(WidgetConfigOverride.serializer(), legacyJson)
         assertEquals(100, decoded.textScalePct)
+    }
+
+    private companion object {
+        val lenientJson = Json { ignoreUnknownKeys = true }
     }
 
     @Test

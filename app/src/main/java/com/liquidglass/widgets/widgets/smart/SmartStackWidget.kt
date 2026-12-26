@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.DataState
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.StepRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
@@ -33,7 +34,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_smart_stack)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
-        val stack = prefs.getSmartStackConfig()
+        val stack = prefs.getSmartStackConfig(appWidgetId)
         val deck = stack.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
         val idx = Math.floorMod(stack.activeIndex, deck.size)
         val slide = deck[idx]
@@ -62,14 +63,24 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
             }
             "BATTERY" -> {
                 val bat = SystemStatsProvider(context, prefs).getPhoneBattery()
-                val c1 = if (bat.isCharging) Color.parseColor("#30D158") else if (bat.levelPct <= 20) Color.parseColor("#FF453A") else Color.parseColor("#30D158")
-                rv.setImageViewBitmap(
-                    R.id.stk_visual,
-                    CanvasGaugeRenderer.renderRing(144, bat.levelPct / 100f, "${bat.levelPct}%", if (bat.isCharging) "CHG" else "BAT", c1, palette.accentColor, palette)
-                )
+                val pct = bat.levelPct
+                if (bat.isAvailable && pct != null) {
+                    val c1 = if (bat.isCharging) Color.parseColor("#30D158") else if (pct <= 20) Color.parseColor("#FF453A") else Color.parseColor("#30D158")
+                    rv.setImageViewBitmap(
+                        R.id.stk_visual,
+                        CanvasGaugeRenderer.renderRing(144, pct / 100f, "$pct%", if (bat.isCharging) "CHG" else "BAT", c1, palette.accentColor, palette)
+                    )
+                    rv.setTextViewText(R.id.stk_primary, "${bat.name} · $pct%")
+                    rv.setTextViewText(R.id.stk_secondary, if (bat.isCharging) "Charging now" else "On battery")
+                } else {
+                    rv.setImageViewBitmap(
+                        R.id.stk_visual,
+                        CanvasGaugeRenderer.renderRing(144, 0f, "—", "BAT", palette.trackColor, palette.trackColor, palette)
+                    )
+                    rv.setTextViewText(R.id.stk_primary, "Battery unavailable")
+                    rv.setTextViewText(R.id.stk_secondary, "Tap to retry")
+                }
                 rv.setTextViewText(R.id.stk_kicker, "DEVICE BATTERY")
-                rv.setTextViewText(R.id.stk_primary, "${bat.name} · ${bat.levelPct}%")
-                rv.setTextViewText(R.id.stk_secondary, if (bat.isCharging) "Charging now" else "On battery")
             }
             "STEPS" -> {
                 val summary = StepRepository(context, prefs).getTodaySteps()
@@ -95,7 +106,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
             }
             "QUOTE" -> {
                 val q = prefs.getCurrentQuote()
-                rv.setImageViewBitmap(R.id.stk_visual, CanvasGaugeRenderer.renderAnalogClockDial(144, palette))
+                rv.setImageViewBitmap(R.id.stk_visual, CanvasGaugeRenderer.renderQuoteGlyph(144, palette))
                 rv.setTextViewText(R.id.stk_kicker, "DAILY QUOTE")
                 rv.setTextViewText(R.id.stk_primary, "“${q.text}”")
                 rv.setTextViewText(R.id.stk_secondary, "— ${q.author}")
@@ -132,6 +143,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
             else -> {
                 val units = prefs.getUnitsConfig()
                 val wx = prefs.getWeatherCache()
+                val st = wx.status()
                 rv.setImageViewBitmap(
                     R.id.stk_visual,
                     AppleStyleIconSet.renderWeatherGlyph(
@@ -139,15 +151,29 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                         132
                     )
                 )
-                if (wx.hasData) {
-                    rv.setTextViewText(R.id.stk_kicker, "WEATHER · ${wx.cityName.uppercase(Locale.getDefault())}")
-                    rv.setTextViewText(R.id.stk_primary, "${UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)} ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}")
-                    val aqiPart = wx.usAqi?.let { "US AQI $it · " } ?: ""
-                    rv.setTextViewText(R.id.stk_secondary, "${aqiPart}Humidity ${wx.humidityPct}%")
-                } else {
-                    rv.setTextViewText(R.id.stk_kicker, "WEATHER")
-                    rv.setTextViewText(R.id.stk_primary, "Offline · —")
-                    rv.setTextViewText(R.id.stk_secondary, "Refresh in Settings to sync")
+                when (st.state) {
+                    DataState.FRESH, DataState.STALE -> {
+                        val badge = if (st.state == DataState.STALE) " · STALE" else ""
+                        rv.setTextViewText(R.id.stk_kicker, "WEATHER · ${wx.cityName.uppercase(Locale.getDefault())}$badge")
+                        rv.setTextViewText(R.id.stk_primary, "${UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)} ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}")
+                        val aqiPart = wx.usAqi?.let { "US AQI $it · " } ?: ""
+                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "${aqiPart}Humidity ${wx.humidityPct}%")
+                    }
+                    DataState.PERMISSION_REQUIRED -> {
+                        rv.setTextViewText(R.id.stk_kicker, "WEATHER · PERMISSION")
+                        rv.setTextViewText(R.id.stk_primary, "Location access needed")
+                        rv.setTextViewText(R.id.stk_secondary, "Allow location or choose a city")
+                    }
+                    DataState.ERROR -> {
+                        rv.setTextViewText(R.id.stk_kicker, "WEATHER · ERROR")
+                        rv.setTextViewText(R.id.stk_primary, "Unable to sync")
+                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "Tap refresh in Glasora")
+                    }
+                    DataState.UNAVAILABLE -> {
+                        rv.setTextViewText(R.id.stk_kicker, "WEATHER")
+                        rv.setTextViewText(R.id.stk_primary, "No data yet")
+                        rv.setTextViewText(R.id.stk_secondary, "Refresh in Glasora to sync")
+                    }
                 }
             }
         }

@@ -1,58 +1,85 @@
-# Privacy Policy — Glasora: Glass Widgets
+# Privacy Policy — Glasora: Glass Widgets *(Working Brand — Pending Owner Approval)*
 
-**Effective Date:** December 25, 2026  
-**App Name:** Glasora (`Glasora: Glass Widgets`)  
+**Effective Date:** December 26, 2026  
+**Working App Name:** Glasora (`Glasora: Glass Widgets` — pending final trademark & owner approval)  
 **Package ID:** `com.liquidglass.widgets`  
+**Version:** `1.2.0` (`versionCode = 3`)  
 **Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
 
 ## 1. Summary
 
-Glasora is a privacy-first, ad-free Android home-screen personalization studio and widget pack.
+Glasora is a privacy-first, ad-free Android 14+ home-screen personalization studio and widget pack.
 
 - **No account required.**
 - **No ads, ad SDKs, or behavioral tracking.**
 - **No developer-operated servers or cloud analytics.**
-- **Preferences, presets, notes, tasks, expense entries, photos, and widget configurations stay locally on your device.**
+- **No precise GPS (`ACCESS_FINE_LOCATION`) or background location permissions.**
+- **No Health Connect permission or cloud health sync.**
+- **Paid features (`Glasora Pro`) are currently disabled** — zero in-app purchases or payment collection in `v1.2.0`.
+- **Preferences, presets, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
 
 ## 2. Information Accessed & How It Is Used
 
-All sensitive permissions are **optional** and requested only if you enable the related widget feature:
+All sensitive permissions are **optional** and requested only when you enable the related widget feature:
 
 | Permission | Feature | Where Data Goes |
 | :--- | :--- | :--- |
-| **Approximate / Precise Location** (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`) | Auto-detecting your city for Weather, AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — you may search/set cities manually instead.)* | Latitude and longitude are sent over HTTPS directly to Open-Meteo (`api.open-meteo.com` / `air-quality-api.open-meteo.com`) to fetch forecasts. Coordinates are **not** sent to the developer or stored by third-party ad networks. |
-| **Bluetooth Connect** (`BLUETOOTH_CONNECT`) | Reading battery levels of paired accessories in the Battery Rings widget. | Stays on-device only. |
-| **Activity Recognition** (`ACTIVITY_RECOGNITION`) | Counting daily steps using the hardware `TYPE_STEP_COUNTER` sensor in the Step Counter widget. *(No Health Connect permission is requested.)* | Stays on-device only. |
-| **Usage Access** (`PACKAGE_USAGE_STATS`) | Showing daily Screen Time and Wi-Fi/mobile Data Usage inside those respective widgets. | Stays on-device only. |
-| **Do Not Disturb Policy** (`ACCESS_NOTIFICATION_POLICY`) | Toggling DND from the Quick Toggles widget. | System control only; no notification content is read. |
+| **Approximate Location** (`ACCESS_COARSE_LOCATION` only) | Optionally auto-detecting your area for Weather, Hourly/5-Day Forecast, UV/AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — manual city search requires zero location permission. `ACCESS_FINE_LOCATION` and background location are **not** requested.)* | Coarse latitude/longitude are sent ephemerally over HTTPS directly from your device to Open-Meteo solely to return forecasts. Coordinates are **not** sent to the developer, stored on developer servers, or used for ads/profiling. |
+| **Bluetooth Connect** (`BLUETOOTH_CONNECT`) | Reading battery levels and display names of paired accessories in the Battery Rings widget. | Processed strictly on-device. |
+| **Activity Recognition** (`ACTIVITY_RECOGNITION`) | Counting daily steps using the on-device hardware `TYPE_STEP_COUNTER` sensor in the Step Counter widget. *(No Health Connect permission is requested.)* | Processed strictly on-device. |
+| **Usage Access** (`PACKAGE_USAGE_STATS`) | Showing daily Screen Time (top 3 apps) and Wi-Fi/mobile Data Usage inside those respective widgets. | Processed strictly on-device. |
+| **Do Not Disturb Policy** (`ACCESS_NOTIFICATION_POLICY`) | Toggling DND from the Quick Toggles widget (Android 15+ Modes/Zen restrictions respected). | System control only; no notification content is read. |
 | **Modify System Settings** (`WRITE_SETTINGS`) | Toggling auto-rotate from the Quick Toggles widget. | System control only. |
-| **Selected Photos** (Android Photo Picker — zero broad storage permission) | Displaying chosen images in the Photo Frame widget or calibrating wallpaper blur. | Stays on-device only. |
-| **Set Wallpaper / Boot Completed / Internet / Network State** | Applying generated wallpapers, restoring widgets after reboot, checking connectivity, and fetching weather or currency rates. | Network calls go only to the keyless public endpoints listed below. |
+| **Selected Photos** (Android Photo Picker — zero broad storage permission) | Displaying chosen images in the Photo Frame widget or calibrating wallpaper blur. | Processed strictly on-device. |
+| **Set Wallpaper / Boot Completed / Internet / Network State** | Applying generated wallpapers, restoring widgets/timers/baselines after reboot, checking connectivity, and fetching weather or currency rates. | Network requests go only to the keyless public endpoints listed in Section 3. |
+| **Library-Merged WorkManager Permissions** (`WAKE_LOCK`, `FOREGROUND_SERVICE`) | Merged automatically by AndroidX WorkManager (`work-runtime-ktx`) solely for scheduled background sync jobs (weather, currency, step refresh, Pomodoro completion). No custom foreground service is declared by Glasora. | System scheduling only. |
 
-## 3. Third-Party Public Data Endpoints
+## 3. Third-Party Public Data Endpoints, Licensing & Attribution
 
-When connected to the internet and using weather, city search, or currency widgets, the app makes direct HTTPS requests (no API keys, no user IDs) to:
+When connected to the internet and using weather, city search, or currency widgets, the app sends direct HTTPS requests (no API keys, no user identifiers, `User-Agent: Glasora/1.2.0`) to:
 
-- **Open-Meteo Weather, Air Quality & Geocoding:** `https://api.open-meteo.com`, `https://air-quality-api.open-meteo.com`, `https://geocoding-api.open-meteo.com`
-- **Public Exchange Rates:** `https://api.frankfurter.app` (fallback: `https://open.er-api.com`)
+1. **Open-Meteo — Weather, Air Quality & Geocoding**
+   - Endpoints: `https://api.open-meteo.com`, `https://air-quality-api.open-meteo.com`, `https://geocoding-api.open-meteo.com`
+   - License & Terms: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Open-Meteo Licence](https://open-meteo.com/en/licence) · [Terms](https://open-meteo.com/en/terms)
+   - Attribution: *"Weather & Air Quality data by Open-Meteo.com (CC BY 4.0). Air Quality data powered by CAMS ENSEMBLE. This app is not affiliated with or endorsed by Open-Meteo."*
+   - **Commercial Status:** Open-Meteo's free tier is **non-commercial only** (`<10,000` calls/day, `<5,000`/hour, `<600`/min). A commercial Open-Meteo subscription (`customer-api.open-meteo.com`) or alternative weather provider is required before commercial monetization.
 
-These providers receive standard HTTP request metadata (such as IP address and requested coordinates/city/currency pair) under their own privacy policies.
+2. **Frankfurter — Primary Exchange Rates**
+   - Endpoint: `https://api.frankfurter.app` *(note: canonical v2 host is `https://api.frankfurter.dev` — migration planned post-RC)*
+   - License & Terms: MIT (source) · Free for commercial & non-commercial use; hosted instance does not log IPs/request URLs (Cloudflare aggregate traffic only). Reference rates from central banks including ECB remain subject to each source's citation terms (*ECB cited where applicable*).
+
+3. **ExchangeRate-API (Open Access) — Fallback Exchange Rates**
+   - Endpoint: `https://open.er-api.com`
+   - License & Terms: [Open Access Docs](https://www.exchangerate-api.com/docs/free) — free for personal or commercial currency conversion; **redistribution prohibited**; **attribution required**.
+   - Attribution: *"Rates By [Exchange Rate API](https://www.exchangerate-api.com)."*
+
+4. **Typography**
+   - **Manrope** and **Roboto Flex** variable fonts under **SIL Open Font License 1.1** (license texts bundled at `assets/licenses/MANROPE_OFL.txt` and `assets/licenses/ROBOTOFLEX_OFL.txt`).
+
+These API providers receive standard HTTP request metadata (such as IP address, `User-Agent`, and requested coordinates/city/currency codes) under their own privacy policies.
 
 ## 4. Data Storage, Backups, Diagnostics & Deletion
 
-- **Local Storage:** Settings, presets, notes, tasks, hydration, expenses, and widget templates are stored in Android DataStore on your device.
-- **Export / Backup & QR Sharing:** JSON exports and QR preset codes contain only visual/settings data you explicitly choose to share or save.
-- **Diagnostics Report:** The redacted diagnostics report generated inside Settings is created locally on-device and never includes GPS coordinates, tokens, or personal data. It is only copied if you tap **Copy**.
-- **Data Deletion:** You may clear app data or uninstall **Glasora** at any time in Android Settings to remove all locally stored data immediately.
+- **Local Storage:** Settings, presets, notes, tasks, hydration logs, expense entries, and per-widget overrides are stored locally in Android DataStore.
+- **Export / Backup & QR Sharing:** Versioned JSON exports (`v2`, backward-compatible with `v1`) and QR preset codes contain only visual/settings data you explicitly choose to share or save. Imports are size-capped (`128 KB`), strictly validated, and applied atomically.
+- **Diagnostics Report:** Generated locally on-device with zero GPS coordinates, tokens, or personal data; only copied when you tap **Copy**.
+- **Data Deletion:** Clear app storage or uninstall **Glasora** in Android Settings at any time to immediately erase all locally stored data.
 
-## 5. Children's Privacy
+## 5. Health & Fitness Data Statement
+
+- **Step Counter:** Reads hardware `Sensor.TYPE_STEP_COUNTER` locally only.
+- **Water & Habit Tracker:** Stores manual hydration taps locally only.
+- **4-7-8 Breathing:** Local timed visual breathing cue only (not a medical device).
+- None of these features collect, transmit, or share health/fitness data off-device, and **Health Connect is not used**.
+
+## 6. Children's Privacy
 
 Glasora does not knowingly collect personal information from children under 13 (or the applicable age of digital consent in your region).
 
-## 6. Changes to This Policy
+## 7. Changes to This Policy
 
 Updates to this Privacy Policy will be published at this URL with a revised effective date.
 
-## 7. Contact
+## 8. Contact
 
 If you have questions about this Privacy Policy, contact: *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*

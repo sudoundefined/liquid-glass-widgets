@@ -78,7 +78,7 @@
     <string name="widget_expense_ring_desc">Daily expense budget ring with dynamic currency symbol</string>
     <string name="widget_network_speed">Network Status</string>
     <string name="widget_network_speed_desc">Active Wi-Fi or cellular status and session transfer delta</string>
-    <string name="widget_breathing">4-7-8 Breathing</string>
+    <string name="widget_breathing">4–7–8 Breathing</string>
     <string name="widget_breathing_desc">Tap-guided calm breathing cue ring with cycle counter</string>
     <string name="widget_rain_radar">Rain Radar</string>
     <string name="widget_rain_radar_desc">Hourly precipitation probability ring and 4-hour strip</string>

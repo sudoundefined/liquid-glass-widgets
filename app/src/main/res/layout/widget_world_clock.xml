@@ -46,13 +46,16 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="horizontal"
+            android:baselineAligned="false"
             android:gravity="center_vertical">
             <LinearLayout
+                android:id="@+id/wc_slot_1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
+                android:paddingStart="0dp"
                 android:paddingEnd="8dp">
                 <LinearLayout
                     android:layout_width="0dp"
@@ -74,21 +77,25 @@
                         android:layout_height="wrap_content"
                         android:textSize="9sp" />
                 </LinearLayout>
-                <TextView
+                <TextClock
                     android:id="@+id/wc_time_1"
                     style="@style/Widget.GlassValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
                     android:textSize="18sp" />
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/wc_slot_2"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp">
+                android:paddingStart="8dp"
+                android:paddingEnd="0dp">
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -109,11 +116,13 @@
                         android:layout_height="wrap_content"
                         android:textSize="9sp" />
                 </LinearLayout>
-                <TextView
+                <TextClock
                     android:id="@+id/wc_time_2"
                     style="@style/Widget.GlassValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
                     android:textSize="18sp" />
             </LinearLayout>
         </LinearLayout>
@@ -131,13 +140,16 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="horizontal"
+            android:baselineAligned="false"
             android:gravity="center_vertical">
             <LinearLayout
+                android:id="@+id/wc_slot_3"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
+                android:paddingStart="0dp"
                 android:paddingEnd="8dp">
                 <LinearLayout
                     android:layout_width="0dp"
@@ -159,21 +171,25 @@
                         android:layout_height="wrap_content"
                         android:textSize="9sp" />
                 </LinearLayout>
-                <TextView
+                <TextClock
                     android:id="@+id/wc_time_3"
                     style="@style/Widget.GlassValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
                     android:textSize="18sp" />
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/wc_slot_4"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp">
+                android:paddingStart="8dp"
+                android:paddingEnd="0dp">
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -194,11 +210,13 @@
                         android:layout_height="wrap_content"
                         android:textSize="9sp" />
                 </LinearLayout>
-                <TextView
+                <TextClock
                     android:id="@+id/wc_time_4"
                     style="@style/Widget.GlassValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
                     android:textSize="18sp" />
             </LinearLayout>
         </LinearLayout>

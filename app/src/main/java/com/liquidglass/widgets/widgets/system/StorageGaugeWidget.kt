@@ -29,16 +29,27 @@ class StorageGaugeWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val stats = SystemStatsProvider(context, prefs).getStorageStats()
-        val pct = (stats.usedFraction * 100f).toInt()
-        rv.setImageViewBitmap(
-            R.id.st_ring,
-            CanvasGaugeRenderer.renderRing(
-                172, stats.usedFraction, "$pct%", "USED",
-                Color.parseColor("#7863E4"), Color.parseColor("#5AC8FA"), palette, filledCore = true
+        if (stats.isAvailable) {
+            val pct = (stats.usedFraction * 100f).toInt()
+            rv.setImageViewBitmap(
+                R.id.st_ring,
+                CanvasGaugeRenderer.renderRing(
+                    172, stats.usedFraction, "$pct%", "USED",
+                    Color.parseColor("#7863E4"), Color.parseColor("#5AC8FA"), palette, filledCore = true
+                )
             )
-        )
+            rv.setTextViewText(R.id.st_detail, "${UnitConverter.formatCompactBytes(stats.freeBytes)} free")
+        } else {
+            rv.setImageViewBitmap(
+                R.id.st_ring,
+                CanvasGaugeRenderer.renderRing(
+                    172, 0f, "—", "DISK",
+                    palette.trackColor, palette.trackColor, palette, filledCore = true
+                )
+            )
+            rv.setTextViewText(R.id.st_detail, "Unavailable")
+        }
         applyHeaderStyle(rv, R.id.st_title, "Storage", palette)
-        rv.setTextViewText(R.id.st_detail, "${UnitConverter.formatCompactBytes(stats.freeBytes)} free")
         rv.setTextColor(R.id.st_detail, palette.primaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,

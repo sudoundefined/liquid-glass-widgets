@@ -73,7 +73,23 @@ object LiquidGlassRenderer {
             null
         }
 
-        return renderCardBitmap(
+        val cacheKey = if (blurBackdropOverride == null) {
+            GlassBitmapCache.cardKey(
+                width = dims.width,
+                height = dims.height,
+                cornerRadiusPx = cornerPx,
+                config = config,
+                isDark = palette.isDark,
+                splitCrease = splitCrease,
+                accentColor = palette.accentColor
+            )
+        } else null
+
+        if (cacheKey != null) {
+            GlassBitmapCache.get(cacheKey)?.let { return it }
+        }
+
+        val rendered = renderCardBitmap(
             width = dims.width,
             height = dims.height,
             cornerRadiusPx = cornerPx,
@@ -83,6 +99,13 @@ object LiquidGlassRenderer {
             splitCrease = splitCrease,
             blurredBackdrop = backdrop
         )
+        if (backdrop != null && blurBackdropOverride == null && !backdrop.isRecycled) {
+            backdrop.recycle()
+        }
+        if (cacheKey != null) {
+            GlassBitmapCache.put(cacheKey, rendered)
+        }
+        return rendered
     }
 
     fun renderCardBitmap(
@@ -364,6 +387,7 @@ object LiquidGlassRenderer {
             val smallW = (targetW / 3).coerceIn(64, 240)
             val smallH = (targetH / 3).coerceIn(48, 240)
             val small = Bitmap.createScaledBitmap(cropped, smallW, smallH, true)
+            if (cropped !== raw && cropped !== small && !cropped.isRecycled) cropped.recycle()
             val blurRadius = (config.blurRadiusPx / 3f).toInt().coerceIn(2, 20)
             FastStackBlur.blurBitmap(small, blurRadius)
         }.getOrNull()

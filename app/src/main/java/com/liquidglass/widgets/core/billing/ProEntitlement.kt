@@ -59,8 +59,8 @@ object LocalPreviewBillingBridge : BillingBridge {
 object ProCatalog {
     val features: List<ProFeatureComparison> = listOf(
         ProFeatureComparison(
-            title = "All 34 core widgets + Builder starter",
-            subtitle = "Time, Weather, System, Health, Utility, Productivity, Stack & Custom card",
+            title = "All 35 native widgets (free starter)",
+            subtitle = "34 core widgets + Custom Card builder across Time, Weather, System, Health, Utility, Productivity & Stack",
             includedInFree = true
         ),
         ProFeatureComparison(
@@ -91,4 +91,5 @@ object ProCatalog {
     )
 
     val coreWidgetCountAlwaysFree: Int = 34
+    val totalRegisteredWidgets: Int = 35
 }

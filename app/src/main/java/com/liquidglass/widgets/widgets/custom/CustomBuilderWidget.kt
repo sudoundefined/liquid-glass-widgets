@@ -68,25 +68,36 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
                 CustomWidgetMetric.DATE -> LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
                 CustomWidgetMetric.BATTERY -> {
                     val b = SystemStatsProvider(context, prefs).getPhoneBattery()
-                    val status = if (b.isCharging) "Charging" else "Battery"
-                    if (computedSubtitle.isBlank()) computedSubtitle = status
-                    "${b.levelPct}%"
-                }
-                CustomWidgetMetric.WEATHER -> {
-                    val wx = prefs.getWeatherCache()
-                    if (wx.hasData) {
-                        if (computedSubtitle.isBlank()) {
-                            computedSubtitle = "${wx.cityName} · ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}"
-                        }
-                        UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)
+                    val pct = b.levelPct
+                    if (b.isAvailable && pct != null) {
+                        if (computedSubtitle.isBlank()) computedSubtitle = if (b.isCharging) "Charging" else "Battery"
+                        "$pct%"
                     } else {
-                        computedSubtitle = "Tap refresh to sync"
+                        if (computedSubtitle.isBlank()) computedSubtitle = "Battery unavailable"
                         "—"
                     }
                 }
+                CustomWidgetMetric.WEATHER -> {
+                    val wx = prefs.getWeatherCache()
+                    val st = wx.status()
+                    when (st.state) {
+                        com.liquidglass.widgets.core.data.DataState.FRESH,
+                        com.liquidglass.widgets.core.data.DataState.STALE -> {
+                            val suffix = if (st.state == com.liquidglass.widgets.core.data.DataState.STALE) " · Stale" else ""
+                            if (computedSubtitle.isBlank()) {
+                                computedSubtitle = "${wx.cityName} · ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}$suffix"
+                            }
+                            UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)
+                        }
+                        else -> {
+                            computedSubtitle = st.message ?: st.shortBadge
+                            "—"
+                        }
+                    }
+                }
                 CustomWidgetMetric.NOTE -> {
-                    val notes = prefs.getNotes()
-                    val idx = Math.floorMod(prefs.getNoteIndex(), notes.size.coerceAtLeast(1))
+                    val notes = prefs.getNotesForWidget(appWidgetId)
+                    val idx = Math.floorMod(prefs.getNoteIndex(appWidgetId), notes.size.coerceAtLeast(1))
                     notes.getOrNull(idx).orEmpty().ifBlank { "No saved note" }
                 }
                 CustomWidgetMetric.CUSTOM_TEXT -> template.customValue.ifBlank { "Glasora" }

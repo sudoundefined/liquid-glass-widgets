@@ -75,6 +75,11 @@ class GlassPreferencesRepository(private val context: Context) {
         val NETWORK_BASELINE = stringPreferencesKey("network_baseline")
         val CUSTOM_WIDGET_TEMPLATE = stringPreferencesKey("custom_widget_template")
         fun widgetOverride(id: Int) = stringPreferencesKey("widget_override_$id")
+        fun widgetTasks(id: Int) = stringPreferencesKey("tasks_widget_$id")
+        fun widgetNotes(id: Int) = stringPreferencesKey("notes_widget_$id")
+        fun widgetNoteIndex(id: Int) = intPreferencesKey("note_index_widget_$id")
+        fun widgetPomodoro(id: Int) = stringPreferencesKey("pomodoro_widget_$id")
+        fun widgetSmartStack(id: Int) = stringPreferencesKey("smart_stack_widget_$id")
     }
 
     val glassConfigFlow: Flow<GlassStyleConfig> = context.glassDataStore.data.map { prefs ->
@@ -152,6 +157,7 @@ class GlassPreferencesRepository(private val context: Context) {
         val presets = getSavedPresets()
         val pretty = Json { prettyPrint = true; encodeDefaults = true }
         val payload = LiquidGlassBackupPayload(
+            version = BackupValidator.SUPPORTED_VERSION,
             snapshot = GlassPresetSnapshot.fromConfig(glass),
             appearance = ui.appearance,
             dynamicColor = ui.dynamicColor,
@@ -173,24 +179,25 @@ class GlassPreferencesRepository(private val context: Context) {
         return pretty.encodeToString(LiquidGlassBackupPayload.serializer(), payload)
     }
 
+    /**
+     * Single atomic DataStore transaction — either every preference restores cleanly or none do.
+     */
     suspend fun applyBackupPayload(payload: LiquidGlassBackupPayload, replacePresets: Boolean) {
-        val currentGlass = getGlassConfig()
-        val currentUnits = getUnitsConfig()
-        val currentUi = getUiPrefs()
-        val currentPresets = getSavedPresets()
+        context.glassDataStore.edit { prefs ->
+            val currentGlass = decode(prefs[Keys.GLASS_CONFIG], GlassStyleConfig())
+            val currentUnits = decode(prefs[Keys.UNITS_CONFIG], defaultUnitsForLocale())
+            val currentUi = decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
+            val currentPresets = decode(prefs[Keys.SAVED_PRESETS], emptyList<SavedGlassPreset>())
 
-        saveGlassConfig(payload.snapshot.applyTo(currentGlass))
-        saveUnitsConfig(
-            currentUnits.copy(
+            val nextGlass = payload.snapshot.applyTo(currentGlass)
+            val nextUnits = currentUnits.copy(
                 cityName = payload.city,
                 useFahrenheit = payload.useFahrenheit,
                 use24HourClock = payload.use24HourClock,
                 baseCurrency = payload.baseCurrency,
                 targetCurrency = payload.targetCurrency
             )
-        )
-        saveUiPrefs(
-            currentUi.copy(
+            val nextUi = currentUi.copy(
                 appearance = payload.appearance,
                 dynamicColor = payload.dynamicColor,
                 defaultWidgetSize = payload.widgetSize,
@@ -202,14 +209,18 @@ class GlassPreferencesRepository(private val context: Context) {
                 bedsideQuickTile = payload.bedsideQuickTile,
                 appliedThemeKey = payload.snapshot.theme
             )
-        )
-        val mergedPresets = if (replacePresets) {
-            payload.presets
-        } else {
-            val existingIds = currentPresets.map { it.id }.toSet()
-            currentPresets + payload.presets.filterNot { it.id in existingIds }
+            val mergedPresets = if (replacePresets) {
+                payload.presets
+            } else {
+                val existingIds = currentPresets.map { it.id }.toSet()
+                currentPresets + payload.presets.filterNot { it.id in existingIds }
+            }
+
+            prefs[Keys.GLASS_CONFIG] = json.encodeToString(nextGlass)
+            prefs[Keys.UNITS_CONFIG] = json.encodeToString(nextUnits)
+            prefs[Keys.UI_PREFS] = json.encodeToString(nextUi)
+            prefs[Keys.SAVED_PRESETS] = json.encodeToString(mergedPresets)
         }
-        saveSavedPresets(mergedPresets)
     }
 
     suspend fun getWidgetOverride(appWidgetId: Int): WidgetConfigOverride {
@@ -218,26 +229,52 @@ class GlassPreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveWidgetOverride(appWidgetId: Int, override: WidgetConfigOverride) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
         context.glassDataStore.edit {
             it[Keys.widgetOverride(appWidgetId)] = json.encodeToString(override)
         }
     }
 
     suspend fun deleteWidgetOverride(appWidgetId: Int) {
-        context.glassDataStore.edit { it.remove(Keys.widgetOverride(appWidgetId)) }
+        context.glassDataStore.edit {
+            it.remove(Keys.widgetOverride(appWidgetId))
+            it.remove(Keys.widgetTasks(appWidgetId))
+            it.remove(Keys.widgetNotes(appWidgetId))
+            it.remove(Keys.widgetNoteIndex(appWidgetId))
+            it.remove(Keys.widgetPomodoro(appWidgetId))
+            it.remove(Keys.widgetSmartStack(appWidgetId))
+        }
+    }
+
+    suspend fun pruneOrphanOverrides(ownedIds: Set<Int>): Int {
+        var removed = 0
+        val prefixes = listOf(
+            "widget_override_", "tasks_widget_", "notes_widget_",
+            "note_index_widget_", "pomodoro_widget_", "smart_stack_widget_"
+        )
+        context.glassDataStore.edit { prefs ->
+            val orphanKeys = prefs.asMap().keys.filter { key ->
+                val matched = prefixes.firstOrNull { key.name.startsWith(it) } ?: return@filter false
+                val id = key.name.removePrefix(matched).toIntOrNull() ?: return@filter false
+                id !in ownedIds
+            }
+            orphanKeys.forEach { prefs.remove(it); removed++ }
+        }
+        return removed
     }
 
     suspend fun getEffectiveGlassConfig(appWidgetId: Int): GlassStyleConfig {
         val base = getGlassConfig()
         val over = getWidgetOverride(appWidgetId)
-        return if (over.preset != null) {
-            base.copy(
-                preset = over.preset,
-                glassMaterial = over.preset.toGlassMaterial()
-            )
-        } else {
-            base
+        var effective = base
+        over.preset?.let {
+            effective = effective.copy(preset = it, glassMaterial = it.toGlassMaterial())
         }
+        over.finish?.let { effective = effective.copy(finish = it) }
+        over.opacityPct?.let { effective = effective.copy(opacity = it.coerceIn(10, 85) / 100f) }
+        over.blurDp?.let { effective = effective.copy(blurRadiusPx = it.coerceIn(0, 40).toFloat()) }
+        over.cornerRadiusDp?.let { effective = effective.copy(cornerRadiusDp = it.coerceIn(8, 40).toFloat()) }
+        return effective
     }
 
     suspend fun getWeatherCache(): WeatherSnapshot {
@@ -377,6 +414,13 @@ class GlassPreferencesRepository(private val context: Context) {
     }
 
     suspend fun getSmartStackConfig(): SmartStackConfig = smartStackFlow.first()
+    suspend fun getSmartStackConfig(appWidgetId: Int): SmartStackConfig {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return getSmartStackConfig()
+        val prefs = context.glassDataStore.data.first()
+        val global = decode(prefs[Keys.SMART_STACK], SmartStackConfig())
+        return decode(prefs[Keys.widgetSmartStack(appWidgetId)], global)
+    }
+
     suspend fun saveSmartStackConfig(config: SmartStackConfig) {
         val safeSlides = config.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
         val safeIdx = Math.floorMod(config.activeIndex, safeSlides.size)
@@ -385,9 +429,27 @@ class GlassPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun cycleSmartStackNext() {
-        val cur = getSmartStackConfig()
-        saveSmartStackConfig(cur.copy(activeIndex = cur.activeIndex + 1))
+    suspend fun saveSmartStackConfig(appWidgetId: Int, config: SmartStackConfig) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            saveSmartStackConfig(config)
+            return
+        }
+        val safeSlides = config.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
+        val safeIdx = Math.floorMod(config.activeIndex, safeSlides.size)
+        context.glassDataStore.edit {
+            it[Keys.widgetSmartStack(appWidgetId)] = json.encodeToString(config.copy(slides = safeSlides, activeIndex = safeIdx))
+        }
+    }
+
+    suspend fun cycleSmartStackNext(appWidgetId: Int = -1) {
+        context.glassDataStore.edit { prefs ->
+            val key = if (WidgetOwnershipValidator.isValidId(appWidgetId)) Keys.widgetSmartStack(appWidgetId) else Keys.SMART_STACK
+            val global = decode(prefs[Keys.SMART_STACK], SmartStackConfig())
+            val cur = decode(prefs[key], global)
+            val safeSlides = cur.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
+            val nextIdx = Math.floorMod(cur.activeIndex + 1, safeSlides.size)
+            prefs[key] = json.encodeToString(cur.copy(slides = safeSlides, activeIndex = nextIdx))
+        }
     }
 
     suspend fun getTasks(): List<TaskItem> {
@@ -402,8 +464,30 @@ class GlassPreferencesRepository(private val context: Context) {
         )
     }
 
+    suspend fun getTasksForWidget(appWidgetId: Int): List<TaskItem> {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return getTasks()
+        val prefs = context.glassDataStore.data.first()
+        val global = decode(
+            prefs[Keys.TASKS],
+            listOf(
+                TaskItem("Plan today's priorities"),
+                TaskItem("Drink water"),
+                TaskItem("Review quick notes")
+            )
+        )
+        return decode(prefs[Keys.widgetTasks(appWidgetId)], global)
+    }
+
     suspend fun saveTasks(tasks: List<TaskItem>) {
         context.glassDataStore.edit { it[Keys.TASKS] = json.encodeToString(tasks) }
+    }
+
+    suspend fun saveTasksForWidget(appWidgetId: Int, tasks: List<TaskItem>) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            saveTasks(tasks)
+            return
+        }
+        context.glassDataStore.edit { it[Keys.widgetTasks(appWidgetId)] = json.encodeToString(tasks) }
     }
 
     suspend fun getNotes(): List<String> {
@@ -418,16 +502,59 @@ class GlassPreferencesRepository(private val context: Context) {
         )
     }
 
+    suspend fun getNotesForWidget(appWidgetId: Int): List<String> {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return getNotes()
+        val prefs = context.glassDataStore.data.first()
+        val global = decode(
+            prefs[Keys.NOTES],
+            listOf(
+                "Keep your home screen calm and focused.",
+                "Tap Glasora Stack to cycle live cards.",
+                "Use Glasora Studio to tune blur & opacity."
+            )
+        )
+        return decode(prefs[Keys.widgetNotes(appWidgetId)], global)
+    }
+
     suspend fun getNoteIndex(): Int = context.glassDataStore.data.first()[Keys.NOTE_INDEX] ?: 0
+    suspend fun getNoteIndex(appWidgetId: Int): Int {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return getNoteIndex()
+        val prefs = context.glassDataStore.data.first()
+        return prefs[Keys.widgetNoteIndex(appWidgetId)] ?: prefs[Keys.NOTE_INDEX] ?: 0
+    }
 
     suspend fun saveNotes(notes: List<String>) {
         context.glassDataStore.edit { it[Keys.NOTES] = json.encodeToString(notes.ifEmpty { listOf("") }) }
     }
 
-    suspend fun cycleNoteNext() {
-        val notes = getNotes().ifEmpty { listOf("") }
-        val next = (getNoteIndex() + 1) % notes.size
-        context.glassDataStore.edit { it[Keys.NOTE_INDEX] = next }
+    suspend fun saveNotesForWidget(appWidgetId: Int, notes: List<String>) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            saveNotes(notes)
+            return
+        }
+        val cleaned = notes.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Add a note in Configure") }
+        context.glassDataStore.edit {
+            it[Keys.widgetNotes(appWidgetId)] = json.encodeToString(cleaned)
+            it[Keys.widgetNoteIndex(appWidgetId)] = 0
+        }
+    }
+
+    suspend fun cycleNoteNext(appWidgetId: Int = -1) {
+        context.glassDataStore.edit { prefs ->
+            val notesKey = if (WidgetOwnershipValidator.isValidId(appWidgetId)) Keys.widgetNotes(appWidgetId) else Keys.NOTES
+            val idxKey = if (WidgetOwnershipValidator.isValidId(appWidgetId)) Keys.widgetNoteIndex(appWidgetId) else Keys.NOTE_INDEX
+            val globalNotes = decode(
+                prefs[Keys.NOTES],
+                listOf(
+                    "Keep your home screen calm and focused.",
+                    "Tap Glasora Stack to cycle live cards.",
+                    "Use Glasora Studio to tune blur & opacity."
+                )
+            )
+            val notes = decode(prefs[notesKey], globalNotes).ifEmpty { listOf("") }
+            val currentIdx = prefs[idxKey] ?: prefs[Keys.NOTE_INDEX] ?: 0
+            prefs[idxKey] = Math.floorMod(currentIdx + 1, notes.size)
+        }
     }
 
     suspend fun getPomodoroState(): PomodoroState {
@@ -435,8 +562,23 @@ class GlassPreferencesRepository(private val context: Context) {
         return decode(prefs[Keys.POMODORO], PomodoroState())
     }
 
+    suspend fun getPomodoroState(appWidgetId: Int): PomodoroState {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return getPomodoroState()
+        val prefs = context.glassDataStore.data.first()
+        val global = decode(prefs[Keys.POMODORO], PomodoroState())
+        return decode(prefs[Keys.widgetPomodoro(appWidgetId)], global)
+    }
+
     suspend fun savePomodoroState(state: PomodoroState) {
         context.glassDataStore.edit { it[Keys.POMODORO] = json.encodeToString(state) }
+    }
+
+    suspend fun savePomodoroState(appWidgetId: Int, state: PomodoroState) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            savePomodoroState(state)
+            return
+        }
+        context.glassDataStore.edit { it[Keys.widgetPomodoro(appWidgetId)] = json.encodeToString(state) }
     }
 
     val composerSlotsFlow: Flow<List<ComposerSlot>> = context.glassDataStore.data.map { prefs ->

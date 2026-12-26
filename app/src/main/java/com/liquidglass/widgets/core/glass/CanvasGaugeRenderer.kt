@@ -507,4 +507,31 @@ object CanvasGaugeRenderer {
         canvas.restore()
         return bmp
     }
+
+    fun renderQuoteGlyph(sizePx: Int, palette: GlassPalette): Bitmap {
+        val s = sizePx.coerceIn(48, 220)
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val cx = s / 2f
+        val cy = s / 2f
+        val r = s * 0.42f
+
+        canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = GlassPaletteResolver.withAlpha(palette.accentColor, if (palette.isDark) 0.16f else 0.12f)
+        })
+        canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (s * 0.028f).coerceAtLeast(2f)
+            color = GlassPaletteResolver.withAlpha(palette.accentColor, 0.55f)
+        })
+        val quotePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = palette.primaryText
+            textAlign = Paint.Align.CENTER
+            textSize = s * 0.54f
+            isFakeBoldText = true
+        }
+        val y = cy - (quotePaint.descent() + quotePaint.ascent()) / 2f + s * 0.06f
+        canvas.drawText("“", cx, y, quotePaint)
+        return bmp
+    }
 }
