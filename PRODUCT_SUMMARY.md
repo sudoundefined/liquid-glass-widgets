@@ -1,9 +1,9 @@
-# Glasora — Product Summary (`v1.3.1`)
+# Glasora — Product Summary (v1.3.3 candidate)
 
 > **Tagline:** *Your screen, in a new light.*  
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
 > **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`) · **Branch:** **`main` @ `52087be`** (PR #9 merged; all merged branches cleaned up)  
+> **Package ID:** `com.liquidglass.widgets` · **Candidate:** `1.3.3` (`versionCode = 7`, Android CI pending) · **Verified baseline:** `main` @ `17561e0` (PR #12 merged)
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -21,7 +21,11 @@
 
 ---
 
-## 0b. `v1.3.2` Stabilization Candidate (`stabilize/v1.3.2-p0-p1`, PR open — not yet tagged)
+## v1.3.3 release-readiness candidate
+
+The catalog is frozen at 35. This iteration focuses on the QA signing, actual bound widget test, historical upgrade, and contrast estimate accuracy. See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md); no new release or Android verification is claimed yet.
+
+## 0b. `v1.3.2` Stabilization (PR #12 merged — not yet tagged)
 
 - **Hardened P0/P1 reliability:** Nullable optional weather measurements with schema versioning & strict `locationKey` reads; bounded UTF-8 backup input/nesting & portable stripping (no imported photo URI grants); single-use explicit pin `PendingIntent`s carrying template IDs; demand-aware worker lanes; `onRestored` ID remapping; atomic hydration/calculator/expense updates; boot-aware Pomodoro `bootCount` check; full `GlassStyleConfig` Undo/Redo; explicit missing template placeholder; safer bitmap cache keys (no caching user-picked photo backdrops). See [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md).
 - **Verified (CI & Emulators):** CI [`#51942104596`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51942104596) (`80/80` tests, `194` lint warnings / `0` errors, `35` providers, **`zipalign -c -P 16 4 and native ELF: OK`**, SHA-256 `ecf872fb3ec44f51fb74ea48fa945d3ef80010e138674f54702c118a37f4eb78`) and Emulator QA Matrix [`#51942481035`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51942481035) (**API 34, 35, 36 ALL PASS**, `0` fatals, `0` ANRs).

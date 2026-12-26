@@ -3,13 +3,17 @@
 > *Your screen, in a new light.*  
 > A premium, privacy-first Android home-screen personalization studio.
 
-Formerly developed under the working title *Liquid Glass*, **Glasora** (`main`: `v1.3.1` / `versionCode = 5`; `v1.3.2` stabilization PR open: `versionCode = 6`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
+Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.3.3` release-readiness candidate / `versionCode = 7`; last verified baseline: `main` at `17561e0`, `v1.3.2`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
 
 - **Latest Published QA Download (`v1.3.1`):** [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) *(debug-signed sideload only; `v1.3.2-qa1` tag awaits `QA_KEYSTORE_B64` & `QA_CERT_SHA256` secrets)*
 - **Brand Guidelines:** [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) *(pre-release trademark & Play Store name availability check pending)*
 - **Full Summaries:** [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) · [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## Highlights (`v1.3.1`)
+## Release-readiness candidate (v1.3.3)
+
+See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) for CI gates, stable QA signing, real widget-host testing, and remaining manual QA. No v1.3.3 build or release is claimed until CI evidence exists.
+
+## Highlights (v1.3.1 and later)
 
 - **Native Custom Builder 2.0 (`CustomBuilderWidget.kt`):** Declarative multi-template block renderer (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`) with H/V layouts, alignment, padding, spacing, typography, material/accent overrides, safe `content://` photos, and tap actions directly in `RemoteViews`.
 - **Independent Multi-City Weather:** Verified Open-Meteo city geocoding search, isolated per-instance caches, and deduplicated `WeatherSyncWorker` sync — never substitutes global weather under a different city label.

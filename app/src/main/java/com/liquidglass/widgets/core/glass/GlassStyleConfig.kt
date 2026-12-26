@@ -349,7 +349,9 @@ object GlassPaletteResolver {
                 contrastScrimColor = decision?.scrimColor ?: Color.TRANSPARENT,
                 contrastRatioPrimary = decision?.contrastRatioPrimary,
                 contrastRatioSecondary = decision?.contrastRatioSecondary,
-                contrastRatioAccent = decision?.contrastRatioAccent,
+                contrastRatioAccent = decision?.let {
+                    SmartContrastEngine.contrastRatio(resolvedAccent, it.effectiveBgArgb)
+                },
                 effectiveBgArgb = decision?.effectiveBgArgb
             )
         } else {
@@ -376,7 +378,7 @@ object GlassPaletteResolver {
                 contrastRatioPrimary = decision?.contrastRatioPrimary,
                 contrastRatioSecondary = decision?.contrastRatioSecondary,
                 contrastRatioAccent = decision?.let {
-                    SmartContrastEngine.contrastRatio(lightAccent or (0xFF shl 24), it.effectiveBgArgb)
+                    SmartContrastEngine.contrastRatio(lightAccent, it.effectiveBgArgb)
                 },
                 effectiveBgArgb = decision?.effectiveBgArgb
             )

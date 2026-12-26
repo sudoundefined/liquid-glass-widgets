@@ -1,11 +1,24 @@
 # Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
 
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.1`, `versionCode = 5`, API 34–36, **`35` widgets frozen**)  
+**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.3` candidate, `versionCode = 7`, API 34–36, **`35` widgets frozen**)
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
 **Baseline:** `main` @ `8c3b826` (`v1.3.1`, `versionCode = 5`) → Stabilization PR `stabilize/v1.3.2-p0-p1` @ `c70685e` (`v1.3.2`, `versionCode = 6`; see [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) and [docs/archive/](docs/archive/))
 
-## P0/P1 Stabilization Candidate (`v1.3.2`, `stabilize/v1.3.2-p0-p1` — PR open)
+## v1.3.3 — Release readiness (candidate)
+
+| Priority | Item | Exit criterion |
+|---|---|---|
+| P0 | Stable QA signing and real upgrade | Configure owner-controlled QA key, full same-signature upgrade with historical APK (or establish new stable baseline). |
+| P0 | Real widget-host matrix | API 34/35/36: 35/35 bound RemoteViews and size updates on each; no crash/ANR; duplicate clock. |
+| P0 | Production signing and store | Verified upload-key AAB, commercial weather licensing, hosted privacy policy, billing, Play listing and required device/testing evidence. |
+| P1 | Manual device QA | Pixel/One UI/Nova adaptive resize, pin/cancel, multi-instance, reboot/timezone, TalkBack, 16 KB runtime. |
+| P1 | Visual/performance quality | Evaluate actual rendered contrast (not model ratio) and refresh/bitmap/battery benchmarks. |
+| P1 | Portable instance backup | Design opt-in mapping and restore UX, preserve content, never grant imported URIs. Scheduled after release-readiness infrastructure. |
+
+See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Android CI is pending for this candidate.
+
+## P0/P1 Stabilization (`v1.3.2`, PR #12 merged on `main` @ `17561e0`)
 
 | Item | Priority | Deliverable | Current Status | Evidence |
 | :--- | :---: | :--- | :--- | :--- |

@@ -13,9 +13,20 @@ on:
         required: false
         default: false
         type: boolean
+      baseline_run_id:
+        description: "Optional older QA CI run ID (same repository, stable signer)"
+        required: false
+        default: ""
+        type: string
+      baseline_sha256:
+        description: "Expected historical APK SHA-256 (required with baseline_run_id)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   verify:
@@ -23,6 +34,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Validate CI verification tools and manual inputs
+        env:
+          BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+          BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
+          RUN_EMULATOR: ${{ inputs.run_emulator }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts/tests -v
+          if [[ -n "$BASELINE_RUN_ID" || -n "$BASELINE_SHA256" ]]; then
+            [[ "$RUN_EMULATOR" == true && "$BASELINE_RUN_ID" =~ ^[0-9]+$ && "$BASELINE_SHA256" =~ ^[a-fA-F0-9]{64}$ ]] || {
+              echo "Historical upgrade requires emulator matrix, numeric run ID and SHA-256."
+              exit 1
+            }
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -86,11 +113,17 @@ jobs:
           fi
 
       - name: Provision optional stable QA signing key
+        id: qa_key
+        # Never expose QA key material to PR jobs. Stable QA signing is for
+        # main, explicit workflow dispatch by a maintainer, and QA tags.
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
         env:
           QA_KEYSTORE_B64: ${{ secrets.QA_KEYSTORE_B64 }}
           QA_STORE_PASSWORD: ${{ secrets.QA_STORE_PASSWORD }}
           QA_KEY_ALIAS: ${{ secrets.QA_KEY_ALIAS }}
           QA_KEY_PASSWORD: ${{ secrets.QA_KEY_PASSWORD }}
+          QA_CERT_SHA256: ${{ secrets.QA_CERT_SHA256 }}
+          BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
         shell: bash
         run: |
           set -euo pipefail
@@ -98,19 +131,21 @@ jobs:
             : "${QA_STORE_PASSWORD:?Missing QA store password}"
             : "${QA_KEY_ALIAS:?Missing QA key alias}"
             : "${QA_KEY_PASSWORD:?Missing QA key password}"
+            : "${QA_CERT_SHA256:?Missing stable QA certificate SHA-256}"
             umask 077
             printf '%s' "$QA_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/glasora-qa.keystore"
             echo "QA_STORE_FILE=$RUNNER_TEMP/glasora-qa.keystore" >> "$GITHUB_ENV"
-          elif [[ "$GITHUB_REF" == refs/tags/*-qa* ]]; then
-            echo "Refusing QA release publication without stable QA signing"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/tags/*-qa* || -n "$BASELINE_RUN_ID" || -n "$QA_STORE_PASSWORD$QA_KEY_ALIAS$QA_KEY_PASSWORD$QA_CERT_SHA256" ]]; then
+            echo "Refusing QA publication / historical upgrade without stable QA signing"
             exit 1
           fi
 
       - name: Compile, unit test, lint, and assemble debug APK
         env:
-          QA_STORE_PASSWORD: ${{ secrets.QA_STORE_PASSWORD }}
-          QA_KEY_ALIAS: ${{ secrets.QA_KEY_ALIAS }}
-          QA_KEY_PASSWORD: ${{ secrets.QA_KEY_PASSWORD }}
+          QA_STORE_PASSWORD: ${{ steps.qa_key.outputs.enabled == 'true' && secrets.QA_STORE_PASSWORD || '' }}
+          QA_KEY_ALIAS: ${{ steps.qa_key.outputs.enabled == 'true' && secrets.QA_KEY_ALIAS || '' }}
+          QA_KEY_PASSWORD: ${{ steps.qa_key.outputs.enabled == 'true' && secrets.QA_KEY_PASSWORD || '' }}
         shell: bash
         run: |
           set -o pipefail
@@ -118,9 +153,15 @@ jobs:
           if [ -s "$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar" ]; then
             EXTRA_ARGS="-Drobolectric.offline=true"
           fi
-          gradle --no-daemon $EXTRA_ARGS testDebugUnitTest lintDebug assembleDebug 2>&1 | tee /tmp/gradle-ci.log
+          TASKS=(testDebugUnitTest lintDebug assembleDebug)
+          if [[ "${{ github.event_name }}" == workflow_dispatch && "${{ inputs.run_emulator }}" == true ]]; then
+            TASKS+=(assembleDebugAndroidTest)
+          fi
+          gradle --no-daemon $EXTRA_ARGS "${TASKS[@]}" 2>&1 | tee /tmp/gradle-ci.log
 
       - name: Strict APK verification (existence, checksum, fonts, badging, 35 receivers, zipalign, apksigner)
+        env:
+          QA_CERT_SHA256: ${{ steps.qa_key.outputs.enabled == 'true' && secrets.QA_CERT_SHA256 || '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -162,6 +203,12 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -P 16 4 "$APK"
           python3 scripts/verify_elf_16k.py "$APK"
           SIGN_OUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")"
+          if [ -n "${QA_STORE_FILE:-}" ]; then
+            python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "$APK" --expected-signer "${QA_CERT_SHA256:?Missing QA fingerprint}"
+            SIGNING_MODE="Stable QA (fingerprint verified)"
+          else
+            SIGNING_MODE="Ephemeral debug; not historical-upgrade compatible"
+          fi
 
           {
             echo "### APK Verification (STRICT PASS)"
@@ -169,6 +216,7 @@ jobs:
             echo "- Size: \`$(stat -c %s "$APK")\` bytes"
             echo "- SHA-256: \`$(sha256sum "$APK" | awk '{print $1}')\`"
             echo "- Build-tools: \`$(basename "$BUILD_TOOLS")\`"
+            echo "- Signing mode: $SIGNING_MODE"
             echo "- Package ID: \`$PKG_NAME\`"
             echo "- Merged widget providers: **$WIDGET_COUNT**"
             echo ""
@@ -303,8 +351,8 @@ jobs:
             gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="$(cat /tmp/lint-triage.md)" || true
           fi
 
-      - name: Upload debug APK & test/lint reports
-        if: always()
+      - name: Upload verified debug APK & test/lint reports
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: liquid-glass-debug-artifacts
@@ -313,23 +361,43 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-debug.xml
+          if-no-files-found: error
+
+      - name: Upload reports from failed verification (no APK)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glasora-failed-verification-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
+            /tmp/gradle-ci.log
+          if-no-files-found: warn
+
+      - name: Upload debug test APK for bound widget QA
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.run_emulator == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: glasora-widget-host-test
+          path: app/build/outputs/apk/androidTest/debug/*-androidTest.apk
+          if-no-files-found: error
 
       - name: Publish QA prerelease APK (direct mobile download)
         if: success() && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-qa')
         env:
           GH_TOKEN: ${{ github.token }}
           QA_CERT_SHA256: ${{ secrets.QA_CERT_SHA256 }}
+          QA_TAG: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           : "${QA_CERT_SHA256:?Configure expected QA signing certificate fingerprint}"
-          TAG="${{ github.ref_name }}"
+          TAG="$QA_TAG"
           SRC="app/build/outputs/apk/debug/app-debug.apk"
           OUT="/tmp/Glasora-${TAG}.apk"
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-          ACTUAL=$("$BUILD_TOOLS/apksigner" verify --print-certs "$SRC" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          EXPECTED=$(printf '%s' "$QA_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test "$ACTUAL" = "$EXPECTED" || { echo "QA certificate mismatch"; exit 1; }
+          python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "$SRC" --expected-signer "$QA_CERT_SHA256" --tag "$TAG"
+          bash scripts/require_qa_matrix.sh
           cp "$SRC" "$OUT"
           SIZE=$(stat -c %s "$OUT")
           SHA=$(sha256sum "$OUT" | awk '{print $1}')
@@ -343,7 +411,7 @@ jobs:
           - **SDK:** \`minSdk 34\` (Android 14+) · \`targetSdk 36\` (Android 16)
           - **Widgets:** 35 native providers verified in merged manifest
           - **Fonts:** Manrope & Roboto Flex variable fonts (SIL OFL 1.1) bound & bundled
-          - **Signing:** Android Debug key (**QA sideload only, not for Google Play**)
+          - **Signing:** Stable QA certificate (fingerprint verified; **QA sideload only, not for Google Play**)
           EOF
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite its APK or metadata."
@@ -374,7 +442,7 @@ jobs:
             echo "ERROR: Valid production signing credentials are required for release tag builds."
             exit 1
           fi
-          CERT_INFO="$(keytool -list -v -keystore "${RELEASE_STORE_FILE}" -storepass "${RELEASE_STORE_PASSWORD}" -alias "${RELEASE_KEY_ALIAS}" | grep -E '^(Owner:|Valid from:|SHA256:)' || true)"
+          CERT_INFO="$(LC_ALL=C keytool -list -v -keystore "${RELEASE_STORE_FILE}" -storepass:env RELEASE_STORE_PASSWORD -alias "${RELEASE_KEY_ALIAS}")"
           if printf '%s\n' "$CERT_INFO" | grep -q "CN=Android Debug"; then
             echo "ERROR: Debug certificate detected; production release requires a dedicated upload keystore."
             exit 1
@@ -383,12 +451,34 @@ jobs:
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
           python3 scripts/verify_elf_16k.py "$AAB"
-          jarsigner -verify "$AAB" | tee /tmp/aab-signature.log
+          LC_ALL=C jarsigner -verify "$AAB" | tee /tmp/aab-signature.log
           grep -q "jar verified" /tmp/aab-signature.log
-          if jarsigner -verify -verbose -certs "$AAB" | grep -q "CN=Android Debug"; then
+          if grep -qi "unsigned entries" /tmp/aab-signature.log; then
+            echo "ERROR: Release AAB contains unsigned entries."
+            exit 1
+          fi
+          CERT_REPORT="$(LC_ALL=C jarsigner -verify -verbose -certs "$AAB")"
+          if grep -q "CN=Android Debug" <<<"$CERT_REPORT"; then
             echo "ERROR: Release AAB signed with Android Debug certificate."
             exit 1
           fi
+          EXPECTED_UPLOAD_CERT="$(keytool -exportcert -keystore "$RELEASE_STORE_FILE" -storepass:env RELEASE_STORE_PASSWORD -alias "$RELEASE_KEY_ALIAS" | sha256sum | awk '{print $1}')"
+          ACTUAL_UPLOAD_CERT="$(LC_ALL=C keytool -printcert -jarfile "$AAB" | awk '/SHA256:/ && !found {gsub(/:/, "", $2); print tolower($2); found=1}')"
+          [[ "$ACTUAL_UPLOAD_CERT" =~ ^[0-9a-f]{64}$ && "$ACTUAL_UPLOAD_CERT" == "$EXPECTED_UPLOAD_CERT" ]] || {
+            echo "ERROR: Bundle signer does not match the configured upload certificate."
+            exit 1
+          }
+          (cd "$(dirname "$AAB")" && sha256sum "$(basename "$AAB")" > "$(basename "$AAB").sha256")
+
+      - name: Upload verified production bundle
+        if: success() && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-qa')
+        uses: actions/upload-artifact@v4
+        with:
+          name: glasora-production-bundle
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/bundle/release/app-release.aab.sha256
+          if-no-files-found: error
 
       - name: Remove temporary QA keystore
         if: always()
@@ -399,7 +489,7 @@ jobs:
     needs: verify
     if: success() && github.event_name == 'workflow_dispatch' && inputs.run_emulator == true
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -422,8 +512,27 @@ jobs:
           name: liquid-glass-debug-artifacts
           path: /tmp/ci-artifacts
 
+      - name: Download bound widget test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: glasora-widget-host-test
+          path: /tmp/widget-host-artifacts
+
+      - name: Download explicitly selected historical QA artifact
+        if: inputs.baseline_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: liquid-glass-debug-artifacts
+          run-id: ${{ inputs.baseline_run_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/historical-artifacts
+
       - name: Run Android API ${{ matrix.api_level }} Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+          QA_BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
+          QA_CERT_SHA256: ${{ inputs.baseline_run_id != '' && secrets.QA_CERT_SHA256 || '' }}
         with:
           api-level: ${{ matrix.api_level }}
           target: google_apis
@@ -432,14 +541,16 @@ jobs:
           disk-size: 4G
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
-          script: bash scripts/emulator_smoke.sh /tmp/ci-artifacts /tmp/emu-screenshots auto 35
+          script: bash scripts/run_emulator_qa.sh /tmp/ci-artifacts /tmp/widget-host-artifacts /tmp/emu-screenshots
 
       - name: Upload emulator screenshots artifact (API ${{ matrix.api_level }})
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: glasora-emulator-screenshots-api-${{ matrix.api_level }}
-          path: /tmp/emu-screenshots/*.png
+          path: |
+            /tmp/emu-screenshots/*.png
+            /tmp/emu-screenshots/*.log
 
       - name: Post emulator smoke summary comment
         if: always() && github.event_name != 'pull_request'

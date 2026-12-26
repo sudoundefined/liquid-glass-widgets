@@ -1,0 +1,229 @@
+package com.liquidglass.widgets.qa;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.appwidget.AppWidgetHost;
+import android.appwidget.AppWidgetHostView;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
+import android.content.Context;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
+import android.util.SizeF;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Test-APK-only, real AppWidget service/host integration check. No production
+ * components, permission changes, launcher simulation, or synthetic IDs.
+ * Run on a disposable emulator after granting this test target binding access.
+ */
+public final class WidgetHostSmokeInstrumentation extends Instrumentation {
+    private static final int HOST_ID = 0x47514D33;
+    private static final int EXPECTED_PROVIDERS = 35;
+    private static final long UPDATE_TIMEOUT_MS = 20_000L;
+    private static final String TAG = "GlasoraHostSmoke";
+    private int rendered = 0;
+    private int resized = 0;
+    private int duplicate = 0;
+    private final List<Integer> allocated = new ArrayList<>();
+
+    @Override
+    public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        start();
+    }
+
+    @Override
+    public void onStart() {
+        Bundle result = new Bundle();
+        int resultCode = Activity.RESULT_CANCELED;
+        SmokeHost host = null;
+        try {
+            Context context = getTargetContext();
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            List<AppWidgetProviderInfo> providers = new ArrayList<>();
+            for (AppWidgetProviderInfo info : manager.getInstalledProviders()) {
+                if (context.getPackageName().equals(info.provider.getPackageName())) {
+                    providers.add(info);
+                }
+            }
+            providers.sort(Comparator.comparing(info -> info.provider.flattenToString()));
+            require(providers.size() == EXPECTED_PROVIDERS,
+                    "Expected 35 installed Glasora providers, got " + providers.size());
+
+            AtomicReference<SmokeHost> hostRef = new AtomicReference<>();
+            runOnMainSync(() -> {
+                SmokeHost local = new SmokeHost(context);
+                hostRef.set(local);
+                local.startListening();
+            });
+            host = hostRef.get();
+
+            for (AppWidgetProviderInfo info : providers) {
+                float density = context.getResources().getDisplayMetrics().density;
+                int width = Math.max(110, Math.round(info.minWidth / density));
+                int height = Math.max(56, Math.round(info.minHeight / density));
+                Bound first = bind(host, manager, context, info, width, height);
+                try {
+                    awaitUpdate(first, 0, width, height);
+                    rendered++;
+                    int oldGeneration = first.view.updates.get();
+                    List<SizeF> previousSizes = manager.getAppWidgetOptions(first.id)
+                            .getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
+                    int newWidth = width + 80;
+                    int newHeight = height + 48;
+                    runOnMainSync(() -> first.view.updateAppWidgetSize(
+                            new Bundle(), Collections.singletonList(new SizeF(newWidth, newHeight))));
+                    List<SizeF> newSizes = manager.getAppWidgetOptions(first.id)
+                            .getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
+                    require(newSizes != null && !newSizes.isEmpty() && !newSizes.equals(previousSizes),
+                            "Widget options did not change for " + first.provider);
+                    awaitUpdate(first, oldGeneration, newWidth, newHeight);
+                    resized++;
+
+                    // Keep two instances alive at once for the representative clock.
+                    if (info.provider.getClassName().endsWith(".DigitalPillClockWidget")) {
+                        Bound second = bind(host, manager, context, info, width, height);
+                        try {
+                            require(first.id != second.id, "Duplicate host ID");
+                            awaitUpdate(second, 0, width, height);
+                            require(manager.getAppWidgetInfo(first.id) != null,
+                                    "First instance disappeared after second bind");
+                            duplicate++;
+                        } finally {
+                            remove(host, second.id);
+                        }
+                    }
+                    Log.i(TAG, "PASS " + info.provider.getClassName() + " id=" + first.id);
+                } finally {
+                    remove(host, first.id);
+                }
+            }
+            require(duplicate == 1, "Representative duplicate widget not tested");
+            resultCode = Activity.RESULT_OK;
+        } catch (Throwable error) {
+            Log.e(TAG, "Host test failed", error);
+            result.putString("widget_host_error", Log.getStackTraceString(error));
+        } finally {
+            if (host != null) {
+                try {
+                    SmokeHost cleanup = host;
+                    for (int id : new ArrayList<>(allocated)) {
+                        remove(cleanup, id);
+                    }
+                    runOnMainSync(() -> {
+                        cleanup.stopListening();
+                        cleanup.deleteHost(); // Only the reserved test host, never all hosts.
+                    });
+                } catch (Throwable error) {
+                    resultCode = Activity.RESULT_CANCELED;
+                    result.putString("widget_host_cleanup_error", Log.getStackTraceString(error));
+                }
+            }
+            result.putInt("widget_host_rendered", rendered);
+            result.putInt("widget_host_resized", resized);
+            result.putInt("widget_host_duplicate", duplicate);
+            finish(resultCode, result);
+        }
+    }
+
+    private Bound bind(SmokeHost host, AppWidgetManager manager, Context context,
+                       AppWidgetProviderInfo info, int width, int height) {
+        int id = host.allocateAppWidgetId();
+        allocated.add(id);
+        Bundle options = new Bundle();
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY,
+                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, width);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, height);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height);
+        ArrayList<SizeF> sizes = new ArrayList<>();
+        sizes.add(new SizeF(width, height));
+        options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, sizes);
+        require(manager.bindAppWidgetIdIfAllowed(id, info.provider, options),
+                "Widget binding denied for " + info.provider.flattenToString());
+        AppWidgetProviderInfo boundInfo = manager.getAppWidgetInfo(id);
+        require(boundInfo != null && boundInfo.provider.equals(info.provider), "Binding mismatch");
+        AtomicReference<SmokeView> view = new AtomicReference<>();
+        runOnMainSync(() -> view.set((SmokeView) host.createView(context, id, boundInfo)));
+        return new Bound(id, info.provider.flattenToString(), view.get());
+    }
+
+    private void awaitUpdate(Bound bound, int after, int widthDp, int heightDp) {
+        long deadline = SystemClock.elapsedRealtime() + UPDATE_TIMEOUT_MS;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            waitForIdleSync();
+            require(bound.view.errors.get() == 0, "RemoteViews error for " + bound.provider);
+            if (bound.view.updates.get() > after) {
+                // Offscreen layout exercises responsive RemoteViews selection/inflation.
+                runOnMainSync(() -> {
+                    float density = bound.view.getResources().getDisplayMetrics().density;
+                    int w = View.MeasureSpec.makeMeasureSpec(Math.round(widthDp * density),
+                            View.MeasureSpec.EXACTLY);
+                    int h = View.MeasureSpec.makeMeasureSpec(Math.round(heightDp * density),
+                            View.MeasureSpec.EXACTLY);
+                    bound.view.measure(w, h);
+                    bound.view.layout(0, 0, bound.view.getMeasuredWidth(), bound.view.getMeasuredHeight());
+                    require(bound.view.getChildCount() > 0, "Empty host view for " + bound.provider);
+                });
+                require(bound.view.errors.get() == 0, "RemoteViews layout error for " + bound.provider);
+                return;
+            }
+            SystemClock.sleep(150);
+        }
+        throw new AssertionError("No real RemoteViews update for " + bound.provider
+                + " id=" + bound.id + " after generation " + after);
+    }
+
+    private void remove(SmokeHost host, int id) {
+        runOnMainSync(() -> host.deleteAppWidgetId(id));
+        allocated.remove(Integer.valueOf(id));
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    private static final class Bound {
+        final int id;
+        final String provider;
+        final SmokeView view;
+        Bound(int id, String provider, SmokeView view) {
+            this.id = id;
+            this.provider = provider;
+            this.view = view;
+        }
+    }
+
+    private static final class SmokeHost extends AppWidgetHost {
+        SmokeHost(Context context) { super(context, HOST_ID); }
+        @Override protected AppWidgetHostView onCreateView(Context context, int id,
+                                                           AppWidgetProviderInfo info) {
+            return new SmokeView(context);
+        }
+    }
+
+    private static final class SmokeView extends AppWidgetHostView {
+        final AtomicInteger updates = new AtomicInteger();
+        final AtomicInteger errors = new AtomicInteger();
+        SmokeView(Context context) { super(context); }
+        @Override public void updateAppWidget(RemoteViews views) {
+            super.updateAppWidget(views);
+            if (views != null) updates.incrementAndGet();
+        }
+        @Override protected View getErrorView() {
+            errors.incrementAndGet();
+            return super.getErrorView();
+        }
+    }
+}

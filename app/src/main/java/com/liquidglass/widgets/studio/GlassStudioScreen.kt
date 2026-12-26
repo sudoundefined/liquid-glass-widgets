@@ -552,8 +552,9 @@ fun GlassStudioScreen(
                         }
                     }
                     item {
-                        val previewPalette = remember(glassConfig) {
-                            com.liquidglass.widgets.core.glass.GlassPaletteResolver.resolveInternal(glassConfig, systemDark = true)
+                        val uiMode = androidx.compose.ui.platform.LocalConfiguration.current.uiMode
+                        val previewPalette = remember(glassConfig, context, uiMode) {
+                            com.liquidglass.widgets.core.glass.GlassPaletteResolver.resolve(context, glassConfig)
                         }
                         val pRatio = previewPalette.contrastRatioPrimary
                         val sRatio = previewPalette.contrastRatioSecondary
@@ -565,8 +566,8 @@ fun GlassStudioScreen(
                         }
                         val wcagTag = when {
                             pRatio == null -> "Off"
-                            pRatio >= 7.0 -> "Estimated AAA"
-                            pRatio >= 4.5 -> "Estimated AA"
+                            pRatio >= 7.0 -> "Primary est. AAA"
+                            pRatio >= 4.5 -> "Primary est. AA"
                             else -> "Low contrast"
                         }
                         StudioCard {
@@ -586,7 +587,14 @@ fun GlassStudioScreen(
                                 val secTxt = sRatio?.let { String.format(java.util.Locale.US, "Secondary %.1f:1", it) } ?: "Secondary —"
                                 val accTxt = aRatio?.let { String.format(java.util.Locale.US, "Accent %.1f:1", it) } ?: "Accent —"
                                 Text(
-                                    text = "$secTxt · $accTxt (composited)",
+                                    text = "$secTxt · $accTxt",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.sub
+                                )
+                            }
+                            if (pRatio != null) {
+                                Text(
+                                    text = "Estimated from theme colors. Photos, custom meshes and rendered pixels may differ.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = c.sub
                                 )

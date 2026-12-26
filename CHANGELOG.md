@@ -1,6 +1,16 @@
 # Glasora — Changelog
 
-## `v1.3.2` — P0/P1 Stabilization Candidate (2026-12-26, `stabilize/v1.3.2-p0-p1` @ `c70685e`, PR pending review)
+## `v1.3.3` — Release-readiness candidate (unverified Android build)
+
+- Version code 7; no catalog, manifest permissions, dependencies or package changes.
+- Fail-closed QA fingerprint, package/version/tag and historical APK checksum checks; QA prerelease requires same-commit, stable-signed API 34–36 emulator matrix evidence.
+- Test-only real Android widget host binds all 35 providers, observes RemoteViews updates, changes size options, and exercises a second clock instance. Existing synthetic broadcast smoke is explicitly distinguished.
+- Optional historical APK upgrade on disposable emulators verifies older versionCode, same signer and private app-data marker; not a complete DataStore migration test.
+- Production bundle checksum/artifact output and configured certificate identity check.
+- Corrected alpha-aware estimated text/accent contrast and Studio estimate labeling. Actual rendered-pixel contrast remains unverified.
+- See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Candidate Android CI and physical devices are pending.
+
+## `v1.3.2` — P0/P1 Stabilization (2026-12-26, PR #12 merged at `17561e0`)
 
 - **Scope:** P0/P1 stabilization patch (`versionCode = 6`, `versionName = "1.3.2"`): nullable optional weather measurements + schema check & strict location-key reads, bounded UTF-8 backup input/nesting & portable backup stripping (no imported photo URI grants), single-use explicit pin `PendingIntent`s carrying template IDs, demand-aware worker lanes, `onRestored` ID remapping, atomic hydration/calculator/expense updates, boot-aware Pomodoro `bootCount` check, full `GlassStyleConfig` Undo/Redo, explicit missing template placeholder, safer bitmap cache keys (no caching user-picked photo backdrops), optional stable QA keystore provisioning (`QA_KEYSTORE_B64` / `QA_CERT_SHA256`), and 16 KB ZIP + native ELF alignment verification (`scripts/verify_elf_16k.py`). See [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md).
 - **Verified (CI & Emulators):**
