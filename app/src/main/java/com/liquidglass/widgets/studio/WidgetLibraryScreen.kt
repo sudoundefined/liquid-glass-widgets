@@ -75,7 +75,6 @@ fun WidgetLibraryScreen(
     onOpenSettings: () -> Unit
 ) {
     val c = LocalStudioColors.current
-    val reducedMotion = rememberReducedMotion()
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(WidgetCategory.TIME) }
     var favoritesOnly by remember { mutableStateOf(false) }
@@ -86,6 +85,24 @@ fun WidgetLibraryScreen(
 
     val moreCategories = remember(category) {
         WidgetCategory.entries.filter { it != WidgetCategory.ALL && it != category }
+    }
+
+    val activeQuery = search.trim()
+    val currentList = remember(category, favoritesOnly, activeQuery, uiPrefs.favoriteWidgetIds) {
+        WidgetRegistry.filter(
+            category = category,
+            query = activeQuery,
+            favoritesOnly = favoritesOnly,
+            favoriteIds = uiPrefs.favoriteWidgetIds
+        )
+    }
+    val currentPairs = remember(currentList) { currentList.chunked(2) }
+    val heading = remember(category, favoritesOnly) {
+        when {
+            favoritesOnly -> "Favorites"
+            category == WidgetCategory.ALL -> "Browse widgets"
+            else -> "${category.label} widgets"
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -101,7 +118,7 @@ fun WidgetLibraryScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Search + favorites filter toggle
-            item {
+            item(key = "searchBar") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -147,9 +164,9 @@ fun WidgetLibraryScreen(
             }
 
             // Category FilterChips
-            item {
+            item(key = "categoryChips") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(WidgetCategory.entries) { cat ->
+                    items(WidgetCategory.entries, key = { it.name }) { cat ->
                         StudioChip(
                             label = cat.label,
                             selected = cat == category && !favoritesOnly,
@@ -163,119 +180,95 @@ fun WidgetLibraryScreen(
                 }
             }
 
-            // Result count heading + animated grid (honors reduced motion)
-            item {
-                val filterKey = Triple(category, favoritesOnly, search.trim())
-                AnimatedContent(
-                    targetState = filterKey,
-                    transitionSpec = {
-                        if (reducedMotion || uiPrefs.batterySaver) {
-                            fadeIn(snap()) togetherWith fadeOut(snap())
-                        } else {
-                            fadeIn(tween(MotionPolicy.STANDARD_CROSSFADE_MS)) togetherWith fadeOut(tween(140))
+            // Result count heading
+            item(key = "sectionHeading") {
+                SectionHeaderRow(
+                    title = heading,
+                    trailing = "${currentList.size} ${if (currentList.size == 1) "widget" else "widgets"}"
+                )
+            }
+
+            // Virtualized 2-column rows so only visible tiles compose and lay out during scroll
+            if (currentPairs.isEmpty()) {
+                item(key = "emptyState") {
+                    StudioEmptyState(
+                        icon = Icons.Rounded.SearchOff,
+                        title = "No matching widgets",
+                        subtitle = "Try another search or category.",
+                        buttonLabel = "Show all",
+                        onButtonClick = {
+                            category = WidgetCategory.ALL
+                            search = ""
+                            favoritesOnly = false
                         }
-                    },
-                    label = "widgetLibraryFilter"
-                ) { (activeCat, activeFav, activeQuery) ->
-                    val currentList = remember(activeCat, activeFav, activeQuery, uiPrefs.favoriteWidgetIds) {
-                        WidgetRegistry.filter(
-                            category = activeCat,
-                            query = activeQuery,
-                            favoritesOnly = activeFav,
-                            favoriteIds = uiPrefs.favoriteWidgetIds
-                        )
-                    }
-                    val currentPairs = remember(currentList) { currentList.chunked(2) }
-                    val heading = when {
-                        activeFav -> "Favorites"
-                        activeCat == WidgetCategory.ALL -> "Browse widgets"
-                        else -> "${activeCat.label} widgets"
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionHeaderRow(
-                            title = heading,
-                            trailing = "${currentList.size} ${if (currentList.size == 1) "widget" else "widgets"}"
-                        )
-                        if (currentPairs.isEmpty()) {
-                            StudioEmptyState(
-                                icon = Icons.Rounded.SearchOff,
-                                title = "No matching widgets",
-                                subtitle = "Try another search or category.",
-                                buttonLabel = "Show all",
-                                onButtonClick = {
-                                    category = WidgetCategory.ALL
-                                    search = ""
-                                    favoritesOnly = false
-                                }
+                    )
+                }
+            } else {
+                items(
+                    items = currentPairs,
+                    key = { pair -> pair.joinToString("_") { it.id } }
+                ) { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        pair.forEach { entry ->
+                            WidgetLibraryTile(
+                                entry = entry,
+                                wallKey = activeWall.collectionKey,
+                                lightBackdrop = activeWall.isLight,
+                                isFavorite = entry.id in uiPrefs.favoriteWidgetIds,
+                                isAdded = entry.id in uiPrefs.addedWidgetIds,
+                                onToggleFav = { onToggleFavorite(entry.id) },
+                                onAdd = { onAddWidget(entry) },
+                                onOpenDetail = { onOpenDetail(entry) },
+                                modifier = Modifier.weight(1f)
                             )
-                        } else {
-                            currentPairs.forEach { pair ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    pair.forEach { entry ->
-                                        WidgetLibraryTile(
-                                            entry = entry,
-                                            wallKey = activeWall.collectionKey,
-                                            lightBackdrop = activeWall.isLight,
-                                            isFavorite = entry.id in uiPrefs.favoriteWidgetIds,
-                                            isAdded = entry.id in uiPrefs.addedWidgetIds,
-                                            onToggleFav = { onToggleFavorite(entry.id) },
-                                            onAdd = { onAddWidget(entry) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    if (pair.size == 1) {
-                                        Spacer(Modifier.weight(1f))
-                                    }
-                                }
-                            }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
 
             // More categories rows
-            item {
+            item(key = "moreCategoriesHeader") {
                 Spacer(Modifier.height(4.dp))
                 Text("More categories", style = MaterialTheme.typography.titleMedium, color = c.ink, fontSize = 16.sp)
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    moreCategories.forEach { cat ->
-                        Surface(
-                            onClick = {
-                                category = cat
-                                favoritesOnly = false
-                                search = ""
-                            },
-                            shape = RoundedCornerShape(13.dp),
-                            color = c.surface,
-                            border = BorderStroke(1.dp, c.edge),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(cat.dotColorHex))
-                                )
-                                Text(cat.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.ink, modifier = Modifier.weight(1f))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = c.sub,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
+            }
+            items(moreCategories, key = { "more_${it.name}" }) { cat ->
+                Surface(
+                    onClick = {
+                        category = cat
+                        favoritesOnly = false
+                        search = ""
+                    },
+                    shape = RoundedCornerShape(13.dp),
+                    color = c.surface,
+                    border = BorderStroke(1.dp, c.edge),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color(cat.dotColorHex))
+                        )
+                        Text(cat.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.ink, modifier = Modifier.weight(1f))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = c.sub,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }

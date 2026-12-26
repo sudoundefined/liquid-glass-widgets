@@ -176,6 +176,11 @@ private fun LiquidGlassAppRoot(
 
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.liquidglass.widgets.studio.components.MeshPreviewBitmapCache.prewarmThumbnails()
+        }
+    }
     var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
     var pendingInstanceStyle by remember { mutableStateOf<GlassStyleConfig?>(null) }
     var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }

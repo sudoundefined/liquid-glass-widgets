@@ -165,7 +165,11 @@ fun LiquidGlassStudioTheme(
         baseExtra
     }
 
-    CompositionLocalProvider(LocalStudioColors provides extra) {
+    val reducedMotion = com.liquidglass.widgets.studio.components.rememberObservedReducedMotion()
+    CompositionLocalProvider(
+        LocalStudioColors provides extra,
+        com.liquidglass.widgets.studio.components.LocalReducedMotion provides reducedMotion
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = StudioTypography,

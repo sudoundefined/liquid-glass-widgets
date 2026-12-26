@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -102,6 +103,30 @@ enum class MainNavDestination(val label: String, val icon: ImageVector) {
     WALLPAPERS("Wallpapers", Icons.Rounded.Wallpaper)
 }
 
+internal object MeshPreviewBitmapCache {
+    private val cache = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(18)
+
+    fun getOrGenerate(presetId: String, width: Int, height: Int): androidx.compose.ui.graphics.ImageBitmap {
+        val bucketW = if (width >= 420) 512 else 320
+        val bucketH = if (width >= 420) 256 else 192
+        val key = "${presetId}_${bucketW}x$bucketH"
+        synchronized(cache) {
+            cache.get(key)?.let { return it }
+        }
+        val img = ProceduralWallpaperGenerator.generate(presetId, bucketW, bucketH).asImageBitmap()
+        synchronized(cache) {
+            cache.put(key, img)
+        }
+        return img
+    }
+
+    fun prewarmThumbnails() {
+        ProceduralWallpaperGenerator.presets.forEach { preset ->
+            getOrGenerate(preset.id, 320, 192)
+        }
+    }
+}
+
 /**
  * Cached procedural mesh wallpaper surface with the subtle diagonal specular arc
  * inspired by the Liquid Glass design reference. Zero continuous animation loops.
@@ -112,15 +137,18 @@ fun MeshWallpaperSurface(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = PrismaticRadius.widgetPreview,
     contentPadding: PaddingValues = PaddingValues(PrismaticSpace.lg),
-    previewWidth: Int = 420,
-    previewHeight: Int = 260,
+    previewWidth: Int = 320,
+    previewHeight: Int = 192,
     content: @Composable BoxScope.() -> Unit
 ) {
     val preset = remember(wallpaperKey) { ProceduralWallpaperGenerator.findByKey(wallpaperKey) }
     val bmp = remember(preset.id, previewWidth, previewHeight) {
-        ProceduralWallpaperGenerator.generate(preset.id, previewWidth, previewHeight).asImageBitmap()
+        MeshPreviewBitmapCache.getOrGenerate(preset.id, previewWidth, previewHeight)
     }
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val arcColor = remember(preset.isLight) {
+        Color(0xFFC5E4FF).copy(alpha = if (preset.isLight) 0.28f else 0.16f)
+    }
 
     Box(modifier = modifier.clip(shape)) {
         Image(
@@ -132,16 +160,22 @@ fun MeshWallpaperSurface(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .drawBehind {
-                    rotate(degrees = -32f, pivot = Offset(size.width * 0.45f, size.height * 0.45f)) {
-                        val arcW = size.width * 1.38f
-                        val arcH = size.height * 0.66f
-                        drawOval(
-                            color = Color(0xFFC5E4FF).copy(alpha = if (preset.isLight) 0.28f else 0.16f),
-                            topLeft = Offset((size.width - arcW) / 2f, (size.height - arcH) / 2f),
-                            size = Size(arcW, arcH),
-                            style = Stroke(width = 24.dp.toPx())
-                        )
+                .drawWithCache {
+                    val pivot = Offset(size.width * 0.45f, size.height * 0.45f)
+                    val arcW = size.width * 1.38f
+                    val arcH = size.height * 0.66f
+                    val topLeft = Offset((size.width - arcW) / 2f, (size.height - arcH) / 2f)
+                    val arcSize = Size(arcW, arcH)
+                    val stroke = Stroke(width = 24.dp.toPx())
+                    onDrawBehind {
+                        rotate(degrees = -32f, pivot = pivot) {
+                            drawOval(
+                                color = arcColor,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = stroke
+                            )
+                        }
                     }
                 }
         )
