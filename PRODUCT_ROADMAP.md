@@ -3,7 +3,7 @@
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
 **Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.2.0`, `versionCode = 3`, API 34–36, **`35` widgets frozen**)  
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
-**Baseline:** `main` @ `78fb725` (`v1.1.0`) → Stabilization branch `stabilize/v1.2.0` @ `f8f14a7` (`v1.2.0-qa1`, **not yet merged to `main`**)
+**Baseline:** `main` @ `78fb725` (`v1.1.0`) → Stabilization branch `stabilize/v1.2.0` @ `59887da` (`v1.2.0-rc1-qa`, **not yet merged to `main`**; see [RELEASE_READINESS.md](RELEASE_READINESS.md))
 
 ## Stabilization Milestone (`v1.2.0`, `stabilize/v1.2.0`)
 

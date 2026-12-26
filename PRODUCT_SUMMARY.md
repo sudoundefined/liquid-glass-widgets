@@ -3,7 +3,7 @@
 > **Tagline:** *Your screen, in a new light.*  
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
 > **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.2.0` (`versionCode = 3`) · **Branch:** `stabilize/v1.2.0` (`f8f14a7`, pending merge to `main`)  
+> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.2.0` (`versionCode = 3`) · **Branch:** `stabilize/v1.2.0` (`59887da`, pending merge to `main`)  
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -12,11 +12,11 @@
 
 | Build | Version | Package ID | Size | SHA-256 | Direct Download |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Glasora QA (`stabilize/v1.2.0`)** | `1.2.0` (`v1.2.0-qa1`) | `com.liquidglass.widgets` | `66,342,351` B | `ad1955ea851e3a4ed1b13a3c17796d5e5cea33c7d8803bd7c7a9105e010896c0` | [**Download Glasora-v1.2.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.2.0-qa1/Glasora-v1.2.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-qa1) |
+| **Glasora RC1 QA (`stabilize/v1.2.0`)** | `1.2.0` (`v1.2.0-rc1-qa`) | `com.liquidglass.widgets` | `66,342,727` B | `62489a898b440dd722e9def81dc6c2d1e7df71c0330cd498dba1d6fa8a70d698` | [**Download Glasora-v1.2.0-rc1-qa.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.2.0-rc1-qa/Glasora-v1.2.0-rc1-qa.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-rc1-qa) |
 | **Glasora (`main` baseline)** | `1.1.0` (`v1.1.0-qa1`) | `com.liquidglass.widgets` | `66,211,035` B | `c98d2f670e8bf4925842399eae701727d214c4c11490af72a5726968e15ff4de` | [**Download Glasora-v1.1.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.1.0-qa1/Glasora-v1.1.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.1.0-qa1) |
 
 > **Install note:** QA APKs are **debug-signed (v2)** for sideload testing on Android 14+ (API 34+). No production `.aab` has been built because release signing secrets are not yet configured in GitHub Actions (enforced signing gate).  
-> **Verification:** CI [`#51897793240`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51897793240) — `compileDebugKotlin` `0` warnings, **`47/47` unit tests**, **`0` lint errors** (`224` warnings), `35` merged widget providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified. Emulator smoke matrix [`#51898231729`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51898231729) — **API 34, 35, and 36 ALL PASS** (`35/35` receivers, `0` fatal exceptions).
+> **Verification:** CI [`#51902435944`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51902435944) — `compileDebugKotlin` & `compileDebugUnitTestKotlin` `0` warnings, **`54/54` unit tests**, **`0` lint errors / `0` info / `198` warnings** (down from `224`), `35` merged widget providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified. Expanded emulator QA matrix [`#51902435645`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51902435645) — **API 34, 35, and 36 ALL PASS** (`aapt2`-verified `auto` ID, `35/35` receivers, `0` fatals, `0` ANRs).
 
 ---
 

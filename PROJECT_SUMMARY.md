@@ -1,12 +1,12 @@
 # Glasora: Glass Widgets (Android) — Project Summary
 
 **Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
-**Version:** `1.2.0` (`versionCode = 3`) on branch `stabilize/v1.2.0` (code commit `f8f14a7`; **not yet merged into `main` @ `78fb725`**)  
+**Version:** `1.2.0` (`versionCode = 3`) on branch `stabilize/v1.2.0` (RC1 code commit `59887da`; **not yet merged into `main` @ `78fb725`**)  
 **SDK Targets (Kotlin canonical app):** `minSdk = 34` (Android 14) · `targetSdk = 36` (Android 16) · `compileSdk = 36` · **`35` native widgets (frozen)**  
 **SDK Targets (Java transitional sideload):** `minSdk = 34` · `targetSdk = 35` · **`34` widgets**  
-**Latest Verified Kotlin QA Release (`stabilize/v1.2.0` @ `f8f14a7`):** [`v1.2.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-qa1) (`Glasora-v1.2.0-qa1.apk`, `66,342,351` bytes, SHA-256 `ad1955ea851e3a4ed1b13a3c17796d5e5cea33c7d8803bd7c7a9105e010896c0`)  
-**Verified Kotlin Build CI:** [`#51897793240`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51897793240) (`compileDebugKotlin` 0 warnings, **`47/47` unit tests**, **`0` lint errors** / `224` warnings / `3` info, strict APK/font/manifest/signature checks **PASS**)  
-**Verified Emulator Smoke Matrix:** [`#51898231729`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51898231729) (`workflow_dispatch` manual run — **API 34, 35, 36 ALL PASS**, `35/35` receivers, `0` fatal exceptions)  
+**Latest Verified Kotlin RC QA Release (`stabilize/v1.2.0` @ `59887da`):** [`v1.2.0-rc1-qa`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-rc1-qa) (`Glasora-v1.2.0-rc1-qa.apk`, `66,342,727` bytes, SHA-256 `62489a898b440dd722e9def81dc6c2d1e7df71c0330cd498dba1d6fa8a70d698`)  
+**Verified Kotlin Build CI:** [`#51902435944`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51902435944) (`0` compiler warnings, **`54/54` unit tests**, **`0` lint errors / `0` info / `198` warnings**, strict APK/font/manifest/signature checks **PASS**)  
+**Verified Emulator QA Matrix:** [`#51902435645`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51902435645) (`workflow_dispatch` manual run — **API 34, 35, 36 ALL PASS**, `aapt2`-verified `auto` ID, `35/35` receivers, `0` fatals, `0` ANRs)  
 **Production Release AAB:** **SKIPPED (enforced signing gate)** — `0` GitHub Actions release signing secrets configured; debug keys are never used for production.  
 **Parity Registry:** [widget-parity-manifest.json](registry/widget-parity-manifest.json) (`34` Java widgets ported + `custom_builder` = **`35` Kotlin widgets**)
 
