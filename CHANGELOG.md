@@ -1,5 +1,28 @@
 # Glasora — Changelog
 
+## `v1.3.1-qa1` — Functional Completion & Regression Fixes (2026-12-26, `feat/v1.3-personalization` @ `419204a`)
+
+### Fixed & Completed
+- **Native Custom Builder V2 Renderer (`CustomBuilderWidget.kt`, `widget_custom_block_*.xml`):** Renders all 9 declarative block types (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`), H/V layouts, alignment, padding, spacing, bold typography, material/accent overrides, safe `content://` photos, and tap actions directly in `RemoteViews` — eliminating `toLegacyV1()` as primary path.
+- **Independent Multi-City Weather (`WeatherRepository.kt`, `SyncWorkers.kt`, `CurrentWeatherWidget.kt`, `WidgetConfigActivity.kt`):** Added Open-Meteo city geocoding search & coordinate verification, strict per-instance cache lookup (never leaks global weather under a different city label), and deduplicated background fetching inside `WeatherSyncWorker`.
+- **Genuine Duplicate & Pin Callback (`WidgetPinReceiver.kt`, `MainActivity.kt`, `GlassPreferencesRepository.kt`):** Snapshots existing widget IDs and clones source config/content (tasks, notes, stack, weather cache; pauses Pomodoro; resets timestamps to `0L`) **only** after confirming a unique newly installed owned widget ID. Zero copy on canceled pins.
+- **Separated Lifecycle Timestamps (`Models.kt`, `BaseGlassWidgetProvider.kt`, `WidgetActionReceiver.kt`, `MyWidgetsScreen.kt`):** Split `lastRefreshRequestedMs`, `lastFetchSuccessMs`, and `lastRenderSuccessMs`; removed premature `Live` / `Updated` labels.
+- **Widget-Type Defaults Connected:** `BaseGlassWidgetProvider.widgetTypeId()` resolves the registry ID and passes it to `getEffectiveGlassConfig(appWidgetId, widgetTypeId)`.
+- **Custom Mesh Optics & Cache Invalidation (`MeshWallpaperSpec.kt`, `ProceduralWallpaperGenerator.kt`, `GlassBitmapCache.kt`, `LiquidGlassRenderer.kt`, `WallpaperStudioScreen.kt`):** Added `contentSignature()` across mesh caches & card keys, wired mesh sampling into `GlassPaletteResolver` and blurred backdrop rendering, and cleared stale mesh IDs when switching to built-in themes/collections.
+- **Smart Contrast Honesty (`SmartContrastEngine.kt`, `GlassStyleConfig.kt`, `GlassStudioScreen.kt`):** Removed fabricated `7.0` default (`contrastRatioPrimary/Secondary/Accent` are nullable), measured secondary & accent ratios against the final composited surface, and displayed `Unmeasured · Off` when disabled.
+- **Backup & Restore `v3` (`256 KB` cap):** Backward-compatible with `v1`–`v2`; covers custom collections, Builder V2 templates, custom mesh specs, active mesh ID, and widget-type defaults atomically.
+- **Intentional Empty Tasks & Notes:** Added **Clear all** actions in `WidgetConfigActivity`, removed `"Add a note in Configure"` fallback, added empty-safe `cycleNoteNext`, and added honest empty states in `TasksWidget` & `NotesWidget`.
+- **Explicit System Wallpaper Action (`CollectionsScreen.kt`):** Separated **Apply glass theme** from **Set system wallpaper** (`WallpaperManager.setBitmap` on `Dispatchers.IO`) with accurate confirmation toasts.
+- **Image Decode & URI Hardening (`SafeImageDecoder.kt`):** Enforces `content://` scheme, bounds pre-decode, dynamic power-of-2 `inSampleSize`, `1024px` cap, safe exception handling, and intermediate bitmap recycling across `LiquidGlassRenderer`, `PhotoFrameWidget`, `CustomBuilderWidget`, `WidgetConfigActivity`, `CustomBuilderScreen`, and `GlassStudioScreen`.
+- **Optional QA Keystore Config (`app/build.gradle.kts`):** Bumped to `versionCode = 5` / `versionName = "1.3.1"`; supports optional `QA_STORE_*` env vars for stable debug/QA upgrades without altering the strict production release gate.
+
+### Verified
+- **Unit tests:** `71/71` PASS (`+11` new regression tests in `V131RegressionTest.kt`).
+- **Lint:** `194` warnings (`-4` vs `v1.3.0-qa1`), `0` errors, `0` info.
+- **Release APK:** `Glasora-v1.3.1-qa1.apk` (`66,950,888` B, SHA-256 `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4`, CI `#51931833043`).
+- **Emulator QA (`#51931832288`):** **API 34, 35, and 36 ALL PASS** (`35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs).
+- **Reports added:** `V1_3_1_COMPLETION_REPORT.md`, `UPDATED_WIDGET_PARITY_REPORT.md`, `REGRESSION_TEST_REPORT.md`.
+
 ## `v1.3.0-qa1` — Advanced Personalization & Product Experience (2026-12-26, `feat/v1.3-personalization` @ `9675326`)
 
 ### Added

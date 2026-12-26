@@ -1,9 +1,20 @@
 # Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
 
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.0`, `versionCode = 4`, API 34–36, **`35` widgets frozen**)  
+**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.1`, `versionCode = 5`, API 34–36, **`35` widgets frozen**)  
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
-**Baseline:** `main` @ `c535263` (`v1.2.0`) → Feature branch `feat/v1.3-personalization` @ `9675326` (`v1.3.0-qa1`, **not yet merged to `main`**; see [V1_3_IMPLEMENTATION_REPORT.md](V1_3_IMPLEMENTATION_REPORT.md))
+**Baseline:** `main` @ `c535263` (`v1.2.0`) → Feature branch `feat/v1.3-personalization` @ `419204a` (`v1.3.1-qa1`, **PR #9 open — not yet merged to `main`**; see [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md))
+
+## Functional Completion & Regression Fixes (`v1.3.1`, `feat/v1.3-personalization`)
+
+| Item | Priority | Deliverable | Current Status | Evidence |
+| :--- | :---: | :--- | :--- | :--- |
+| `V1.3.1-P0-1` | P0 | Native Custom Builder V2 `RemoteViews` renderer | **PASS (Unit + CI)** | `CustomBuilderWidget.kt` + 4 block XML layouts; zero `toLegacyV1()` primary path (`V131RegressionTest`). |
+| `V1.3.1-P0-2` | P0 | Multi-city weather geocoding, isolation & worker dedup | **PASS (Unit + CI)** | `WeatherRepository.kt`, `SyncWorkers.kt`, `CurrentWeatherWidget.kt`, `WidgetConfigActivity.kt`. |
+| `V1.3.1-P0-3` | P0 | Safe Duplicate & pin callback | **PASS (Unit + CI)** | `WidgetPinReceiver.kt` + `MainActivity.pinWidget()` + `duplicateWidgetConfig()`. |
+| `V1.3.1-P0-4` | P0 | Split request/fetch/render timestamps | **PASS (Unit + CI)** | `Models.kt`, `BaseGlassWidgetProvider.kt`, `MyWidgetsScreen.kt`. |
+| `V1.3.1-P1-5..12` | P1 | Type defaults, mesh optics/cache, Smart Contrast secondary/accent & null off-state, Backup v3, intentional empty tasks/notes, explicit Collections system wallpaper, `SafeImageDecoder` | **PASS (Unit + CI)** | `V1_3_1_COMPLETION_REPORT.md`, `REGRESSION_TEST_REPORT.md`, `UPDATED_WIDGET_PARITY_REPORT.md`. |
+| `V1.3.1-QA` | QA | `71/71` tests, `194` lint warnings (`-4`), API 34/35/36 emulator matrix + `adb install -r` + invalid-ID close check | **PASS (CI + Emu)** | Release `#51931833043` + Emulator `#51931832288`. Physical-device QA pending. |
 
 ## Advanced Personalization Milestone (`v1.3.0`, `feat/v1.3-personalization`)
 

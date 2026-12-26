@@ -1,9 +1,9 @@
-# Glasora — Product Summary (`v1.3.0`)
+# Glasora — Product Summary (`v1.3.1`)
 
 > **Tagline:** *Your screen, in a new light.*  
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
 > **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.0` (`versionCode = 4`) · **Branch:** `feat/v1.3-personalization` (`9675326`, pending merge to `main`)  
+> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`) · **Branch:** `feat/v1.3-personalization` (`419204a`, PR #9 open — not yet merged to `main`)  
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -12,11 +12,26 @@
 
 | Build | Version | Package ID | Size | SHA-256 | Direct Download |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Glasora `v1.3` QA (`feat/v1.3-personalization`)** | `1.3.0` (`v1.3.0-qa1`) | `com.liquidglass.widgets` | `66,817,863` B | `03e12e15256d473da41dd02c3104a9773ad9bd94ae4cad19b9a317c426dd73c8` | [**Download Glasora-v1.3.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.0-qa1/Glasora-v1.3.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.0-qa1) |
+| **Glasora `v1.3.1` QA (`feat/v1.3-personalization`)** | `1.3.1` (`v1.3.1-qa1`) | `com.liquidglass.widgets` | `66,950,888` B | `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4` | [**Download Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) |
+| **Glasora `v1.3.0` QA (previous)** | `1.3.0` (`v1.3.0-qa1`) | `com.liquidglass.widgets` | `66,817,863` B | `03e12e15256d473da41dd02c3104a9773ad9bd94ae4cad19b9a317c426dd73c8` | [**Download Glasora-v1.3.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.0-qa1/Glasora-v1.3.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.0-qa1) |
 | **Glasora `v1.2` RC1 (`main` baseline)** | `1.2.0` (`v1.2.0-rc1-qa`) | `com.liquidglass.widgets` | `66,342,727` B | `62489a898b440dd722e9def81dc6c2d1e7df71c0330cd498dba1d6fa8a70d698` | [**Download Glasora-v1.2.0-rc1-qa.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.2.0-rc1-qa/Glasora-v1.2.0-rc1-qa.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-rc1-qa) |
 
-> **Install note:** QA APKs are **debug-signed (v2)** for sideload testing on Android 14+ (API 34+). No production `.aab` has been built because release signing secrets are not yet configured in GitHub Actions (enforced signing gate).  
-> **Verification:** CI [`#51908815104`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51908815104) — `compileDebugKotlin` & `compileDebugUnitTestKotlin` `0` warnings, **`60/60` unit tests**, **`0` lint errors / `0` info / `198` warnings** (`0` new), `35` merged widget providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified. Expanded emulator QA matrix [`#51908814608`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51908814608) — **API 34, 35, and 36 ALL PASS** (`aapt2`-verified `auto` ID, `35/35` receivers, `0` fatals, `0` ANRs).
+> **Install note:** QA APKs are **debug-signed (v2)** for sideload testing on Android 14+ (API 34+). Ephemeral CI runner certs differ per run until optional `QA_STORE_*` secrets are configured (see [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md)). No production `.aab` has been built because `RELEASE_STORE_*` secrets are not yet configured.  
+> **Verification:** Branch CI [`#51931330616`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931330616) & Release CI [`#51931833043`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931833043) — **`71/71` unit tests**, **`0` lint errors / `0` info / `194` warnings** (`-4` vs `v1.3.0`), `35` merged widget providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified. Emulator QA matrix [`#51931832288`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931832288) — **API 34, 35, and 36 ALL PASS** (`35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots each).
+
+---
+
+## 0a. What's New in `v1.3.1` (Functional Completion & Regression Fixes)
+
+- **Native Custom Builder V2 Renderer (`CustomBuilderWidget.kt`):** Eliminates `toLegacyV1()` as primary render path; natively renders all 9 block types (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`), H/V layouts, alignment, padding, spacing, typography, material/accent overrides, and safe local photos inside `RemoteViews`.
+- **Independent Multi-City Weather:** Open-Meteo geocoding search & verification in `WidgetConfigActivity`, isolated per-instance cache (`getWeatherForWidget`), and deduplicated request fan-out inside `WeatherSyncWorker` — never leaks global weather under a different city label.
+- **Genuine Duplicate & Pin Callback (`WidgetPinReceiver.kt`):** Copies config & instance content (tasks, notes, stack, weather cache; pauses Pomodoro; zeroes timestamps) **only** after confirming a unique newly installed owned widget ID. Zero copy on cancel.
+- **Separated Lifecycle Timestamps:** Distinct `lastRefreshRequestedMs`, `lastFetchSuccessMs`, and `lastRenderSuccessMs` timestamps; removed premature `Live` / `Updated` labels.
+- **Widget-Type Defaults & Custom Mesh Optics:** `BaseGlassWidgetProvider` now resolves real `widgetTypeId` for inheritance; `MeshWallpaperSpec.contentSignature()` drives palette sampling, blurred backdrop rendering, and cache invalidation.
+- **Smart Contrast Honesty:** Nullable `contrastRatioPrimary`/`Secondary`/`Accent` (no fake `7.0` default); measures secondary & accent ratios against the final composited background and shows `Unmeasured · Off` when disabled.
+- **Backup & Restore `v3` (`256 KB` cap):** Backward-compatible with `v1`/`v2`; adds custom collections, Builder V2 templates, custom mesh specs, active mesh ID, and widget-type defaults.
+- **Intentional Empty Lists & System Wallpaper Action:** Explicit **Clear all** actions for Tasks & Notes with honest empty widget states; dedicated **Set system wallpaper** action separated from **Apply glass theme** in Collections.
+- **Hardened Image Decoding (`SafeImageDecoder.kt`):** `content://`-only scheme check, `inJustDecodeBounds` pre-decode, dynamic power-of-2 `inSampleSize`, `1024px` cap, safe exception handling, and intermediate bitmap recycling.
 
 ---
 
