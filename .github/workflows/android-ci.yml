@@ -216,15 +216,46 @@ jobs:
               issues = root.findall("issue")
               sev_counts = {}
               err_items = []
+              by_id = {}
               for i in issues:
                   s = i.attrib.get("severity", "Unknown")
+                  cat = i.attrib.get("category", "Other")
+                  iid = i.attrib.get("id", "Unknown")
+                  msg = i.attrib.get("message", "")
                   sev_counts[s] = sev_counts.get(s, 0) + 1
+                  loc = i.find("location")
+                  loc_s = ""
+                  if loc is not None:
+                      fp = loc.attrib.get("file", "")
+                      if "/app/" in fp:
+                          fp = fp.split("/app/", 1)[1]
+                      elif "/LiquidGlassWidgets/" in fp:
+                          fp = fp.split("/LiquidGlassWidgets/", 1)[1]
+                      ln = loc.attrib.get("line", "")
+                      loc_s = f"{fp}:{ln}" if ln else fp
+                  by_id.setdefault((cat, s, iid), []).append((loc_s, msg))
                   if s in ("Error", "Fatal"):
-                      loc = i.find("location")
-                      loc_s = f"{loc.attrib.get('file')}:{loc.attrib.get('line')}" if loc is not None else ""
-                      err_items.append(f"  - [{i.attrib.get('id')}] {i.attrib.get('message')} (`{loc_s}`)")
+                      err_items.append(f"  - [{iid}] {msg} (`{loc_s}`)")
               lines.append(f"- Lint issues: `{sev_counts}`")
               lines.extend(err_items[:20])
+
+              triage_lines = [f"### Lint Triage Report ({len(issues)} total: `{sev_counts}`)"]
+              triage_lines.append("")
+              triage_lines.append("| Category | Severity | Lint ID | Count |")
+              triage_lines.append("| :--- | :--- | :--- | ---: |")
+              for (cat, s, iid), items in sorted(by_id.items(), key=lambda kv: (-len(kv[1]), kv[0][0], kv[0][2])):
+                  triage_lines.append(f"| {cat} | {s} | `{iid}` | {len(items)} |")
+              triage_lines.append("")
+              triage_lines.append("#### Detailed Findings by Lint ID (up to 6 locations per ID)")
+              for (cat, s, iid), items in sorted(by_id.items(), key=lambda kv: (kv[0][1] not in ("Error", "Fatal"), kv[0][0], -len(kv[1]), kv[0][2])):
+                  triage_lines.append(f"- **`{iid}`** ({cat} / {s}, **{len(items)}**): {items[0][1]}")
+                  for loc_s, _ in items[:6]:
+                      if loc_s:
+                          triage_lines.append(f"  - `{loc_s}`")
+                  if len(items) > 6:
+                      triage_lines.append(f"  - _...and {len(items) - 6} more_")
+              with open("/tmp/lint-triage.md", "w") as lf:
+                  lf.write("\n".join(triage_lines)[:60000])
 
           if os.path.exists("/tmp/apk-verify.log"):
               with open("/tmp/apk-verify.log", "r", errors="replace") as fh:
@@ -242,6 +273,9 @@ jobs:
           PY
           )
           gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="$SUMMARY" || true
+          if [ -s /tmp/lint-triage.md ]; then
+            gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="$(cat /tmp/lint-triage.md)" || true
+          fi
 
       - name: Upload debug APK & test/lint reports
         if: always()
@@ -252,6 +286,7 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
 
       - name: Publish QA prerelease APK (direct mobile download)
         if: success() && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-qa')
@@ -300,10 +335,19 @@ jobs:
             echo "ERROR: Valid production signing credentials are required for release tag builds."
             exit 1
           fi
+          CERT_INFO="$(keytool -list -v -keystore "${RELEASE_STORE_FILE}" -storepass "${RELEASE_STORE_PASSWORD}" -alias "${RELEASE_KEY_ALIAS}" | grep -E '^(Owner:|Valid from:|SHA256:)' || true)"
+          if printf '%s\n' "$CERT_INFO" | grep -q "CN=Android Debug"; then
+            echo "ERROR: Debug certificate detected; production release requires a dedicated upload keystore."
+            exit 1
+          fi
           gradle --no-daemon bundleRelease
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
           jarsigner -verify -strict "$AAB"
+          if jarsigner -verify -verbose -certs "$AAB" | grep -q "CN=Android Debug"; then
+            echo "ERROR: Release AAB signed with Android Debug certificate."
+            exit 1
+          fi
 
   emulator-smoke:
     needs: verify
