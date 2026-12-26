@@ -251,8 +251,11 @@ private fun WidgetConfigScreen(
             // Live widget preview card matching main app style
             if (widgetEntry != null) {
                 item(key = "preview") {
-                    val previewLight = override.preset?.let { it == GlassPreset.CLEAR || it == GlassPreset.PEARL }
-                        ?: activeWall.isLight
+                    val previewLight = when (override.preset) {
+                        GlassPreset.LIQUID_CLEAR -> true
+                        GlassPreset.SMOKED_DARK -> false
+                        else -> activeWall.isLight
+                    }
                     StudioCard {
                         MeshWallpaperSurface(
                             wallpaperKey = activeWall.collectionKey,
