@@ -3,7 +3,7 @@
 > **Tagline:** *Your screen, in a new light.*  
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
 > **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`) · **Branch:** `feat/v1.3-personalization` (`419204a`, PR #9 open — not yet merged to `main`)  
+> **Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`) · **Branch:** **`main` @ `52087be`** (PR #9 merged; all merged branches cleaned up)  
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -12,12 +12,12 @@
 
 | Build | Version | Package ID | Size | SHA-256 | Direct Download |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Glasora `v1.3.1` QA (`feat/v1.3-personalization`)** | `1.3.1` (`v1.3.1-qa1`) | `com.liquidglass.widgets` | `66,950,888` B | `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4` | [**Download Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) |
+| **Glasora `v1.3.1` QA (`main` / `v1.3.1-qa1`)** | `1.3.1` (`v1.3.1-qa1`) | `com.liquidglass.widgets` | `66,950,888` B | `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4` | [**Download Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) |
 | **Glasora `v1.3.0` QA (previous)** | `1.3.0` (`v1.3.0-qa1`) | `com.liquidglass.widgets` | `66,817,863` B | `03e12e15256d473da41dd02c3104a9773ad9bd94ae4cad19b9a317c426dd73c8` | [**Download Glasora-v1.3.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.0-qa1/Glasora-v1.3.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.0-qa1) |
-| **Glasora `v1.2` RC1 (`main` baseline)** | `1.2.0` (`v1.2.0-rc1-qa`) | `com.liquidglass.widgets` | `66,342,727` B | `62489a898b440dd722e9def81dc6c2d1e7df71c0330cd498dba1d6fa8a70d698` | [**Download Glasora-v1.2.0-rc1-qa.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.2.0-rc1-qa/Glasora-v1.2.0-rc1-qa.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-rc1-qa) |
+| **Glasora `v1.2` RC1 (previous)** | `1.2.0` (`v1.2.0-rc1-qa`) | `com.liquidglass.widgets` | `66,342,727` B | `62489a898b440dd722e9def81dc6c2d1e7df71c0330cd498dba1d6fa8a70d698` | [**Download Glasora-v1.2.0-rc1-qa.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.2.0-rc1-qa/Glasora-v1.2.0-rc1-qa.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.2.0-rc1-qa) |
 
-> **Install note:** QA APKs are **debug-signed (v2)** for sideload testing on Android 14+ (API 34+). Ephemeral CI runner certs differ per run until optional `QA_STORE_*` secrets are configured (see [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md)). No production `.aab` has been built because `RELEASE_STORE_*` secrets are not yet configured.  
-> **Verification:** Branch CI [`#51931330616`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931330616) & Release CI [`#51931833043`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931833043) — **`71/71` unit tests**, **`0` lint errors / `0` info / `194` warnings** (`-4` vs `v1.3.0`), `35` merged widget providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified. Emulator QA matrix [`#51931832288`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931832288) — **API 34, 35, and 36 ALL PASS** (`35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots each).
+> **Install note:** QA APKs are **debug-signed (v2)** for sideload testing on Android 14+ (API 34+). Ephemeral CI runner certs differ per run until optional `QA_STORE_*` secrets are configured (see [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) & [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md)). No production `.aab` has been built because `RELEASE_STORE_*` secrets are not yet configured.  
+> **Verification:** Post-merge `main` CI [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) & Release CI [`#51931833043`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931833043) — **`71/71` unit tests**, **`0` lint errors / `0` info / `194` warnings** (`-4` vs `v1.3.0`), `35` merged widget providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified. Emulator QA matrix [`#51931832288`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931832288) — **API 34, 35, and 36 ALL PASS** (`35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots each).
 
 ---
 
@@ -77,13 +77,16 @@ Glasora uses **4 primary bottom-navigation tabs** (`Home`, `Widgets`, `Studio`, 
 | **Glasora Themes** | `ThemeManagerScreen.kt` | Curated themes & saved custom presets with apply, save, rename, duplicate, delete, and QR/code sharing. |
 | **Glasora Compose** | `ComposerScreen.kt` | Simulated 4-column layout planner clearly labeled as a planning canvas, with per-card Resize, Remove, and Pin. |
 | **Glasora Stack** | `SmartStackScreen.kt` | Configures rotating slides (`‹ Prev` / `Next ›`), order, save, and pin (`SmartStackWidget`). |
-| **Custom Builder** | `CustomBuilderScreen.kt` | No-code builder for **Custom Card** (`custom_builder`) with header kicker toggle, labels/values, live preview, tap action, and save/pin. |
+| **My Widgets 2.0** | `MyWidgetsScreen.kt` | Instance manager for placed widgets with custom names, search, category filters, inheritance badge, split `Req/Fetch/Render` timestamps, **Refresh all**, genuine **Duplicate & pin**, **Reset**, and honest launcher guidance. |
+| **Glasora Collections** | `CollectionsScreen.kt` · `GlasoraCollections.kt` | 6 original setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`), save/duplicate/rename/delete custom, JSON import/export, separate **Apply glass theme** vs **Set system wallpaper**, and guided pinning. |
+| **Wallpaper Studio** | `WallpaperStudioScreen.kt` · `MeshWallpaperSpec.kt` | Interactive draggable mesh anchor nodes, intensity/softness sliders, Photo Picker local color extraction, SAF PNG export, saved meshes, and coordinated glass theme matching. |
+| **Custom Builder 2.0** | `CustomBuilderScreen.kt` · `CustomBuilderSchema.kt` | Multi-template declarative block editor (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`) with H/V layout, alignment, padding, spacing, typography, safe `content://` photos, tap actions, and save/pin. |
 | **Glasora Pro** | `GlasoraProScreen.kt` · `ProEntitlement.kt` | Play-policy-compliant tier overview (`FREE` vs planned `PRO` SKUs). Zero ads, zero fake payment bypasses, zero paywalls on existing widgets. |
-| **Installed Widgets Sheet** | `InstalledWidgetsSheet.kt` | Lists placed home-screen instances across all 35 providers, supporting per-widget Studio style application. |
-| **Per-Widget Configurator** | `WidgetConfigActivity.kt` | Validates `appWidgetId` ownership; configures **Glass Preset & Surface Finish overrides**, **Text Scale** (`90%/100%/110%`), **editable per-instance Tasks & Notes**, Flip/Minimal Date mode, Converter mode, Photo Frame album, Custom Quote, and Countdown Event. |
+| **Installed Widgets Sheet** | `InstalledWidgetsSheet.kt` | Quick sheet listing placed home-screen instances across all 35 providers, supporting per-widget Studio style application. |
+| **Per-Widget Configurator** | `WidgetConfigActivity.kt` | Validates `appWidgetId` ownership; configures **Glass Preset & Surface Finish overrides**, **Text Scale** (`90%/100%/110%`), **custom widget name**, **verified Open-Meteo city geocoding**, **Smart Contrast override**, **Custom Card V2 template**, **editable Tasks & Notes with Clear all**, Flip/Minimal Date mode, Converter mode, Photo Frame album, Custom Quote, and Countdown Event. |
 | **Permission Center** | `PermissionCenterScreen.kt` | Optional permission dashboard: **Approximate Location** (`ACCESS_COARSE_LOCATION` only), **Bluetooth Connect**, **Activity Recognition**, **Usage Access**, **Do Not Disturb Policy**, and **Modify System Settings**. |
 | **Bedside Mode** | `StandByActivity.kt` · `StandByTileService.kt` | Ambient landscape nightstand clock with Extra Dim toggle and Quick Settings tile. |
-| **Settings** | `SettingsScreen.kt` | Accordion-grouped preferences, atomic v2 JSON Import/Export, and local zero-PII Diagnostics report. |
+| **Settings** | `SettingsScreen.kt` | Accordion-grouped preferences, atomic **`v3` JSON Import/Export** (`v1`–`v3` compatible), and local zero-PII Diagnostics report. |
 
 ---
 
@@ -124,7 +127,7 @@ All **35 widgets** are native Android `AppWidgetProvider` (`RemoteViews`) implem
 | :--- | :--- | :--- | :--- |
 | **Step Counter** | `2×2 / 4×2` | Daily steps (`-1L` boot baseline fix) | Step Sensor · Optional Activity |
 | **Water & Habit** | `2×2 / 4×2` | `+250ml` hydration (starts at `0 ml`) & habit check | Local · Zero perms |
-| **Photo Frame** | `2×2 / 4×4` | Frosted squircle frame & rotation | Local · Photo Picker |
+| **Photo Frame** | `2×2 / 4×4` | Frosted squircle frame via hardened `SafeImageDecoder` | Local · Photo Picker |
 | **Daily Quotes** | `2×2 / 4×2` | Curated quotes with tap shuffle | Local · Zero perms |
 | **Event Countdown** | `2×2 / 4×2` | Days remaining & progress pill | Local · Zero perms |
 | **4-7-8 Breathing** | `2×2` | Tap-guided calm breathing cue ring | Local · Zero perms |
@@ -142,19 +145,19 @@ All **35 widgets** are native Android `AppWidgetProvider` (`RemoteViews`) implem
 | Widget | Sizes | Description | Data / Permissions |
 | :--- | :--- | :--- | :--- |
 | **Glasora Stack** | `4×2` | Rotating stack (per-instance state, quote glyph, `DataState`) | Multi-source · Zero perms |
-| **Tasks Checklist** | `2×2 / 4×2` | Interactive & editable per-instance 3-item checklist | Local · Zero perms |
-| **Glass Notes** | `2×2 / 4×2` | Editable per-instance 3-note frosted deck | Local · Zero perms |
+| **Tasks Checklist** | `2×2 / 4×2` | Interactive per-instance 3-item checklist with Clear all & honest empty state | Local · Zero perms |
+| **Glass Notes** | `2×2 / 4×2` | Editable per-instance 3-note deck with Clear all & honest empty state | Local · Zero perms |
 | **Pomodoro Focus** | `4×2` | Per-instance timer (`elapsedRealtime` + completion worker) | Local · Zero perms |
 | **Agenda Shortcut** | `2×2 / 4×2` | Date card opening Calendar app | Local · Zero perms |
 | **Expense Ring** | `4×2` | Daily budget ring with dynamic currency symbol | Local · Zero perms |
 | **Media Controls** | `4×2` | Universal play, pause & skip keys | AudioManager · Zero perms |
-| **Custom Card** | `2×2 / 4×2` | User-configured glass widget template | Builder template · Zero perms |
+| **Custom Card** | `2×2 / 4×2` | Native `RemoteViews` Builder 2.0 multi-block renderer (`TEXT`/`DATE`/`TIME`/`ICON`/`IMAGE`/`PROGRESS`/`BATTERY`/`WEATHER`/`COUNTDOWN`) | Builder 2.0 · Zero perms |
 
 ---
 
 ## 4. Optical Glass Engine & Design System
 
-- **Engine:** `GlassStyleConfig.kt`, `LiquidGlassRenderer.kt`, `GlassBitmapCache.kt` (12 MB LRU + `onTrimMemory`), `FastStackBlur.kt`, `CanvasGaugeRenderer.kt`, `BitmapBudget.kt`. Zero WebViews.
+- **Engine:** `GlassStyleConfig.kt`, `LiquidGlassRenderer.kt`, `GlassBitmapCache.kt` (`12 MB` LRU + `onTrimMemory`, mesh content-signature invalidation), `SmartContrastEngine.kt` (primary/secondary/accent WCAG measurements; `Unmeasured` when off), `SafeImageDecoder.kt` (`content://`-only, bounds pre-decode, dynamic `inSampleSize`, `1024px` cap), `FastStackBlur.kt`, `CanvasGaugeRenderer.kt`, `BitmapBudget.kt`. Zero WebViews.
 - **8 Glass Materials:** `Adaptive`, `Clear`, `Frosted`, `Smoked`, `Crystal`, `Satin`, `Obsidian`, `Pearl`.
 - **4 Surface Finishes:** `Crystal`, `Frosted`, `Satin`, `Obsidian`.
 - **6 Accent Modes:** `Dynamic` (Material You wallpaper extraction), `Wallpaper auto`, `Mint`, `Blue`, `Cyan`, `Indigo`.
@@ -165,25 +168,25 @@ All **35 widgets** are native Android `AppWidgetProvider` (`RemoteViews`) implem
 
 ## 5. Settings, Backup, Sharing & Diagnostics
 
-- **Appearance, Widgets & Refresh, Weather & Location (coarse only / manual city), Regional Preferences, Bedside Mode, Permissions.**
-- **Backup & Restore:** Hardened `v2` JSON export/import (`v1` compatible, `128 KB` / `100` preset caps, atomic single-transaction restore, Merge/Replace dialog) plus pure-Kotlin ISO/IEC 18004 QR Code preset sharing (`QrCodeGenerator.kt`).
+- **Appearance, Widgets & Refresh, Weather & Location (coarse only / verified manual city), Regional Preferences, Bedside Mode, Permissions.**
+- **Backup & Restore:** Hardened **`v3`** JSON export/import (`v1`–`v3` compatible, `256 KB` / `100` preset caps, covers collections, Builder V2 templates, custom mesh specs, active mesh ID, and widget-type defaults; atomic single-transaction restore, Merge/Replace dialog) plus pure-Kotlin ISO/IEC 18004 QR Code preset sharing (`QrCodeGenerator.kt`).
 - **Diagnostics & Report:** Local redacted report showing `DataState`, `locationKey` presence, `GlassBitmapCache` usage, orphan cleanup, permission flags, and Open-Meteo / Frankfurter / OFL attributions (zero PII).
 
 ---
 
 ## 6. Architecture, Privacy & Release Readiness
 
-- **Stack:** Kotlin, Jetpack Compose, Material 3, Android `AppWidgetProvider` (`RemoteViews`), WorkManager, DataStore Preferences, Kotlinx Serialization, Open-Meteo (CC BY 4.0 / non-commercial free tier), Frankfurter / er-api.
-- **Privacy:** Zero ads, zero analytics SDKs, zero account sign-in, no `ACCESS_FINE_LOCATION`, no background location, no storage permissions (Photo Picker only).
+- **Stack:** Kotlin, Jetpack Compose, Material 3, Android `AppWidgetProvider` (`RemoteViews`), WorkManager, DataStore Preferences, Kotlinx Serialization, Open-Meteo (CC BY 4.0 / non-commercial free tier), Frankfurter v2 (`api.frankfurter.dev`) / ExchangeRate-API.
+- **Privacy:** Zero ads, zero analytics SDKs, zero account sign-in, no `ACCESS_FINE_LOCATION`, no background location, no storage permissions (Photo Picker only), no `QUERY_ALL_PACKAGES`.
 - **Still Pending Before Play Store Production:**
-  1. Merge `stabilize/v1.2.0` into `main`.
-  2. Configure release upload keystore secrets (`RELEASE_STORE_*`) and generate/verify a signed `.aab` (`bundleRelease`).
-  3. Review Open-Meteo commercial licensing before monetizing.
-  4. Physical-device & multi-launcher QA (drag-resize, multi-instance placement, TalkBack traversal, OEM battery/DND, reboot/timezone changes).
-  5. Trademark & Play Store name check for *Glasora*, hosted HTTPS Privacy Policy URL, store graphics, and remaining `224` lint warnings.
+  1. Configure release upload keystore secrets (`RELEASE_STORE_*`, and optionally `QA_STORE_*` for stable sideload QA upgrades) and generate/verify a signed API 36 `.aab` (`bundleRelease`).
+  2. Review Open-Meteo commercial licensing before monetizing.
+  3. Physical-device & multi-launcher QA (launcher duplicate-pin callback, drag-resize, multi-instance placement, TalkBack traversal, OEM battery/DND, reboot/timezone changes, and release R8 Macrobenchmark / Perfetto traces).
+  4. Trademark & Play Store name check for *Glasora*, hosted HTTPS Privacy Policy URL, store graphics, Play Billing SKUs, and 12-tester × 14-day closed testing.
+  5. Optional lint hygiene pass on the remaining **`194`** warnings (`0` errors, `0` info).
 
 ---
 
 ## 7. Related Project Docs
 
-- [`README.md`](README.md) · [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) · [`PRODUCT_ROADMAP.md`](PRODUCT_ROADMAP.md) · [`PROJECT_SUMMARY.md`](PROJECT_SUMMARY.md) · [`OPEN_UI_NIGHTLY.md`](OPEN_UI_NIGHTLY.md) · [`play_store/PLAY_STORE_LISTING.md`](play_store/PLAY_STORE_LISTING.md) · [`play_store/PRIVACY_POLICY.md`](play_store/PRIVACY_POLICY.md)
+- [`README.md`](README.md) · [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) · [`PROJECT_SUMMARY.md`](PROJECT_SUMMARY.md) · [`PRODUCT_ROADMAP.md`](PRODUCT_ROADMAP.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`V1_3_1_COMPLETION_REPORT.md`](V1_3_1_COMPLETION_REPORT.md) · [`UPDATED_WIDGET_PARITY_REPORT.md`](UPDATED_WIDGET_PARITY_REPORT.md) · [`REGRESSION_TEST_REPORT.md`](REGRESSION_TEST_REPORT.md) · [`play_store/PLAY_STORE_LISTING.md`](play_store/PLAY_STORE_LISTING.md) · [`play_store/PRIVACY_POLICY.md`](play_store/PRIVACY_POLICY.md)
