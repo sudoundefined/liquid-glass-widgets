@@ -24,6 +24,9 @@ class WidgetPinReceiver : BroadcastReceiver() {
         const val EXTRA_WIDGET_CATALOG_ID = "extra_widget_catalog_id"
         const val EXTRA_SOURCE_WIDGET_ID = "extra_source_widget_id"
         const val EXTRA_EXISTING_WIDGET_IDS = "extra_existing_widget_ids"
+        const val EXTRA_CREATED_ELAPSED = "extra_created_elapsed"
+        const val EXTRA_CUSTOM_TEMPLATE_ID = "extra_custom_template_id"
+        const val PIN_TTL_MS = 10 * 60_000L
 
         /**
          * Pure JVM helper selecting the single confirmed newly pinned widget ID.
@@ -35,17 +38,15 @@ class WidgetPinReceiver : BroadcastReceiver() {
             explicitlyProvidedId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
             isOwned: (Int) -> Boolean
         ): Int? {
-            if (WidgetOwnershipValidator.isValidId(explicitlyProvidedId) && isOwned(explicitlyProvidedId)) {
-                return explicitlyProvidedId
-            }
-            val prior = existingIds?.toSet().orEmpty()
-            val added = currentIds.filter { it !in prior && WidgetOwnershipValidator.isValidId(it) && isOwned(it) }
-            return if (added.size == 1) added.first() else null
+            if (existingIds == null || !WidgetOwnershipValidator.isValidId(explicitlyProvidedId)) return null
+            return explicitlyProvidedId.takeIf { it !in existingIds && it in currentIds && isOwned(it) }
         }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_WIDGET_PINNED) return
+        val created = intent.getLongExtra(EXTRA_CREATED_ELAPSED, -1L)
+        if (created < 0 || android.os.SystemClock.elapsedRealtime() - created !in 0..PIN_TTL_MS) return
         val pending = goAsync()
         val catalogId = intent.getStringExtra(EXTRA_WIDGET_CATALOG_ID)
         val sourceWidgetId = intent.getIntExtra(EXTRA_SOURCE_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -68,6 +69,18 @@ class WidgetPinReceiver : BroadcastReceiver() {
                         val currentIds = mgr.getAppWidgetIds(ComponentName(context, entry.providerClass))
                         if (currentIds.isNotEmpty()) {
                             actualIds.add(entry.id)
+                        }
+                        val templateId = intent.getStringExtra(EXTRA_CUSTOM_TEMPLATE_ID)
+                        if (entry.providerClass == com.liquidglass.widgets.widgets.custom.CustomBuilderWidget::class.java &&
+                            templateId != null && prefs.getCustomTemplatesV2().any { it.id == templateId }) {
+                            val target = resolveConfirmedNewWidgetId(existingIds, currentIds, explicitNewId) {
+                                WidgetOwnershipValidator.isOwnedWidget(context, it, entry.providerClass)
+                            }
+                            if (target != null) {
+                                prefs.updateWidgetOverride(target) { it.copy(customTemplateId = templateId) }
+                                SyncWorkers.refreshSingleWidget(context, target, entry.providerClass)
+                                SyncWorkers.enqueueOneTimeWeatherSync(context)
+                            }
                         }
                         if (WidgetOwnershipValidator.isValidId(sourceWidgetId) &&
                             WidgetOwnershipValidator.isOwnedWidget(context, sourceWidgetId, entry.providerClass)

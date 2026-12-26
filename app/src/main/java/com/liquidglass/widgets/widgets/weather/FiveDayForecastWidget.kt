@@ -31,9 +31,9 @@ class FiveDayForecastWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val units = prefs.getUnitsConfig()
-        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
-        val city = if (snap.hasData) snap.cityName else units.cityName
-        rv.setTextViewText(R.id.fd_header, if (snap.hasData) "$city · 5-Day Outlook" else "$city · Tap to sync")
+        val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
+        val city = snap.cityName.ifBlank { units.cityName }
+        rv.setTextViewText(R.id.fd_header, if (snap.hasData) "$city · ${snap.status().shortBadge} · 5-Day" else "$city · Tap to sync")
         rv.setTextColor(R.id.fd_header, palette.secondaryText)
 
         val days = snap.daily
@@ -71,7 +71,7 @@ class FiveDayForecastWidget : BaseGlassWidgetProvider() {
                 rv.setTextViewText(maxIds[i], UnitConverter.formatTemp(d.maxC, units.useFahrenheit))
                 rv.setTextColor(maxIds[i], palette.primaryText)
             } else {
-                rv.setImageViewBitmap(iconIds[i], AppleStyleIconSet.renderWeatherGlyph(AppleStyleIconSet.wmoCodeToGlyph(0, true), 54))
+                rv.setImageViewBitmap(iconIds[i], AppleStyleIconSet.renderWeatherGlyph(AppleStyleIconSet.wmoCodeToGlyph(null, null), 54))
                 rv.setTextViewText(minIds[i], "—")
                 rv.setTextColor(minIds[i], palette.tertiaryText)
                 rv.setTextViewText(maxIds[i], "—")

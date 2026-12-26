@@ -18,14 +18,14 @@ import kotlinx.coroutines.flow.update
 data class StudioDraftState(
     val draft: GlassStyleConfig = GlassStyleConfig(),
     val baseline: GlassStyleConfig = GlassStyleConfig(),
-    val undoStack: List<GlassPresetSnapshot> = emptyList(),
-    val redoStack: List<GlassPresetSnapshot> = emptyList(),
+    val undoStack: List<GlassStyleConfig> = emptyList(),
+    val redoStack: List<GlassStyleConfig> = emptyList(),
     val isDirty: Boolean = false,
     val initialized: Boolean = false
 ) {
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
-    val previousSnapshot: GlassPresetSnapshot? get() = undoStack.lastOrNull()
+    val previousSnapshot: GlassPresetSnapshot? get() = undoStack.lastOrNull()?.let { GlassPresetSnapshot.fromConfig(it) }
 }
 
 class StudioViewModel : ViewModel() {
@@ -52,10 +52,10 @@ class StudioViewModel : ViewModel() {
     fun updateDraft(updated: GlassStyleConfig, recordUndo: Boolean = false) {
         _state.update { cur ->
             val nextUndo = if (recordUndo) {
-                val snap = GlassPresetSnapshot.fromConfig(cur.draft)
+                val snap = cur.draft
                 if (cur.undoStack.lastOrNull() != snap) (cur.undoStack + snap).takeLast(MAX_HISTORY) else cur.undoStack
             } else cur.undoStack
-            val nextRedo = if (recordUndo) emptyList() else cur.redoStack
+            val nextRedo = if (updated != cur.draft) emptyList() else cur.redoStack
             cur.copy(
                 draft = updated,
                 undoStack = nextUndo,
@@ -68,7 +68,7 @@ class StudioViewModel : ViewModel() {
 
     fun pushUndoCheckpoint() {
         _state.update { cur ->
-            val snap = GlassPresetSnapshot.fromConfig(cur.draft)
+            val snap = cur.draft
             if (cur.undoStack.lastOrNull() == snap) cur
             else cur.copy(
                 undoStack = (cur.undoStack + snap).takeLast(MAX_HISTORY),
@@ -82,8 +82,8 @@ class StudioViewModel : ViewModel() {
         _state.update { cur ->
             val prev = cur.undoStack.lastOrNull() ?: return@update cur
             didUndo = true
-            val currentSnap = GlassPresetSnapshot.fromConfig(cur.draft)
-            val restored = prev.applyTo(cur.draft)
+            val currentSnap = cur.draft
+            val restored = prev
             cur.copy(
                 draft = restored,
                 undoStack = cur.undoStack.dropLast(1),
@@ -99,8 +99,8 @@ class StudioViewModel : ViewModel() {
         _state.update { cur ->
             val next = cur.redoStack.lastOrNull() ?: return@update cur
             didRedo = true
-            val currentSnap = GlassPresetSnapshot.fromConfig(cur.draft)
-            val restored = next.applyTo(cur.draft)
+            val currentSnap = cur.draft
+            val restored = next
             cur.copy(
                 draft = restored,
                 undoStack = (cur.undoStack + currentSnap).takeLast(MAX_HISTORY),
@@ -136,7 +136,7 @@ class StudioViewModel : ViewModel() {
 
     fun markApplied(applied: GlassStyleConfig) {
         _state.update { cur ->
-            cur.copy(draft = applied, baseline = applied, isDirty = false)
+            cur.copy(draft = applied, baseline = applied, isDirty = false, undoStack = emptyList(), redoStack = emptyList())
         }
     }
 }

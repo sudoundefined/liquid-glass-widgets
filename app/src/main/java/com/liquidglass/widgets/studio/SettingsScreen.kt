@@ -148,18 +148,15 @@ fun SettingsScreen(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val raw = withContext(Dispatchers.IO) {
+                val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    }.getOrNull()
+                        val raw = context.contentResolver.openInputStream(uri)?.use { BackupValidator.readBounded(it) }
+                            ?: error("Unable to read backup file")
+                        BackupValidator.parseAndValidate(raw).getOrThrow()
+                    }
                 }
-                if (raw.isNullOrBlank()) {
-                    onToast("Unable to read backup file")
-                } else {
-                    BackupValidator.parseAndValidate(raw)
-                        .onSuccess { payload -> pendingBackup = payload }
-                        .onFailure { err -> onToast(err.message ?: "Invalid backup file") }
-                }
+                result.onSuccess { payload -> pendingBackup = payload }
+                    .onFailure { err -> onToast(err.message ?: "Invalid backup file") }
             }
         }
     }
@@ -364,10 +361,11 @@ fun SettingsScreen(
                             selected = true,
                             onClick = {
                                 scope.launch {
-                                    cityResults = WeatherRepository(context, prefs).searchCities(cityQuery)
-                                    if (cityResults.isEmpty() && cityQuery.isNotBlank()) {
-                                        onUpdateUnits(unitsConfig.copy(cityName = cityQuery.trim(), useGpsLocation = false))
-                                        onToast("Saved city: ${cityQuery.trim()}")
+                                    val query = cityQuery
+                                    val results = WeatherRepository(context, prefs).searchCities(query)
+                                    if (cityQuery == query) {
+                                        cityResults = results
+                                        if (results.isEmpty()) onToast("No verified city found. Existing location unchanged.")
                                     }
                                 }
                             }
@@ -765,9 +763,9 @@ fun SettingsScreen(
             text = {
                 Text(
                     "Theme: ${backup.snapshot.theme} · ${backup.snapshot.material}\n" +
-                        "City: ${backup.city} · Refresh: ${backup.refreshMinutes}m\n" +
+                        "Current location retained · Refresh: ${backup.refreshMinutes}m\n" +
                         "Saved presets: ${backup.presets.size}\n\n" +
-                        "Choose Merge to keep existing presets, or Replace to overwrite preset list.",
+                        "Merge keeps existing presets, collections, templates and type defaults; Replace overwrites them. Re-select personal photos and weather city on this device.",
                     color = c.sub,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -777,6 +775,8 @@ fun SettingsScreen(
                     scope.launch {
                         prefs.applyBackupPayload(backup, replacePresets = false)
                         SyncWorkers.scheduleAll(context, replace = true)
+                        SyncWorkers.enqueueOneTimeWeatherSync(context)
+                        SyncWorkers.enqueueOneTimeCurrencySync(context)
                         SyncWorkers.refreshAllWidgets(context)
                         pendingBackup = null
                         onToast("Backup restored (presets merged)")

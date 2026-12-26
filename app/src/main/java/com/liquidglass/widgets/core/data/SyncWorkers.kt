@@ -15,6 +15,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.liquidglass.widgets.widgets.health.StepCounterWidget
+import com.liquidglass.widgets.widgets.smart.SmartStackWidget
+import com.liquidglass.widgets.widgets.custom.CustomBuilderWidget
 import com.liquidglass.widgets.widgets.productivity.PomodoroWidget
 import com.liquidglass.widgets.widgets.utility.CurrencyUnitWidget
 import com.liquidglass.widgets.widgets.weather.CityCompareWidget
@@ -36,14 +38,22 @@ class WeatherSyncWorker(
     override suspend fun doWork(): Result {
         val prefs = GlassPreferencesRepository(applicationContext)
         val repo = WeatherRepository(applicationContext, prefs)
-        val snap = repo.getWeather(forceRefresh = true)
-        repo.getSecondaryWeather(forceRefresh = true)
-
-        // Sync all custom-city weather widget instances with request deduplication
+        // The exact consumers are shared with scheduling, including custom templates and stacks.
         val mgr = AppWidgetManager.getInstance(applicationContext)
-        val wxIds = runCatching {
-            mgr.getAppWidgetIds(ComponentName(applicationContext, CurrentWeatherWidget::class.java))
-        }.getOrDefault(IntArray(0))
+        val wxIds = SyncWorkers.weatherProviders.flatMap { provider ->
+            mgr.getAppWidgetIds(ComponentName(applicationContext, provider)).filter { id ->
+                when (provider) {
+                    SmartStackWidget::class.java -> "WEATHER" in prefs.getSmartStackConfig(id).slides
+                    CustomBuilderWidget::class.java -> prefs.getCustomTemplateForWidget(id).blocks.any { it.type == CustomBlockType.WEATHER }
+                    else -> true
+                }
+            }
+        }.distinct()
+        if (wxIds.isEmpty()) return Result.success()
+        val snap = if (wxIds.any { prefs.getWidgetOverride(it).instanceCityName.isNullOrBlank() })
+            repo.getWeather(forceRefresh = true) else WeatherSnapshot()
+        val secondary = if (SyncWorkers.hasWidgets(applicationContext, listOf(CityCompareWidget::class.java)))
+            repo.getSecondaryWeather(forceRefresh = true) else null
         val instances: List<Pair<Int, WidgetConfigOverride>> = buildList {
             for (id in wxIds) {
                 val ov = prefs.getWidgetOverride(id)
@@ -64,17 +74,10 @@ class WeatherSyncWorker(
 
         SyncWorkers.refreshProviders(
             applicationContext,
-            listOf(
-                CurrentWeatherWidget::class.java,
-                HourlyForecastWidget::class.java,
-                FiveDayForecastWidget::class.java,
-                UvAqiWidget::class.java,
-                SunMoonArcWidget::class.java,
-                RainRadarWidget::class.java,
-                CityCompareWidget::class.java
-            )
+            SyncWorkers.weatherProviders
         )
-        return if (!snap.permissionMissing && snap.lastError != null && runAttemptCount < 3) {
+        val instanceFailed = instances.any { (id, _) -> prefs.getInstanceWeatherCache(id)?.lastError != null }
+        return if (((!snap.permissionMissing && snap.lastError != null) || secondary?.lastError != null || instanceFailed) && runAttemptCount < 3) {
             Result.retry()
         } else {
             Result.success()
@@ -88,6 +91,7 @@ class CurrencySyncWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val prefs = GlassPreferencesRepository(applicationContext)
+        if (!SyncWorkers.hasWidgets(applicationContext, SyncWorkers.currencyProviders)) return Result.success()
         val units = prefs.getUnitsConfig()
         val snap = CurrencyRepository(prefs).getRate(units.baseCurrency, units.targetCurrency, forceRefresh = true)
         SyncWorkers.refreshProviders(applicationContext, listOf(CurrencyUnitWidget::class.java))
@@ -101,8 +105,9 @@ class HealthSyncWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val prefs = GlassPreferencesRepository(applicationContext)
+        if (!SyncWorkers.hasWidgets(applicationContext, SyncWorkers.healthProviders)) return Result.success()
         StepRepository(applicationContext, prefs).getTodaySteps()
-        SyncWorkers.refreshProviders(applicationContext, listOf(StepCounterWidget::class.java))
+        SyncWorkers.refreshProviders(applicationContext, SyncWorkers.healthProviders)
         return Result.success()
     }
 }
@@ -118,6 +123,17 @@ class PomodoroFinishWorker(
 }
 
 object SyncWorkers {
+    val weatherProviders: List<Class<*>> = listOf(CurrentWeatherWidget::class.java,
+        HourlyForecastWidget::class.java, FiveDayForecastWidget::class.java, UvAqiWidget::class.java,
+        SunMoonArcWidget::class.java, RainRadarWidget::class.java, CityCompareWidget::class.java,
+        SmartStackWidget::class.java, CustomBuilderWidget::class.java)
+    val currencyProviders: List<Class<*>> = listOf(CurrencyUnitWidget::class.java)
+    val healthProviders: List<Class<*>> = listOf(StepCounterWidget::class.java, SmartStackWidget::class.java)
+    fun hasWidgets(context: Context, providers: List<Class<*>>): Boolean {
+        val mgr = AppWidgetManager.getInstance(context)
+        return providers.any { mgr.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    }
+
 
     fun effectiveIntervalMinutes(requestedMinutes: Int, batterySaver: Boolean): Long {
         val safe = requestedMinutes.coerceIn(30, 360)
@@ -159,9 +175,12 @@ object SyncWorkers {
         val healthReq = PeriodicWorkRequestBuilder<HealthSyncWorker>(intervalMin, TimeUnit.MINUTES)
             .build()
 
-        wm.enqueueUniquePeriodicWork("weather_sync", policy, weatherReq)
-        wm.enqueueUniquePeriodicWork("currency_sync", policy, currencyReq)
-        wm.enqueueUniquePeriodicWork("health_sync", policy, healthReq)
+        if (hasWidgets(context, weatherProviders)) wm.enqueueUniquePeriodicWork("weather_sync", policy, weatherReq)
+        else wm.cancelUniqueWork("weather_sync")
+        if (hasWidgets(context, currencyProviders)) wm.enqueueUniquePeriodicWork("currency_sync", policy, currencyReq)
+        else wm.cancelUniqueWork("currency_sync")
+        if (hasWidgets(context, healthProviders)) wm.enqueueUniquePeriodicWork("health_sync", policy, healthReq)
+        else wm.cancelUniqueWork("health_sync")
     }
 
     fun enqueueOneTimeWeatherSync(context: Context) {

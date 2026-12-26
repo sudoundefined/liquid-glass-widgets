@@ -42,7 +42,7 @@ class CurrentWeatherWidget : BaseGlassWidgetProvider() {
         val cityLabel = when {
             !ov.instanceCityName.isNullOrBlank() -> ov.instanceCityName
             snap.hasData -> snap.cityName
-            else -> units.cityName
+            else -> snap.cityName.ifBlank { units.cityName }
         }
 
         rv.setImageViewBitmap(R.id.wx_icon, AppleStyleIconSet.renderWeatherGlyph(glyph, if (isStrip) 96 else 120))
@@ -69,7 +69,7 @@ class CurrentWeatherWidget : BaseGlassWidgetProvider() {
             val hl = if (today != null) {
                 "H:${UnitConverter.formatTemp(today.maxC, units.useFahrenheit)} L:${UnitConverter.formatTemp(today.minC, units.useFahrenheit)} · Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)}"
             } else {
-                "Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)} · ${snap.humidityPct}%"
+                "Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)} · ${snap.humidityPct?.let { "$it%" } ?: "—"}"
             }
             val meta = if (st.state != com.liquidglass.widgets.core.data.DataState.FRESH) {
                 "${st.shortBadge} · $hl"

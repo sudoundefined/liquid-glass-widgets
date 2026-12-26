@@ -29,9 +29,9 @@ class HourlyForecastWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val units = prefs.getUnitsConfig()
-        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
-        val city = if (snap.hasData) snap.cityName else units.cityName
-        rv.setTextViewText(R.id.hr_header, if (snap.hasData) "$city · Next 6 Hours" else "$city · Tap to sync")
+        val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
+        val city = snap.cityName.ifBlank { units.cityName }
+        rv.setTextViewText(R.id.hr_header, if (snap.hasData) "$city · ${snap.status().shortBadge} · 6 Hours" else "$city · Tap to sync")
         rv.setTextColor(R.id.hr_header, palette.secondaryText)
 
         val timeIds = listOf(R.id.hr_t1, R.id.hr_t2, R.id.hr_t3, R.id.hr_t4, R.id.hr_t5, R.id.hr_t6)
@@ -45,16 +45,16 @@ class HourlyForecastWidget : BaseGlassWidgetProvider() {
             val label = if (i == 0 && pt != null) "Now" else pt?.timeIso?.let {
                 runCatching { LocalDateTime.parse(it).format(fmt).lowercase() }.getOrDefault("+${i}h")
             } ?: "+${i}h"
-            val wmo = pt?.weatherCode ?: snap.weatherCode
-            val isDay = pt?.isDay ?: snap.isDay
-            val pop = pt?.precipPct ?: 0
+            val wmo = pt?.weatherCode
+            val isDay = pt?.isDay
+            val pop = pt?.precipPct
 
             rv.setTextViewText(timeIds[i], label)
             rv.setTextColor(timeIds[i], palette.tertiaryText)
             rv.setImageViewBitmap(iconIds[i], AppleStyleIconSet.renderWeatherGlyph(AppleStyleIconSet.wmoCodeToGlyph(wmo, isDay), 64))
             rv.setTextViewText(tempIds[i], if (pt != null) UnitConverter.formatTemp(pt.tempC, units.useFahrenheit) else "—")
             rv.setTextColor(tempIds[i], palette.primaryText)
-            rv.setTextViewText(popIds[i], if (pt != null && pop > 0) "$pop%" else "")
+            rv.setTextViewText(popIds[i], if (pop != null) "$pop%" else "—")
             rv.setTextColor(popIds[i], palette.accentColor)
         }
 

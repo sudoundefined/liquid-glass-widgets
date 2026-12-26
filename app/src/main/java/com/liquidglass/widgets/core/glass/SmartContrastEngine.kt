@@ -131,7 +131,7 @@ object SmartContrastEngine {
         }
 
         val targetPrimary = if (highContrastGlass) WCAG_AAA_NORMAL else WCAG_AA_NORMAL
-        val targetSecondary = if (highContrastGlass) WCAG_AA_NORMAL else WCAG_AA_LARGE
+        val targetSecondary = WCAG_AA_NORMAL
         val compositedBase = compositeOver(glassFillArgb, backdropArgb)
         val baseLum = relativeLuminance(compositedBase)
 

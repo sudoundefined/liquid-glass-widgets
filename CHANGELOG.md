@@ -1,3 +1,7 @@
+## v1.3.2 stabilization candidate (unverified)
+
+P0/P1 implementation patch: weather cache/data integrity, bounded backup import and restore semantics, single-use widget pinning, demand-aware sync, atomic interactions, complete Studio draft history, style inheritance, bitmap/privacy hardening and QA signing/16 KB CI gates. See STABILIZATION_HANDOFF.md for detailed scope and outstanding verification. No APK or production AAB has been verified for this candidate.
+
 # Glasora — Changelog
 
 ## `v1.3.1-qa1` — Functional Completion & Regression Fixes (2026-12-26, `feat/v1.3-personalization` @ `419204a`)

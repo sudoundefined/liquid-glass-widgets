@@ -145,6 +145,38 @@ data class LiquidGlassBackupPayload(
 object BackupValidator {
     const val SUPPORTED_VERSION = 3
     const val MAX_BACKUP_CHARS = 256_000
+    const val MAX_BACKUP_BYTES = 256_000
+
+    fun readBounded(input: java.io.InputStream): String {
+        val out = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(8192)
+        while (true) {
+            val count = input.read(chunk)
+            if (count < 0) break
+            if (count == 0) continue
+            require(out.size() + count <= MAX_BACKUP_BYTES) { "Backup exceeds the 256 KB size limit." }
+            out.write(chunk, 0, count)
+        }
+        return Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(out.toByteArray())).toString()
+    }
+
+    // Bound nesting before invoking the serialization parser, including unknown fields.
+    private fun validateNesting(raw: String) {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (c in raw) {
+            if (inString) {
+                if (escaped) escaped = false
+                else if (c == '\\') escaped = true
+                else if (c == '"') inString = false
+            } else when (c) {
+                '"' -> inString = true
+                '{', '[' -> { depth++; require(depth <= 32) { "Backup nesting is too deep." } }
+                '}', ']' -> depth--
+            }
+        }
+    }
     const val MAX_PRESETS = 100
     const val MAX_COLLECTIONS = 30
     const val MAX_TEMPLATES = 24
@@ -159,10 +191,11 @@ object BackupValidator {
     fun parseAndValidate(rawJson: String): Result<LiquidGlassBackupPayload> {
         val trimmed = rawJson.trim()
         if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("Backup file is empty."))
-        if (trimmed.length > MAX_BACKUP_CHARS) {
+        if (rawJson.length > MAX_BACKUP_CHARS || rawJson.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
             return Result.failure(IllegalArgumentException("Backup file exceeds maximum safe size (256 KB)."))
         }
         return runCatching {
+            validateNesting(trimmed)
             val payload = jsonParser.decodeFromString(LiquidGlassBackupPayload.serializer(), trimmed)
             if (payload.version !in 1..SUPPORTED_VERSION) {
                 throw IllegalArgumentException("Unsupported backup version v${payload.version}.")
@@ -238,11 +271,11 @@ object BackupValidator {
 
             // Sanitize v3 Custom Builder V2 templates (blocks content://-only, strips non-content URIs)
             val safeTemplates = payload.customTemplatesV2.take(MAX_TEMPLATES)
-                .map { CustomBuilderValidator.sanitize(it) }
+                .map { CustomBuilderValidator.sanitize(it).copy(photoUri = null) }.distinctBy { it.id }
 
             // Sanitize v3 custom mesh wallpaper specs
             val safeMeshSpecs = payload.customMeshSpecs.take(MAX_MESH_SPECS)
-                .map { it.sanitized() }
+                .map { it.sanitized() }.distinctBy { it.id }
 
             // Sanitize v3 widget-type defaults (only known registry IDs, safe numeric bounds)
             val safeTypeDefaults = payload.typeDefaults.entries
@@ -255,8 +288,10 @@ object BackupValidator {
                         cornerRadiusDp = v.cornerRadiusDp?.coerceIn(12, 36),
                         textScalePct = v.textScalePct.coerceIn(85, 120),
                         customLabel = v.customLabel?.let { sanitizeText(it, 32).ifBlank { null } },
-                        instanceCityName = v.instanceCityName?.let { sanitizeText(it, 48).ifBlank { null } },
-                        photoUris = v.photoUris.filter { it.startsWith("content://") }
+                        // Persisted URI grants are not portable across installations.
+                        photoUris = emptyList(),
+                        visualConfig = v.visualConfig?.copy(wallpaperUri = null, wallpaperBlurEnabled = false, opacity = v.visualConfig.opacity.coerceIn(0.1f, 0.86f), blurRadiusPx = v.visualConfig.blurRadiusPx.coerceIn(0f, 40f), cornerRadiusDp = v.visualConfig.cornerRadiusDp.coerceIn(8f, 40f), specularIntensity = v.visualConfig.specularIntensity.coerceIn(0f, 1f), tintStrength = v.visualConfig.tintStrength.coerceIn(0f, 1f), cropRect = v.visualConfig.cropRect.clamped()),
+                        instanceCityName = null, instanceLat = null, instanceLon = null
                     )
                     k to clean
                 }
@@ -422,16 +457,19 @@ data class WidgetConfigOverride(
     // v1.3.1 separated lifecycle timestamps (never fabricated)
     val lastRefreshRequestedMs: Long = 0L,
     val lastFetchSuccessMs: Long = 0L,
-    val lastRenderSuccessMs: Long = 0L
-)
+    val lastRenderSuccessMs: Long = 0L,
+    val visualConfig: GlassStyleConfig? = null
+) {
+    fun withoutVisualOverrides(): WidgetConfigOverride = copy(preset = null, finish = null, opacityPct = null, blurDp = null, cornerRadiusDp = null, smartContrastOverride = null, highContrastOverride = null, visualConfig = null)
+}
 
 @Serializable
 data class HourlyPoint(
     val timeIso: String,
     val tempC: Double,
-    val weatherCode: Int,
-    val precipPct: Int,
-    val isDay: Boolean = true
+    val weatherCode: Int?,
+    val precipPct: Int?,
+    val isDay: Boolean? = null
 )
 
 @Serializable
@@ -439,8 +477,8 @@ data class DailyPoint(
     val dateIso: String,
     val minC: Double,
     val maxC: Double,
-    val weatherCode: Int,
-    val uvMax: Double,
+    val weatherCode: Int?,
+    val uvMax: Double?,
     val sunriseIso: String,
     val sunsetIso: String
 )
@@ -449,12 +487,12 @@ data class DailyPoint(
 data class WeatherSnapshot(
     val cityName: String = "",
     val currentTempC: Double = 0.0,
-    val feelsLikeC: Double = 0.0,
-    val humidityPct: Int = 0,
-    val windKmh: Double = 0.0,
-    val weatherCode: Int = 0,
-    val isDay: Boolean = true,
-    val uvIndex: Double = 0.0,
+    val feelsLikeC: Double? = null,
+    val humidityPct: Int? = null,
+    val windKmh: Double? = null,
+    val weatherCode: Int? = null,
+    val isDay: Boolean? = null,
+    val uvIndex: Double? = null,
     val usAqi: Int? = null,
     val hourly: List<HourlyPoint> = emptyList(),
     val daily: List<DailyPoint> = emptyList(),
@@ -464,7 +502,8 @@ data class WeatherSnapshot(
     val resolvedLat: Double? = null,
     val resolvedLon: Double? = null,
     val isGpsResolved: Boolean = false,
-    val permissionMissing: Boolean = false
+    val permissionMissing: Boolean = false,
+    val measurementSchema: Int = 0
 ) {
     val hasData: Boolean get() = updatedAtMs > 0L
 
@@ -608,13 +647,14 @@ data class PomodoroState(
     val isBreak: Boolean = false,
     val remainingMs: Long = 25 * 60_000L,
     val endEpochMs: Long = 0L,
-    val endElapsedMs: Long = 0L
+    val endElapsedMs: Long = 0L,
+    val bootCount: Int? = null
 ) {
-    fun computeRemainingMs(nowEpochMs: Long, nowElapsedMs: Long): Long {
+    fun computeRemainingMs(nowEpochMs: Long, nowElapsedMs: Long, currentBootCount: Int? = null): Long {
         val totalMs = if (isBreak) 5 * 60_000L else 25 * 60_000L
         if (!running) return remainingMs.coerceIn(0L, totalMs)
         val raw = when {
-            endElapsedMs > 0L && nowElapsedMs > 0L && endElapsedMs >= nowElapsedMs - totalMs -> endElapsedMs - nowElapsedMs
+            endElapsedMs > 0L && nowElapsedMs > 0L && (currentBootCount == null || bootCount == currentBootCount) && endElapsedMs >= nowElapsedMs - totalMs -> endElapsedMs - nowElapsedMs
             endEpochMs > 0L -> endEpochMs - nowEpochMs
             else -> 0L
         }

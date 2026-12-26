@@ -186,9 +186,9 @@ class GlassPreferencesRepository(private val context: Context) {
             bedsideQuickTile = ui.bedsideQuickTile,
             presets = presets,
             customCollections = collections,
-            customTemplatesV2 = templatesV2,
+            customTemplatesV2 = templatesV2.map { it.copy(photoUri = null) },
             customMeshSpecs = meshSpecs,
-            typeDefaults = typeDefaults,
+            typeDefaults = typeDefaults.mapValues { (_, value) -> value.copy(photoUris = emptyList(), visualConfig = value.visualConfig?.copy(wallpaperUri = null, wallpaperBlurEnabled = false)) },
             activeCustomMeshSpecId = glass.customMeshSpecId
         )
         return pretty.encodeToString(LiquidGlassBackupPayload.serializer(), payload)
@@ -208,16 +208,15 @@ class GlassPreferencesRepository(private val context: Context) {
             val currentTemplates = decode(prefs[Keys.CUSTOM_TEMPLATES_V2], emptyList<CustomCardTemplateV2>())
             val currentMeshes = decode(prefs[Keys.CUSTOM_MESH_SPECS], emptyList<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>())
 
-            val activeMeshSpec = payload.activeCustomMeshSpecId?.let { id ->
-                payload.customMeshSpecs.firstOrNull { it.id == id }
-                    ?: currentMeshes.firstOrNull { it.id == id }
-            }
+            val mergedMeshes = (if (replacePresets) payload.customMeshSpecs else
+                currentMeshes + payload.customMeshSpecs).distinctBy { it.id }.take(BackupValidator.MAX_MESH_SPECS)
+            val activeMeshSpec = mergedMeshes.firstOrNull { it.id == payload.activeCustomMeshSpecId }
             val nextGlass = payload.snapshot.applyTo(currentGlass).copy(
                 customMeshSpecId = activeMeshSpec?.id,
                 customMeshSignature = activeMeshSpec?.contentSignature()
             )
             val nextUnits = currentUnits.copy(
-                cityName = payload.city,
+                // v1–v3 backups have a label but no verified coordinates. Keep current location.
                 useFahrenheit = payload.useFahrenheit,
                 use24HourClock = payload.use24HourClock,
                 baseCurrency = payload.baseCurrency,
@@ -240,7 +239,7 @@ class GlassPreferencesRepository(private val context: Context) {
             } else {
                 val existingIds = currentPresets.map { it.id }.toSet()
                 currentPresets + payload.presets.filterNot { it.id in existingIds }
-            }
+            }.distinctBy { it.id }.take(BackupValidator.MAX_PRESETS)
 
             prefs[Keys.GLASS_CONFIG] = json.encodeToString(nextGlass)
             prefs[Keys.UNITS_CONFIG] = json.encodeToString(nextUnits)
@@ -257,7 +256,7 @@ class GlassPreferencesRepository(private val context: Context) {
                 prefs[Keys.CUSTOM_COLLECTIONS] = json.encodeToString(mergedCols)
             }
 
-            if (payload.customTemplatesV2.isNotEmpty()) {
+            if (payload.customTemplatesV2.isNotEmpty() || replacePresets) {
                 val mergedTpls = if (replacePresets) {
                     payload.customTemplatesV2
                 } else {
@@ -265,19 +264,18 @@ class GlassPreferencesRepository(private val context: Context) {
                     currentTemplates + payload.customTemplatesV2.filterNot { it.id in ids }
                 }.take(CustomBuilderValidator.MAX_TEMPLATES)
                 prefs[Keys.CUSTOM_TEMPLATES_V2] = json.encodeToString(mergedTpls)
-                mergedTpls.firstOrNull()?.let { prefs[Keys.CUSTOM_WIDGET_TEMPLATE] = json.encodeToString(it.toLegacyV1()) }
+                if (mergedTpls.isEmpty()) prefs.remove(Keys.CUSTOM_WIDGET_TEMPLATE)
+                else prefs[Keys.CUSTOM_WIDGET_TEMPLATE] = json.encodeToString(mergedTpls.first().toLegacyV1())
             }
 
             if (payload.customMeshSpecs.isNotEmpty() || replacePresets) {
-                val mergedMeshes = if (replacePresets) {
-                    payload.customMeshSpecs
-                } else {
-                    val ids = currentMeshes.map { it.id }.toSet()
-                    currentMeshes + payload.customMeshSpecs.filterNot { it.id in ids }
-                }.take(BackupValidator.MAX_MESH_SPECS)
                 prefs[Keys.CUSTOM_MESH_SPECS] = json.encodeToString(mergedMeshes)
             }
 
+            if (replacePresets) {
+                prefs.asMap().keys.filter { it.name.startsWith("widget_type_default_") }
+                    .forEach { prefs.remove(it) }
+            }
             if (payload.typeDefaults.isNotEmpty()) {
                 payload.typeDefaults.forEach { (typeId, ov) ->
                     prefs[Keys.widgetTypeDefault(typeId)] = json.encodeToString(ov)
@@ -295,6 +293,36 @@ class GlassPreferencesRepository(private val context: Context) {
         if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
         context.glassDataStore.edit {
             it[Keys.widgetOverride(appWidgetId)] = json.encodeToString(override)
+        }
+    }
+
+    suspend fun remapWidgetIds(oldIds: IntArray, newIds: IntArray) {
+        val mapping = oldIds.zip(newIds).filter { (old, new) ->
+            WidgetOwnershipValidator.isValidId(old) && WidgetOwnershipValidator.isValidId(new)
+        }.toMap()
+        if (mapping.isEmpty()) return
+        val prefixes = listOf("widget_override_", "tasks_widget_", "notes_widget_",
+            "pomodoro_widget_", "smart_stack_widget_", "weather_cache_widget_")
+        context.glassDataStore.edit { prefs ->
+            val moved = prefixes.flatMap { prefix ->
+                mapping.mapNotNull { (old, new) ->
+                    prefs[stringPreferencesKey(prefix + old)]?.let { Triple(prefix, new, it) }
+                }
+            }
+            val noteIndexes = mapping.mapNotNull { (old, new) -> prefs[Keys.widgetNoteIndex(old)]?.let { new to it } }
+            mapping.keys.forEach { prefs.remove(Keys.widgetNoteIndex(it)) }
+            noteIndexes.forEach { (new, value) -> prefs[Keys.widgetNoteIndex(new)] = value }
+            prefixes.forEach { prefix -> mapping.keys.forEach { prefs.remove(stringPreferencesKey(prefix + it)) } }
+            moved.forEach { (prefix, new, value) -> prefs[stringPreferencesKey(prefix + new)] = value }
+        }
+    }
+
+    suspend fun updateWidgetOverride(appWidgetId: Int, transform: (WidgetConfigOverride) -> WidgetConfigOverride) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
+        context.glassDataStore.edit { prefs ->
+            val key = Keys.widgetOverride(appWidgetId)
+            val current = decode(prefs[key], WidgetConfigOverride())
+            prefs[key] = json.encodeToString(transform(current))
         }
     }
 
@@ -349,7 +377,7 @@ class GlassPreferencesRepository(private val context: Context) {
 
     suspend fun getWeatherCache(): WeatherSnapshot {
         val prefs = context.glassDataStore.data.first()
-        return decode(prefs[Keys.WEATHER_CACHE], WeatherSnapshot())
+        return decode(prefs[Keys.WEATHER_CACHE], WeatherSnapshot()).takeIf { it.measurementSchema == WeatherRepository.MEASUREMENT_SCHEMA } ?: WeatherSnapshot()
     }
 
     suspend fun saveWeatherCache(snapshot: WeatherSnapshot) {
@@ -373,6 +401,15 @@ class GlassPreferencesRepository(private val context: Context) {
         val current = decode(prefs[Keys.HYDRATION_STATE], HydrationState(dateKey = today))
         return if (current.dateKey == today) current
         else current.copy(dateKey = today, consumedMl = 0, habitDoneToday = false)
+    }
+
+    suspend fun updateHydrationState(transform: (HydrationState) -> HydrationState) {
+        val today = LocalDate.now().toString()
+        context.glassDataStore.edit { prefs ->
+            val stored = decode(prefs[Keys.HYDRATION_STATE], HydrationState(dateKey = today))
+            val current = if (stored.dateKey == today) stored else stored.copy(dateKey = today, consumedMl = 0, habitDoneToday = false)
+            prefs[Keys.HYDRATION_STATE] = json.encodeToString(transform(current))
+        }
     }
 
     suspend fun saveHydrationState(state: HydrationState) {
@@ -437,6 +474,12 @@ class GlassPreferencesRepository(private val context: Context) {
     suspend fun getCalculatorState(): CalculatorState {
         val prefs = context.glassDataStore.data.first()
         return decode(prefs[Keys.CALC_STATE], CalculatorState())
+    }
+
+    suspend fun updateCalculatorState(transform: (CalculatorState) -> CalculatorState) {
+        context.glassDataStore.edit { prefs ->
+            prefs[Keys.CALC_STATE] = json.encodeToString(transform(decode(prefs[Keys.CALC_STATE], CalculatorState())))
+        }
     }
 
     suspend fun saveCalculatorState(state: CalculatorState) {
@@ -702,7 +745,7 @@ class GlassPreferencesRepository(private val context: Context) {
 
     suspend fun getSecondaryWeatherCache(): WeatherSnapshot {
         val prefs = context.glassDataStore.data.first()
-        return decode(prefs[Keys.SECONDARY_WEATHER_CACHE], WeatherSnapshot())
+        return decode(prefs[Keys.SECONDARY_WEATHER_CACHE], WeatherSnapshot()).takeIf { it.measurementSchema == WeatherRepository.MEASUREMENT_SCHEMA } ?: WeatherSnapshot()
     }
 
     suspend fun saveSecondaryWeatherCache(snapshot: WeatherSnapshot) {
@@ -717,6 +760,16 @@ class GlassPreferencesRepository(private val context: Context) {
             ExpenseState(dateKey = today, spent = 0, budget = com.liquidglass.widgets.core.util.CurrencyFormatter.defaultDailyBudget(currencyCode))
         )
         return if (stored.dateKey == today) stored else stored.copy(dateKey = today, spent = 0)
+    }
+
+    suspend fun updateExpenseState(currencyCode: String, transform: (ExpenseState) -> ExpenseState) {
+        val today = LocalDate.now().toString()
+        context.glassDataStore.edit { prefs ->
+            val stored = decode(prefs[Keys.EXPENSE_STATE], ExpenseState(dateKey = today,
+                budget = com.liquidglass.widgets.core.util.CurrencyFormatter.defaultDailyBudget(currencyCode)))
+            val current = if (stored.dateKey == today) stored else stored.copy(dateKey = today, spent = 0)
+            prefs[Keys.EXPENSE_STATE] = json.encodeToString(transform(current).copy(dateKey = today))
+        }
     }
 
     suspend fun saveExpenseState(state: ExpenseState) {
@@ -774,6 +827,10 @@ class GlassPreferencesRepository(private val context: Context) {
                 }
             }
         }
+    }
+
+    suspend fun clearTypeDefault(widgetTypeId: String) {
+        context.glassDataStore.edit { it.remove(Keys.widgetTypeDefault(widgetTypeId)) }
     }
 
     suspend fun saveTypeDefault(widgetTypeId: String, override: WidgetConfigOverride) {
@@ -840,7 +897,7 @@ class GlassPreferencesRepository(private val context: Context) {
     suspend fun getInstanceWeatherCache(appWidgetId: Int): WeatherSnapshot? {
         if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return null
         val raw = context.glassDataStore.data.first()[Keys.widgetWeatherCache(appWidgetId)] ?: return null
-        return decode(raw, WeatherSnapshot())
+        return decode(raw, WeatherSnapshot()).takeIf { it.measurementSchema == WeatherRepository.MEASUREMENT_SCHEMA }
     }
 
     suspend fun saveInstanceWeatherCache(appWidgetId: Int, snapshot: WeatherSnapshot) {
@@ -880,9 +937,10 @@ class GlassPreferencesRepository(private val context: Context) {
         val chosenId = if (WidgetOwnershipValidator.isValidId(appWidgetId)) {
             getWidgetOverride(appWidgetId).customTemplateId
         } else null
-        return templates.firstOrNull { it.id == chosenId }
-            ?: templates.firstOrNull()
-            ?: CustomCardTemplateV2()
+        if (chosenId != null) return templates.firstOrNull { it.id == chosenId }
+            ?: CustomCardTemplateV2(name = "Missing template", blocks = listOf(
+                CustomBlock(id = "missing", type = CustomBlockType.TEXT, text = "Template missing — configure widget")))
+        return templates.firstOrNull() ?: CustomCardTemplateV2()
     }
 
     val customMeshSpecsFlow: Flow<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>> =

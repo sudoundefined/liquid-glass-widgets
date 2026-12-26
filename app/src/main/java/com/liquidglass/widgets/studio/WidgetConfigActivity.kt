@@ -461,7 +461,15 @@ private fun WidgetConfigScreen(
                     opacity = 0.34f,
                     onClick = {
                         scope.launch {
-                            if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
+                            if (!com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId)) {
+                                android.widget.Toast.makeText(context, "Widget no longer available", android.widget.Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
+                            run {
+                                if (instanceCity.isNotBlank() && (instanceLat == null || instanceLon == null)) {
+                                    android.widget.Toast.makeText(context, "Select a verified city or clear the field", android.widget.Toast.LENGTH_SHORT).show()
+                                    return@launch
+                                }
                                 val verifiedCity = if (instanceCity.trim().isNotEmpty() && instanceLat != null && instanceLon != null) {
                                     instanceCity.trim()
                                 } else null
@@ -473,7 +481,7 @@ private fun WidgetConfigScreen(
                                     instanceLon = if (verifiedCity != null) instanceLon else null
                                 )
                                 if (eventTitle.isNotBlank()) {
-                                    val days = eventDaysAhead.toLongOrNull()?.coerceAtLeast(1L) ?: 30L
+                                    val days = eventDaysAhead.toLongOrNull()?.coerceIn(1L, 36500L) ?: 30L
                                     val now = System.currentTimeMillis()
                                     val id = "ev_$now"
                                     val newEv = CountdownEvent(id, eventTitle.trim(), now + days * 86_400_000L, now)
@@ -481,7 +489,9 @@ private fun WidgetConfigScreen(
                                     prefs.saveCountdowns(all)
                                     updated = updated.copy(countdownId = id)
                                 }
-                                prefs.saveWidgetOverride(appWidgetId, updated)
+                                prefs.updateWidgetOverride(appWidgetId) { current -> updated.copy(lastRefreshRequestedMs = current.lastRefreshRequestedMs, lastFetchSuccessMs = current.lastFetchSuccessMs, lastRenderSuccessMs = current.lastRenderSuccessMs) }
+                                val provider = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className
+                                if (provider == com.liquidglass.widgets.widgets.productivity.TasksWidget::class.java.name) {
                                 val existingTasks = prefs.getTasksForWidget(appWidgetId)
                                 val editedTasks = listOf(task1, task2, task3)
                                     .mapIndexedNotNull { idx, title ->
@@ -497,13 +507,16 @@ private fun WidgetConfigScreen(
                                 } else {
                                     prefs.saveTasksForWidget(appWidgetId, editedTasks)
                                 }
+                                }
+                                if (provider == com.liquidglass.widgets.widgets.productivity.NotesWidget::class.java.name) {
                                 val editedNotes = listOf(note1, note2, note3).map { it.trim() }.filter { it.isNotEmpty() }
                                 if (notesCleared || editedNotes.isEmpty()) {
                                     prefs.clearNotesForWidget(appWidgetId)
                                 } else {
                                     prefs.saveNotesForWidget(appWidgetId, editedNotes)
                                 }
-                                if (verifiedCity != null) {
+                                }
+                                if (verifiedCity != null || override.instanceCityName != null) {
                                     prefs.recordRefreshRequested(appWidgetId, System.currentTimeMillis())
                                     SyncWorkers.enqueueOneTimeWeatherSync(context)
                                 }

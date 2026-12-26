@@ -54,7 +54,7 @@ class WeatherAndCurrencyParserTest {
         assertTrue(snap.hasData)
         assertEquals(2, snap.hourly.size)
         assertEquals(1, snap.daily.size)
-        assertEquals(6.4, snap.uvIndex, 0.01)
+        assertEquals(6.4, snap.uvIndex!!, 0.01)
 
         val snapNoAqi = WeatherRepository.parseForecastAndAqi("Bengaluru", forecast, null, updatedAtMs = 1000L)
         assertEquals(null, snapNoAqi.usAqi)

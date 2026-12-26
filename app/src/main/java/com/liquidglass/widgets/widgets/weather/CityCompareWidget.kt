@@ -31,7 +31,7 @@ class CityCompareWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
         val units = prefs.getUnitsConfig()
-        val wxA = prefs.getWeatherCache()
+        val wxA = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
         val cityA = wxA.cityName.ifBlank { units.cityName }
         rv.setTextViewText(R.id.cc_city_a, cityA)
         rv.setTextColor(R.id.cc_city_a, palette.secondaryText)
@@ -48,7 +48,7 @@ class CityCompareWidget : BaseGlassWidgetProvider() {
         rv.setTextColor(R.id.cc_cond_a, palette.accentColor)
 
         val secondName = units.secondaryCityName.trim()
-        val wxB = if (secondName.isNotEmpty()) prefs.getSecondaryWeatherCache() else null
+        val wxB = if (secondName.isNotEmpty()) com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getSecondaryWeather() else null
         val matchesB = wxB != null && wxB.hasData && wxB.cityName.equals(secondName, ignoreCase = true)
 
         rv.setTextViewText(R.id.cc_city_b, secondName.ifEmpty { "2nd city" })

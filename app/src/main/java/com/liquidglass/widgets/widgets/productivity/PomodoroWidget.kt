@@ -33,7 +33,7 @@ class PomodoroWidget : BaseGlassWidgetProvider() {
         val totalMs = if (state.isBreak) 5 * 60_000L else 25 * 60_000L
         val nowEpoch = System.currentTimeMillis()
         val nowElapsed = SystemClock.elapsedRealtime()
-        val remMs = state.computeRemainingMs(nowEpoch, nowElapsed)
+        val remMs = state.computeRemainingMs(nowEpoch, nowElapsed, android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1))
         val sec = (remMs / 1000L).toInt()
         val clock = String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60)
         val frac = (remMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)

@@ -30,16 +30,16 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_rain_radar)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
-        val wx = prefs.getWeatherCache()
-        val hasHourly = wx.hasData && wx.hourly.isNotEmpty()
-        val maxRain = if (hasHourly) wx.hourly.maxOfOrNull { it.precipPct } ?: 0 else 0
+        val wx = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
+        val maxRain = wx.hourly.mapNotNull { it.precipPct }.maxOrNull()
+        val hasHourly = wx.hasData && maxRain != null
         val cityHeader = wx.cityName.ifBlank { prefs.getUnitsConfig().cityName }.uppercase(Locale.US)
 
         rv.setImageViewBitmap(
             R.id.rain_ring,
             CanvasGaugeRenderer.renderRing(
                 sizePx = 160,
-                progress = if (hasHourly) (maxRain / 100f).coerceIn(0.05f, 1f) else 0.04f,
+                progress = if (hasHourly) ((maxRain ?: 0) / 100f).coerceIn(0f, 1f) else 0f,
                 centerLabel = if (hasHourly) "$maxRain%" else "—",
                 subLabel = "RAIN",
                 accentStart = Color.parseColor("#38BDF8"),
@@ -47,14 +47,15 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
                 palette = palette
             )
         )
-        rv.setTextViewText(R.id.rain_kicker, "RAIN RADAR · $cityHeader")
+        rv.setTextViewText(R.id.rain_kicker, "RAIN FORECAST · $cityHeader")
         rv.setTextColor(R.id.rain_kicker, palette.accentColor)
 
         val summary = when {
             !hasHourly -> if (!wx.lastError.isNullOrBlank()) "Offline · tap to retry" else "No rain data yet"
-            maxRain >= 50 -> "Umbrella advised today"
-            maxRain >= 20 -> "Light showers possible"
-            else -> "Low rain risk ahead"
+            (maxRain ?: 0) >= 50 -> "Umbrella advised today"
+            (maxRain ?: 0) >= 20 -> "Light showers possible"
+            wx.hourly.any { it.precipPct == null } -> "Partial rain data"
+            else -> "Low rain risk in forecast"
         }
         rv.setTextViewText(R.id.rain_summary, summary)
         rv.setTextColor(R.id.rain_summary, palette.primaryText)
@@ -62,7 +63,7 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
         val strip = if (hasHourly) {
             wx.hourly.take(4).joinToString(" · ") { pt ->
                 val hh = if (pt.timeIso.length >= 13) "${pt.timeIso.substring(11, 13)}h" else pt.timeIso
-                "$hh ${pt.precipPct}%"
+                "$hh ${pt.precipPct?.let { "$it%" } ?: "—"}"
             }
         } else {
             "Tap to load hourly rain forecast"

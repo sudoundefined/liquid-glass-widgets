@@ -86,7 +86,8 @@ class V131RegressionTest {
             cityName = "London",
             currentTempC = 11.5,
             updatedAtMs = System.currentTimeMillis(),
-            locationKey = londonKey
+            locationKey = londonKey,
+            measurementSchema = WeatherRepository.MEASUREMENT_SCHEMA
         )
         prefs.saveInstanceWeatherCache(11, londonSnap)
 
@@ -202,6 +203,7 @@ class V131RegressionTest {
             WidgetPinReceiver.resolveConfirmedNewWidgetId(
                 existingIds = intArrayOf(10),
                 currentIds = intArrayOf(10, 12),
+                explicitlyProvidedId = 12,
                 isOwned = { it == 12 }
             )
         )
@@ -476,5 +478,92 @@ class V131RegressionTest {
             "Expected User-Agent to start with Glasora/${BuildConfig.VERSION_NAME}, got $ua",
             ua.startsWith("Glasora/${BuildConfig.VERSION_NAME} ")
         )
+    }
+
+    @Test
+    fun stabilizationMissingWeatherValuesStayUnavailableAndFutureCacheIsNotFresh() {
+        val json = """{"current":{"temperature_2m":23},"hourly":{"time":["2026-12-26T12:00"],"temperature_2m":[24]},"daily":{"time":["2026-12-26"],"temperature_2m_min":[20],"temperature_2m_max":[25]}}"""
+        val snap = WeatherRepository.parseForecastAndAqi("Test", json, """{"current":{"us_aqi":"invalid"}}""")
+        assertNull(snap.feelsLikeC)
+        assertNull(snap.humidityPct)
+        assertNull(snap.windKmh)
+        assertNull(snap.weatherCode)
+        assertNull(snap.isDay)
+        assertNull(snap.uvIndex)
+        assertNull(snap.usAqi)
+        assertNull(snap.hourly.single().precipPct)
+        assertNull(snap.hourly.single().weatherCode)
+        assertEquals(WeatherRepository.MEASUREMENT_SCHEMA, snap.measurementSchema)
+        assertFalse(WeatherRepository.isCacheFresh(2000L, 1000L))
+    }
+
+    @Test
+    fun stabilizationBackupReadIsBoundedAndRejectsDeepNesting() {
+        assertEquals("{}", BackupValidator.readBounded(java.io.ByteArrayInputStream("{}".toByteArray())))
+        assertTrue(runCatching {
+            BackupValidator.readBounded(java.io.ByteArrayInputStream(ByteArray(BackupValidator.MAX_BACKUP_BYTES + 1)))
+        }.isFailure)
+        assertTrue(BackupValidator.parseAndValidate("[".repeat(40) + "]".repeat(40)).isFailure)
+    }
+
+    @Test
+    fun stabilizationLegacyBackupRetainsVerifiedLocationAndReplaceClearsTypeDefaults() = runTest {
+        val prefs = GlassPreferencesRepository(ctx)
+        val units = com.liquidglass.widgets.core.data.UnitsConfig(cityName = "London", latitude = 51.5, longitude = -0.12, useGpsLocation = false)
+        prefs.saveUnitsConfig(units)
+        prefs.saveTypeDefault("digital_pill", WidgetConfigOverride(opacityPct = 55))
+        val backup = BackupValidator.parseAndValidate(prefs.exportBackupJson()).getOrThrow()
+            .copy(city = "Invalid city", typeDefaults = emptyMap(), customTemplatesV2 = emptyList())
+        prefs.applyBackupPayload(backup, replacePresets = true)
+        assertEquals(units.cityName, prefs.getUnitsConfig().cityName)
+        assertEquals(units.latitude, prefs.getUnitsConfig().latitude, 0.0)
+        assertEquals(units.longitude, prefs.getUnitsConfig().longitude, 0.0)
+        assertNull(prefs.getTypeDefault("digital_pill"))
+    }
+
+    @Test
+    fun stabilizationPinRequiresExplicitFreshOwnedId() {
+        val old = intArrayOf(10, 11)
+        val current = intArrayOf(10, 11, 12)
+        assertNull(WidgetPinReceiver.resolveConfirmedNewWidgetId(old, current, isOwned = { true }))
+        assertNull(WidgetPinReceiver.resolveConfirmedNewWidgetId(old, current, 11) { true })
+        assertNull(WidgetPinReceiver.resolveConfirmedNewWidgetId(old, current, 13) { true })
+        assertEquals(12, WidgetPinReceiver.resolveConfirmedNewWidgetId(old, current, 12) { it == 12 })
+    }
+
+    @Test
+    fun stabilizationFullDraftUndoAndStyleResetPreserveContent() {
+        val vm = com.liquidglass.widgets.studio.StudioViewModel()
+        val before = GlassStyleConfig(specularIntensity = 0.23f, grainEnabled = false, wallpaperUri = "content://example/one")
+        val after = before.copy(specularIntensity = 0.91f, grainEnabled = true, wallpaperUri = "content://example/two")
+        vm.syncPersistedBaseline(before)
+        vm.updateDraft(after, recordUndo = true)
+        assertTrue(vm.undo())
+        assertEquals(before, vm.state.value.draft)
+        assertTrue(vm.redo())
+        assertEquals(after, vm.state.value.draft)
+        val instance = WidgetConfigOverride(customLabel = "Desk", customTemplateId = "saved", visualConfig = after)
+        assertEquals("Desk", instance.withoutVisualOverrides().customLabel)
+        assertEquals("saved", instance.withoutVisualOverrides().customTemplateId)
+        assertNull(instance.withoutVisualOverrides().visualConfig)
+    }
+
+    @Test
+    fun stabilizationPomodoroBootChangeUsesWallClock() {
+        val state = PomodoroState(running = true, endElapsedMs = 900_000L, endEpochMs = 200_000L, bootCount = 2)
+        assertEquals(10_000L, state.computeRemainingMs(190_000L, 1000L, currentBootCount = 3))
+    }
+
+    @Test
+    fun stabilizationRemapsWidgetContentWithoutResettingIt() = runTest {
+        val prefs = GlassPreferencesRepository(ctx)
+        prefs.saveWidgetOverride(601, WidgetConfigOverride(customLabel = "Remap"))
+        prefs.saveTasksForWidget(601, listOf(TaskItem("Keep me")))
+        prefs.saveNotesForWidget(601, listOf("Keep note"))
+        prefs.remapWidgetIds(intArrayOf(601), intArrayOf(602))
+        assertEquals("Remap", prefs.getWidgetOverride(602).customLabel)
+        assertEquals(listOf(TaskItem("Keep me")), prefs.getTasksForWidget(602))
+        assertEquals(listOf("Keep note"), prefs.getNotesForWidget(602))
+        assertNull(prefs.getWidgetOverride(601).customLabel)
     }
 }

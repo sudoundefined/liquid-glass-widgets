@@ -85,7 +85,32 @@ jobs:
             echo "ROBOLECTRIC_CACHE=HIT"
           fi
 
+      - name: Provision optional stable QA signing key
+        env:
+          QA_KEYSTORE_B64: ${{ secrets.QA_KEYSTORE_B64 }}
+          QA_STORE_PASSWORD: ${{ secrets.QA_STORE_PASSWORD }}
+          QA_KEY_ALIAS: ${{ secrets.QA_KEY_ALIAS }}
+          QA_KEY_PASSWORD: ${{ secrets.QA_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${QA_KEYSTORE_B64:-}" ]; then
+            : "${QA_STORE_PASSWORD:?Missing QA store password}"
+            : "${QA_KEY_ALIAS:?Missing QA key alias}"
+            : "${QA_KEY_PASSWORD:?Missing QA key password}"
+            umask 077
+            printf '%s' "$QA_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/glasora-qa.keystore"
+            echo "QA_STORE_FILE=$RUNNER_TEMP/glasora-qa.keystore" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/*-qa* ]]; then
+            echo "Refusing QA release publication without stable QA signing"
+            exit 1
+          fi
+
       - name: Compile, unit test, lint, and assemble debug APK
+        env:
+          QA_STORE_PASSWORD: ${{ secrets.QA_STORE_PASSWORD }}
+          QA_KEY_ALIAS: ${{ secrets.QA_KEY_ALIAS }}
+          QA_KEY_PASSWORD: ${{ secrets.QA_KEY_PASSWORD }}
         shell: bash
         run: |
           set -o pipefail
@@ -134,7 +159,8 @@ jobs:
             exit 1
           fi
 
-          "$BUILD_TOOLS/zipalign" -c 4 "$APK"
+          "$BUILD_TOOLS/zipalign" -c -P 16 4 "$APK"
+          python3 scripts/verify_elf_16k.py "$APK"
           SIGN_OUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")"
 
           {
@@ -160,7 +186,7 @@ jobs:
             echo '```'
             echo "**zipalign & apksigner:**"
             echo '```text'
-            echo "zipalign -c 4: OK"
+            echo "zipalign -c -P 16 4 and native ELF: OK"
             printf '%s\n' "$SIGN_OUT" | head -n 25
             echo '```'
           } > /tmp/apk-verify.log
@@ -292,12 +318,18 @@ jobs:
         if: success() && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-qa')
         env:
           GH_TOKEN: ${{ github.token }}
+          QA_CERT_SHA256: ${{ secrets.QA_CERT_SHA256 }}
         shell: bash
         run: |
           set -euo pipefail
+          : "${QA_CERT_SHA256:?Configure expected QA signing certificate fingerprint}"
           TAG="${{ github.ref_name }}"
           SRC="app/build/outputs/apk/debug/app-debug.apk"
           OUT="/tmp/Glasora-${TAG}.apk"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          ACTUAL=$("$BUILD_TOOLS/apksigner" verify --print-certs "$SRC" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          EXPECTED=$(printf '%s' "$QA_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$ACTUAL" = "$EXPECTED" || { echo "QA certificate mismatch"; exit 1; }
           cp "$SRC" "$OUT"
           SIZE=$(stat -c %s "$OUT")
           SHA=$(sha256sum "$OUT" | awk '{print $1}')
@@ -314,8 +346,8 @@ jobs:
           - **Signing:** Android Debug key (**QA sideload only, not for Google Play**)
           EOF
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$OUT" --clobber -R "${{ github.repository }}"
-            gh release edit "$TAG" --prerelease --title "Glasora ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
+            echo "Release already exists; refusing to overwrite its APK or metadata."
+            exit 1
           else
             gh release create "$TAG" "$OUT" --prerelease --title "Glasora ${TAG} (Kotlin QA APK)" --notes-file /tmp/release-notes.md -R "${{ github.repository }}"
           fi
@@ -324,12 +356,19 @@ jobs:
         if: success() && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-qa')
         env:
           RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
+          if [ -n "${RELEASE_KEYSTORE_B64:-}" ]; then
+            umask 077
+            export RELEASE_STORE_FILE="$RUNNER_TEMP/glasora-release.keystore"
+            printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$RELEASE_STORE_FILE"
+            trap 'rm -f "$RELEASE_STORE_FILE"' EXIT
+          fi
           if [ -z "${RELEASE_STORE_FILE:-}" ] || [ ! -f "${RELEASE_STORE_FILE}" ] || \
              [ -z "${RELEASE_STORE_PASSWORD:-}" ] || [ -z "${RELEASE_KEY_ALIAS:-}" ] || [ -z "${RELEASE_KEY_PASSWORD:-}" ]; then
             echo "ERROR: Valid production signing credentials are required for release tag builds."
@@ -343,11 +382,18 @@ jobs:
           gradle --no-daemon bundleRelease
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
-          jarsigner -verify -strict "$AAB"
+          python3 scripts/verify_elf_16k.py "$AAB"
+          jarsigner -verify "$AAB" | tee /tmp/aab-signature.log
+          grep -q "jar verified" /tmp/aab-signature.log
           if jarsigner -verify -verbose -certs "$AAB" | grep -q "CN=Android Debug"; then
             echo "ERROR: Release AAB signed with Android Debug certificate."
             exit 1
           fi
+
+      - name: Remove temporary QA keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/glasora-qa.keystore"
 
   emulator-smoke:
     needs: verify

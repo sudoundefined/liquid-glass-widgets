@@ -82,7 +82,7 @@ class StandByActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             LaunchedEffect(Unit) {
-                weather = prefs.getWeatherCache()
+                weather = com.liquidglass.widgets.core.data.WeatherRepository(this@StandByActivity, prefs).getWeather()
             }
 
             val extraDim = uiPrefs.bedsideMode.equals("Extra Dim", ignoreCase = true)

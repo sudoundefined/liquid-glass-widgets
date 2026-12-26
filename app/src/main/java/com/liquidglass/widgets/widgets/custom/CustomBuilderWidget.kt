@@ -106,13 +106,14 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
         val units = prefs.getUnitsConfig()
 
         // Apply per-template material & accent override if declared
-        val effectiveConfig = config.copy(
+        val explicitStyle = com.liquidglass.widgets.core.data.ConfigHierarchyResolver.hasVisualOverride(ov)
+        val effectiveConfig = if (explicitStyle) config else config.copy(
             glassMaterial = template.materialOverride ?: config.glassMaterial,
             preset = template.materialOverride?.toLegacyPreset() ?: config.preset,
             accentKey = template.accentKey.ifBlank { config.accentKey }
         )
         val activeMesh = prefs.getMeshSpecById(effectiveConfig.customMeshSpecId)
-        val effectivePalette = if (template.materialOverride != null || template.accentKey != config.accentKey) {
+        val effectivePalette = if (effectiveConfig != config) {
             GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
         } else {
             palette
@@ -144,7 +145,7 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
 
         val sys by lazy { SystemStatsProvider(context, prefs) }
         val wx = if (template.blocks.any { it.type == CustomBlockType.WEATHER }) {
-            prefs.getInstanceWeatherCache(appWidgetId) ?: prefs.getWeatherCache()
+            com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
         } else null
         val countdowns = if (template.blocks.any { it.type == CustomBlockType.COUNTDOWN }) {
             prefs.getCountdowns()

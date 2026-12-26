@@ -28,7 +28,7 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
         }.getOrNull()
 
         fun isCacheFresh(updatedAtMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
-            updatedAtMs > 0L && (nowMs - updatedAtMs) < CACHE_TTL_MS
+            updatedAtMs > 0L && nowMs >= updatedAtMs && (nowMs - updatedAtMs) < CACHE_TTL_MS
     }
 
     suspend fun getRate(base: String, target: String, forceRefresh: Boolean = false): CurrencySnapshot =
@@ -49,6 +49,11 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
                 )
                 prefs.saveCurrencyCache(parity)
                 return@withContext parity
+            }
+
+            if (!forceRefresh) {
+                return@withContext if (matchesPair && cached.hasData) cached
+                else CurrencySnapshot(base = safeBase, target = safeTarget, amount = cached.amount, lastError = "Waiting for sync")
             }
 
             // Primary: Frankfurter (canonical commercial-friendly v2 host serving /v1 format)

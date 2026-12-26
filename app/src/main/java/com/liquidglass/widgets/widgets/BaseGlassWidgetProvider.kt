@@ -66,6 +66,44 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
             baseSp * (textScalePct.coerceIn(85, 120) / 100f)
     }
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        com.liquidglass.widgets.core.data.SyncWorkers.scheduleAll(context)
+        if (javaClass in com.liquidglass.widgets.core.data.SyncWorkers.weatherProviders)
+            com.liquidglass.widgets.core.data.SyncWorkers.enqueueOneTimeWeatherSync(context)
+        if (javaClass in com.liquidglass.widgets.core.data.SyncWorkers.currencyProviders)
+            com.liquidglass.widgets.core.data.SyncWorkers.enqueueOneTimeCurrencySync(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        com.liquidglass.widgets.core.data.SyncWorkers.scheduleAll(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == AppWidgetManager.ACTION_APPWIDGET_RESTORED) {
+            val oldIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_OLD_IDS)
+            val newIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+            if (oldIds != null && newIds != null && oldIds.size == newIds.size &&
+                newIds.all { com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isOwnedWidget(context, it, javaClass) }) {
+                onRestored(context, oldIds, newIds)
+            }
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
+    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                GlassPreferencesRepository(context).remapWidgetIds(oldWidgetIds, newWidgetIds)
+                com.liquidglass.widgets.core.data.SyncWorkers.scheduleAllAsync(context)
+                newWidgetIds.forEach { id -> updateSingle(context, AppWidgetManager.getInstance(context), id) }
+            } finally { pending.finish() }
+        }
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
@@ -98,7 +136,11 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val prefs = GlassPreferencesRepository(context)
-                appWidgetIds.forEach { prefs.deleteWidgetOverride(it) }
+                appWidgetIds.forEach {
+                    prefs.deleteWidgetOverride(it)
+                    com.liquidglass.widgets.core.data.SyncWorkers.cancelPomodoroCompletion(context, it)
+                }
+                com.liquidglass.widgets.core.data.SyncWorkers.scheduleAllAsync(context)
             } finally {
                 pending.finish()
             }
@@ -106,6 +148,7 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
     }
 
     private suspend fun updateSingle(context: Context, mgr: AppWidgetManager, appWidgetId: Int) {
+        if (!com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, javaClass)) return
         val prefs = GlassPreferencesRepository(context)
         val typeId = widgetTypeId()
         val config = prefs.getEffectiveGlassConfig(appWidgetId, typeId)
