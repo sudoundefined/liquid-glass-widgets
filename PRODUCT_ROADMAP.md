@@ -3,7 +3,16 @@
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
 **Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.1`, `versionCode = 5`, API 34–36, **`35` widgets frozen**)  
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
-**Baseline:** `main` @ `7430a0f` (`v1.3.1`, `versionCode = 5`, PR #9 & PR #10 merged; cleanup & final fixes on `main` via PR — see [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md) and [docs/archive/](docs/archive/))
+**Baseline:** `main` @ `8c3b826` (`v1.3.1`, `versionCode = 5`) → Stabilization PR `stabilize/v1.3.2-p0-p1` @ `c70685e` (`v1.3.2`, `versionCode = 6`; see [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) and [docs/archive/](docs/archive/))
+
+## P0/P1 Stabilization Candidate (`v1.3.2`, `stabilize/v1.3.2-p0-p1` — PR open)
+
+| Item | Priority | Deliverable | Current Status | Evidence |
+| :--- | :---: | :--- | :--- | :--- |
+| `V1.3.2-P0` | P0 | Weather nullable schema & strict location-key reads; bounded UTF-8 backup & nesting; no imported photo URI grants; single-use explicit pin `PendingIntent`s; demand-aware worker lanes | **PASS (Unit + CI + Emu)** | CI `#51942104596` (`80/80`), Emulator `#51942481035` (API 34–36). |
+| `V1.3.2-P1` | P1 | `onRestored` ID remapping, atomic hydration/calc/expense writes, Pomodoro `bootCount`, full `GlassStyleConfig` Undo/Redo, explicit missing template placeholder, safer bitmap cache keys | **PASS (Unit + CI + Emu)** | `V131RegressionTest.kt` (`+7` tests), `STABILIZATION_HANDOFF.md`. |
+| `V1.3.2-16K` | P0 | 16 KB ZIP & native ELF alignment (`scripts/verify_elf_16k.py` + `zipalign -c -P 16 4`) | **PASS (CI)** | `zipalign -c -P 16 4 and native ELF: OK` (`#51942104596`). |
+| `V1.3.2-QA` | QA | `v1.3.2-qa1` release tag & cross-key upgrade test | **BLOCKED (Secrets)** | `0` secrets configured; requires `QA_KEYSTORE_B64`, `QA_STORE_PASSWORD`, `QA_KEY_ALIAS`, `QA_KEY_PASSWORD`, `QA_CERT_SHA256`. |
 
 ## Functional Completion & Regression Fixes (`v1.3.1`, merged on `main`)
 

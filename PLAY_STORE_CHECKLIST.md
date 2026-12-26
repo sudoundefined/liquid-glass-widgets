@@ -1,7 +1,7 @@
-# Glasora `v1.3.1` — Google Play Store Launch Checklist
+# Glasora `v1.3.2` — Google Play Store Launch Checklist
 
 **Working Brand:** Glasora (`Glasora: Glass Widgets`) — **pending owner approval & trademark clearance**  
-**Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`) · **Branch:** `main` · **Target SDK:** `36` (Android 16)
+**Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.2` (`versionCode = 6`, PR open) · **Target SDK:** `36` (Android 16) · **16 KB ZIP/ELF:** **PASS (CI `#51942104596`)**
 
 ---
 

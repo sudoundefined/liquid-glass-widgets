@@ -32,27 +32,22 @@ permissions and 35 native provider declarations are unchanged.
   RELEASE_KEYSTORE_B64 and the existing password/alias secrets. Native ELF and
   16 KB ZIP alignment checks added; release AAB ELF verification added.
 
-## Local checks
-- All modified tracked files' original Git blob IDs checked against the pinned
-  remote baseline (except this newly added file).
-- git diff --check; CI YAML parse; Python ELF verifier tested against five
-  synthetic cases (2 valid, 3 invalid).
-- Seven new Android unit/regression tests added, NOT run. The local workspace
-  has no Gradle/Android SDK; the GitHub connector refused branch creation (403).
+## Verified CI & Emulator Checks (`c70685e`)
+- All modified tracked files matched pinned base `8c3b826` prior to patch application.
+- **CI Build (`#51942104596`):** **PASS** (`BUILD SUCCESSFUL in 1m 59s`, zero Kotlin compiler warnings).
+  - Unit tests: **`80/80` PASS** (`0` failures, `0` errors — including all `7` new `v1.3.2` regression tests).
+  - Lint: **`194` warnings, `0` errors, `0` info** (no regressions vs `v1.3.1`).
+  - APK: `com.liquidglass.widgets`, `versionCode = 6`, `versionName = "1.3.2"`, `compileSdk = 36`, `targetSdk = 36`, **`35` merged widget providers**, `ACCESS_FINE_LOCATION` absent, `67,032,812` bytes, SHA-256 `ecf872fb3ec44f51fb74ea48fa945d3ef80010e138674f54702c118a37f4eb78`.
+  - **16 KB alignment & ELF check:** **`zipalign -c -P 16 4 and native ELF: OK`**.
+  - Signature: `apksigner` v2 verified (ephemeral `CN=Android Debug` cert `43df7f56e0f62e15249c306f91069cde29765c412b41c8f465ce84267262e89d`).
+- **API 34/35/36 Emulator QA Matrix (`#51942481035`):** **ALL PASS**
+  - API 34: `35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots.
+  - API 35: `35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots.
+  - API 36: `35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots.
 
-## Required before release
-1. Apply on the pinned base, review the diff, run testDebugUnitTest, lintDebug,
-   assembleDebug in GitHub Actions or Android Studio. Fix compile/test failures.
-2. Run API 34/35/36 actual-widget QA including concurrent pinning, restoration,
-   drag-resize, custom templates, offline weather, font scaling and TalkBack.
-3. Provision and verify the stable QA signer, then test real upgrade from an
-   APK signed using the same key. Existing ephemeral-signature APKs may require
-   a data-preserving migration plan; do not promise seamless upgrades.
-4. Run the ELF/ZIP alignment gates on the actual APK/AAB and verify in a 16 KB
-   environment. Configure production secrets and validate production bundle.
-5. Obtain weather commercial usage rights before monetization, and complete
-   Play prerequisites.
-6. Still open: portable per-instance backup/ID mapping across devices, broader
-   import model validation, comprehensive actual pixel contrast and rendering
-   benchmarks, real launcher/physical-device tests and any findings from CI.
-   This is a code candidate, not a verified production release.
+## Remaining Before Tagging `v1.3.2-qa1` & Google Play Production Release
+1. **QA signing secrets (`v1.3.2-qa1` tag blocked):** `gh secret list` reports **`0` secrets configured**. Configure `QA_KEYSTORE_B64`, `QA_STORE_PASSWORD`, `QA_KEY_ALIAS`, `QA_KEY_PASSWORD`, and `QA_CERT_SHA256` before tagging `v1.3.2-qa1` so CI can publish `Glasora-v1.3.2-qa1.apk` with a stable upgrade certificate. *(Existing ephemeral-signature APKs cannot upgrade seamlessly across differing debug certs without a migration plan.)*
+2. **Production upload signing & `.aab`:** Configure `RELEASE_KEYSTORE_B64` (or `RELEASE_STORE_FILE`), `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD`, then verify `bundleRelease` and its 16 KB ELF gate on a non-`-qa` release tag.
+3. **Physical-device & launcher QA:** Run real-device API 34–36 tests covering concurrent pinning callbacks, drag-resize across Pixel/One UI/Nova, custom templates, offline weather, 16 KB page-size runtime hardware/emulator, TalkBack traversal, real Bluetooth/step sensors, and reboot persistence.
+4. **External / Play prerequisites:** Open-Meteo commercial licensing before monetization, *Glasora* trademark check, Play Billing SKUs, hosted HTTPS Privacy Policy URL + support email, store graphics, and 12-tester × 14-day closed testing.
+5. **Follow-up engineering items:** Portable cross-device per-instance backup/ID mapping, broader import model validation, actual pixel contrast & rendering benchmarks, and optional lint cleanup (`194` warnings).

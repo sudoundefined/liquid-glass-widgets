@@ -1,8 +1,12 @@
-## v1.3.2 stabilization candidate (unverified)
-
-P0/P1 implementation patch: weather cache/data integrity, bounded backup import and restore semantics, single-use widget pinning, demand-aware sync, atomic interactions, complete Studio draft history, style inheritance, bitmap/privacy hardening and QA signing/16 KB CI gates. See STABILIZATION_HANDOFF.md for detailed scope and outstanding verification. No APK or production AAB has been verified for this candidate.
-
 # Glasora — Changelog
+
+## `v1.3.2` — P0/P1 Stabilization Candidate (2026-12-26, `stabilize/v1.3.2-p0-p1` @ `c70685e`, PR pending review)
+
+- **Scope:** P0/P1 stabilization patch (`versionCode = 6`, `versionName = "1.3.2"`): nullable optional weather measurements + schema check & strict location-key reads, bounded UTF-8 backup input/nesting & portable backup stripping (no imported photo URI grants), single-use explicit pin `PendingIntent`s carrying template IDs, demand-aware worker lanes, `onRestored` ID remapping, atomic hydration/calculator/expense updates, boot-aware Pomodoro `bootCount` check, full `GlassStyleConfig` Undo/Redo, explicit missing template placeholder, safer bitmap cache keys (no caching user-picked photo backdrops), optional stable QA keystore provisioning (`QA_KEYSTORE_B64` / `QA_CERT_SHA256`), and 16 KB ZIP + native ELF alignment verification (`scripts/verify_elf_16k.py`). See [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md).
+- **Verified (CI & Emulators):**
+  - Build CI [`#51942104596`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51942104596): **`80/80` unit tests PASS**, **`194` lint warnings / `0` errors / `0` info**, **`35` merged widget providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, `ACCESS_FINE_LOCATION` absent (`67,032,812` B, SHA-256 `ecf872fb3ec44f51fb74ea48fa945d3ef80010e138674f54702c118a37f4eb78`, ephemeral debug cert).
+  - Emulator QA Matrix [`#51942481035`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51942481035): **API 34, 35, and 36 ALL PASS** (`35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots per API).
+- **Not yet published / verified:** `v1.3.2-qa1` release tag is blocked pending `QA_KEYSTORE_B64` / `QA_CERT_SHA256` secrets; production `.aab`, cross-key upgrade testing, physical-device/launcher QA, Open-Meteo commercial licensing, and Play Billing remain pending.
 
 ## `v1.3.1-qa1` — Functional Completion & Regression Fixes (2026-12-26, `feat/v1.3-personalization` @ `419204a`)
 

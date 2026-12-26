@@ -1,7 +1,7 @@
-# Glasora `v1.3.1` — Regression Test Matrix
+# Glasora `v1.3.2` — Regression Test Matrix
 
-**Branch:** `main` (`com.liquidglass.widgets`, `versionCode = 5`, `versionName = "1.3.1"`)  
-**Automated Layers:** JUnit / Robolectric Unit Tests (`73` tests after cleanup PR) · Android Lint (`194` warnings, `0` errors) · Strict APK / Manifest Verification · API 34/35/36 Emulator QA Smoke Matrix  
+**Branch:** `stabilize/v1.3.2-p0-p1` (`com.liquidglass.widgets`, `versionCode = 6`, `versionName = "1.3.2"`, PR open into `main`)  
+**Automated Layers:** JUnit / Robolectric Unit Tests (**`80/80` PASS**, `#51942104596`) · Android Lint (`194` warnings, `0` errors) · Strict APK / 16 KB ELF Verification · API 34/35/36 Emulator QA Smoke Matrix (`#51942481035`, **ALL PASS**)  
 **Manual Layer:** Physical-Device & Multi-Launcher QA ([PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md))
 
 ---
@@ -10,7 +10,7 @@
 
 | Test Class | Area Covered | Key Assertions |
 | :--- | :--- | :--- |
-| `V131RegressionTest` | `v1.3.1` completion & cleanup fixes | Native Custom Builder V2 block rendering (`no toLegacyV1()`), multi-city weather cache isolation, duplicate-pin callback guard, split `req`/`fetch`/`render` timestamps, widget-type defaults, mesh content signature invalidation, Smart Contrast nullable off-state & secondary/accent ratios, Backup `v3` (`256 KB`), intentional empty tasks/notes, `carryOverSteps` post-reboot same-day increment, and dynamic `BuildConfig.VERSION_NAME` `User-Agent`. |
+| `V131RegressionTest` | `v1.3.1` + `v1.3.2` completion & stabilization | Native Custom Builder V2 block rendering, multi-city weather cache isolation, nullable missing weather metrics & future-timestamp guard, bounded UTF-8 backup & nesting rejection, legacy backup verified-location retention & Replace clearing type defaults, explicit fresh owned pin IDs, full `GlassStyleConfig` Undo/Redo & style-only reset, Pomodoro `bootCount` wall-clock fallback, `remapWidgetIds` preservation, `carryOverSteps` post-reboot increments, dynamic `BuildConfig.VERSION_NAME` `User-Agent`, Smart Contrast off-state/secondary/accent, Backup `v3`. |
 | `V13FeaturesTest` | `v1.3.0` personalization | 4-tier `ConfigHierarchyResolver`, `SmartContrastEngine` 192-combo matrix, 6 curated `GlasoraCollections` + JSON import/export, `CustomBuilderSchema` validation & legacy migration, `MeshWallpaperSpec` bounds. |
 | `V12StabilizationTest` | P0/P1 stabilization contracts | Zero fabricated defaults (`CurrencySnapshot`, `HydrationState`, `BatteryAccessory`, `StorageStats`, `RamStats`); strict weather parser rejects missing temperature; `locationKey` cache invalidation; `DataStateResolver` covers all 5 states; `BackupValidator` bounds & sanitization; `PresetValidator` limits; `WorldClockWidget` half-hour UTC offsets; `StepRepository` reboot preservation; `PomodoroState` `elapsedRealtime`; `Dynamic` Material You accent; `StudioViewModel` Undo/Redo/Discard; `WidgetOwnershipValidator` & 35-widget parity. |
 | `RcRegressionTest` | RC hardening edge cases | `StepRepository` normal increase, reboot without `BOOT_COMPLETED`, reboot with `-1L` marker, midnight rollover; `WorldClockWidget` positive/negative/zero/half/quarter-hour offsets; `CurrencyRepository` & `WeatherRepository` exact TTL boundary expiration; `CurrencyRepository` rejects `0`, negative, missing, malformed JSON; `BackupValidator` rejects corrupt/empty/array/unsupported versions & caps `120 → 100` presets; `PresetValidator` rejects blank/malformed; `PomodoroState` paused/expired/legacy epoch fallback; `StudioViewModel` 20-step Undo cap & `markApplied`; `WidgetOwnershipValidator` rejects `0`, negative, `null`, `.nightly`. |
