@@ -71,7 +71,7 @@ fun CustomBuilderScreen(
     prefs: GlassPreferencesRepository,
     glassConfig: GlassStyleConfig,
     onBack: () -> Unit,
-    onPinBuilderWidget: () -> Unit,
+    onPinBuilderWidget: (String) -> Unit,
     onRefreshBuilder: () -> Unit,
     onOpenSettings: () -> Unit,
     onToast: (String) -> Unit
@@ -385,7 +385,7 @@ fun CustomBuilderScreen(
                     StudioGhostButton(
                         text = "Pin Card",
                         minHeight = PrismaticSize.touchMinimum,
-                        onClick = onPinBuilderWidget
+                        onClick = { scope.launch { prefs.saveCustomTemplatesV2(templates); onPinBuilderWidget(template.id) } }
                     )
                 }
             }

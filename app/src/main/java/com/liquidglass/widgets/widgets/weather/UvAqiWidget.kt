@@ -30,9 +30,9 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = 25f)
 
         val units = prefs.getUnitsConfig()
-        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
-        val city = if (snap.hasData) snap.cityName else units.cityName
-        applyHeaderStyle(rv, R.id.ua_title, "Air quality · $city", palette)
+        val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
+        val city = snap.cityName.ifBlank { units.cityName }
+        applyHeaderStyle(rv, R.id.ua_title, "Air quality · $city · ${snap.status().shortBadge}", palette)
 
         val aqiVal = snap.usAqi
         val (aqiLabel, aqiColor) = when {
@@ -45,13 +45,13 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.ua_level, aqiLabel)
         rv.setTextColor(R.id.ua_level, aqiColor)
 
-        val uvFrac = if (snap.hasData) (snap.uvIndex / 11.0).toFloat() else 0f
+        val uvFrac = snap.uvIndex?.let { (it / 11.0).toFloat() } ?: 0f
         val aqiFrac = if (aqiVal != null) (aqiVal / 200.0).toFloat() else 0f
 
         rv.setImageViewBitmap(
             R.id.ua_ring_uv,
             CanvasGaugeRenderer.renderRing(
-                156, uvFrac, if (snap.hasData) String.format(java.util.Locale.US, "%.0f", snap.uvIndex) else "—", "UV",
+                156, uvFrac, snap.uvIndex?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "—", "UV",
                 Color.parseColor("#FFD371"), Color.parseColor("#FF9F0A"), palette, filledCore = true
             )
         )
@@ -62,6 +62,7 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
                 aqiColor, palette.accentColor, palette, filledCore = true
             )
         )
+        rv.setViewVisibility(R.id.ua_aqi_scale, if (aqiVal == null) android.view.View.INVISIBLE else android.view.View.VISIBLE)
         rv.setImageViewBitmap(
             R.id.ua_aqi_scale,
             CanvasGaugeRenderer.renderAqiScaleBar(320, 24, aqiVal ?: 0, palette)
@@ -69,7 +70,7 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(
             R.id.ua_footer,
             if (snap.hasData) {
-                "Humidity ${snap.humidityPct}%  ·  Wind ${UnitConverter.formatWind(snap.windKmh, units.useMph)}"
+                "Humidity ${snap.humidityPct?.let { "$it%" } ?: "—"}  ·  Wind ${UnitConverter.formatWind(snap.windKmh, units.useMph)}"
             } else {
                 "Tap to load live UV & air quality"
             }

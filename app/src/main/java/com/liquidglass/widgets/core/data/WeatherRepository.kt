@@ -35,6 +35,14 @@ class WeatherRepository(
         fun gpsLocationKey(lat: Double, lon: Double): String =
             String.format(Locale.US, "gps:%.2f,%.2f", lat, lon)
 
+        const val MEASUREMENT_SCHEMA = 1
+        private val wmoCodes = setOf(0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99)
+        private fun validInt(value: Double, range: IntRange): Int? =
+            value.takeIf { it.isFinite() && it == it.toInt().toDouble() && it.toInt() in range }?.toInt()
+        private fun validWmo(value: Double): Int? = validInt(value, 0..99)?.takeIf { it in wmoCodes }
+        private fun validDay(value: Double): Boolean? = validInt(value, 0..1)?.let { it == 1 }
+        fun validCoordinates(lat: Double, lon: Double): Boolean = lat in -90.0..90.0 && lon in -180.0..180.0
+
         fun parseForecastAndAqi(
             cityName: String,
             forecastJson: String,
@@ -55,17 +63,11 @@ class WeatherRepository(
             if (currentTemp.isNaN() || currentTemp.isInfinite()) {
                 throw IllegalArgumentException("Invalid temperature value")
             }
-            val feelsLike = current.optDouble("apparent_temperature", Double.NaN)
-                .takeIf { !it.isNaN() && !it.isInfinite() } ?: currentTemp
-            val humidity = if (current.has("relative_humidity_2m") && !current.isNull("relative_humidity_2m")) {
-                current.optInt("relative_humidity_2m", 0).coerceIn(0, 100)
-            } else 0
-            val wind = current.optDouble("wind_speed_10m", Double.NaN)
-                .takeIf { !it.isNaN() && !it.isInfinite() && it >= 0.0 } ?: 0.0
-            val wmo = if (current.has("weather_code") && !current.isNull("weather_code")) {
-                current.optInt("weather_code", 0)
-            } else 0
-            val isDay = current.optInt("is_day", 1) == 1
+            val feelsLike = current.optDouble("apparent_temperature", Double.NaN).takeIf { it.isFinite() }
+            val humidity = validInt(current.optDouble("relative_humidity_2m", Double.NaN), 0..100)
+            val wind = current.optDouble("wind_speed_10m", Double.NaN).takeIf { it.isFinite() && it >= 0 }
+            val wmo = validWmo(current.optDouble("weather_code", Double.NaN))
+            val isDay = validDay(current.optDouble("is_day", Double.NaN))
 
             val hourlyObj = root.optJSONObject("hourly")
             val hourly = mutableListOf<HourlyPoint>()
@@ -83,9 +85,9 @@ class WeatherRepository(
                         HourlyPoint(
                             timeIso = times?.optString(i).orEmpty(),
                             tempC = hTemp,
-                            weatherCode = codes?.optInt(i, wmo) ?: wmo,
-                            precipPct = precip?.optInt(i, 0)?.coerceIn(0, 100) ?: 0,
-                            isDay = (days?.optInt(i, 1) ?: 1) == 1
+                            weatherCode = validWmo(codes?.optDouble(i, Double.NaN) ?: Double.NaN),
+                            precipPct = validInt(precip?.optDouble(i, Double.NaN) ?: Double.NaN, 0..100),
+                            isDay = validDay(days?.optDouble(i, Double.NaN) ?: Double.NaN)
                         )
                     )
                 }
@@ -93,7 +95,7 @@ class WeatherRepository(
 
             val dailyObj = root.optJSONObject("daily")
             val daily = mutableListOf<DailyPoint>()
-            var uvMaxToday = 0.0
+            var uvMaxToday: Double? = null
             if (dailyObj != null) {
                 val dates = dailyObj.optJSONArray("time")
                 val mins = dailyObj.optJSONArray("temperature_2m_min")
@@ -107,14 +109,14 @@ class WeatherRepository(
                     val minC = mins?.optDouble(i, Double.NaN) ?: Double.NaN
                     val maxC = maxs?.optDouble(i, Double.NaN) ?: Double.NaN
                     if (minC.isNaN() || maxC.isNaN() || minC.isInfinite() || maxC.isInfinite()) continue
-                    val uv = uvs?.optDouble(i, Double.NaN)?.takeIf { !it.isNaN() && !it.isInfinite() && it >= 0.0 } ?: 0.0
+                    val uv = uvs?.optDouble(i, Double.NaN)?.takeIf { it.isFinite() && it >= 0.0 }
                     if (i == 0) uvMaxToday = uv
                     daily.add(
                         DailyPoint(
                             dateIso = dates?.optString(i).orEmpty(),
                             minC = minC,
                             maxC = maxC,
-                            weatherCode = codes?.optInt(i, wmo) ?: wmo,
+                            weatherCode = validWmo(codes?.optDouble(i, Double.NaN) ?: Double.NaN),
                             uvMax = uv,
                             sunriseIso = sunrises?.optString(i).orEmpty(),
                             sunsetIso = sunsets?.optString(i).orEmpty()
@@ -128,7 +130,7 @@ class WeatherRepository(
                 else {
                     val cur = JSONObject(aqiJson).optJSONObject("current")
                     if (cur != null && cur.has("us_aqi") && !cur.isNull("us_aqi")) {
-                        cur.optInt("us_aqi")
+                        validInt(cur.optDouble("us_aqi", Double.NaN), 0..500)
                     } else null
                 }
             }.getOrNull()
@@ -151,7 +153,8 @@ class WeatherRepository(
                 resolvedLat = resolvedLat,
                 resolvedLon = resolvedLon,
                 isGpsResolved = isGpsResolved,
-                permissionMissing = false
+                permissionMissing = false,
+                measurementSchema = MEASUREMENT_SCHEMA
             )
         }
 
@@ -163,7 +166,7 @@ class WeatherRepository(
                     val lat = o.optDouble("latitude", Double.NaN)
                     val lon = o.optDouble("longitude", Double.NaN)
                     val name = o.optString("name").trim()
-                    if (name.isEmpty() || lat.isNaN() || lon.isNaN()) continue
+                    if (name.isEmpty() || !validCoordinates(lat, lon)) continue
                     add(
                         GeoCity(
                             name = name,
@@ -178,7 +181,7 @@ class WeatherRepository(
         }
 
         fun isCacheFresh(updatedAtMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
-            updatedAtMs > 0L && (nowMs - updatedAtMs) < CACHE_TTL_MS
+            updatedAtMs > 0L && nowMs >= updatedAtMs && (nowMs - updatedAtMs) < CACHE_TTL_MS
 
         fun isCacheValidForLocation(
             cached: WeatherSnapshot,
@@ -238,7 +241,7 @@ class WeatherRepository(
                 lastError = "Re-select city in Configure to verify coordinates"
             )
         val cached = prefs.getInstanceWeatherCache(appWidgetId)
-        val matchingCache = cached?.takeIf { it.locationKey == locKey }
+        val matchingCache = cached?.takeIf { it.locationKey == locKey && it.measurementSchema == MEASUREMENT_SCHEMA }
         if (!forceRefresh) {
             return@withContext matchingCache ?: WeatherSnapshot(
                 cityName = instCity,
@@ -257,7 +260,7 @@ class WeatherRepository(
             existingCache = matchingCache,
             includeForecastAndAqi = true
         )
-        prefs.saveInstanceWeatherCache(appWidgetId, fetched)
+        if (locationKeyForInstance(prefs.getWidgetOverride(appWidgetId)) == locKey) prefs.saveInstanceWeatherCache(appWidgetId, fetched)
         if (fetched.hasData && fetched.lastError == null) {
             prefs.recordFetchSuccess(appWidgetId, fetched.updatedAtMs)
         }
@@ -354,6 +357,7 @@ class WeatherRepository(
                 )
             }
             group.forEach { (widgetId, _) ->
+                if (locationKeyForInstance(prefs.getWidgetOverride(widgetId)) != locKey) return@forEach
                 prefs.saveInstanceWeatherCache(widgetId, snap)
                 if (snap.hasData && snap.lastError == null) {
                     prefs.recordFetchSuccess(widgetId, snap.updatedAtMs)
@@ -373,6 +377,18 @@ class WeatherRepository(
         val locKey: String
         val gpsUsed: Boolean
 
+        if (!forceRefresh) {
+            if (units.useGpsLocation && !hasLocationPermission()) {
+                return@withContext WeatherSnapshot(cityName = "Location required", permissionMissing = true,
+                    lastError = "Enable Location permission or pick a city in Settings")
+            }
+            val expected = if (units.useGpsLocation) null else cityLocationKey(units.cityName.ifBlank { "Selected City" }, units.latitude, units.longitude)
+            return@withContext cached.takeIf {
+                it.hasData && it.measurementSchema == MEASUREMENT_SCHEMA &&
+                    (if (units.useGpsLocation) it.isGpsResolved else it.locationKey == expected)
+            } ?: WeatherSnapshot(cityName = if (units.useGpsLocation) "Current Location" else units.cityName, lastError = "Waiting for sync")
+        }
+
         if (units.useGpsLocation) {
             if (!hasLocationPermission()) {
                 val missing = WeatherSnapshot(
@@ -381,7 +397,7 @@ class WeatherRepository(
                     lastError = "Enable Location permission or pick a city in Settings",
                     permissionMissing = true
                 )
-                prefs.saveWeatherCache(missing)
+                if (prefs.getUnitsConfig().samePrimaryLocation(units)) prefs.saveWeatherCache(missing)
                 return@withContext missing
             }
             val loc = resolveBestLocation()
@@ -395,7 +411,7 @@ class WeatherRepository(
                         lastError = "Unable to obtain current location"
                     )
                 }
-                prefs.saveWeatherCache(unavailable)
+                if (prefs.getUnitsConfig().samePrimaryLocation(units)) prefs.saveWeatherCache(unavailable)
                 return@withContext unavailable
             }
             lat = loc.latitude
@@ -436,7 +452,7 @@ class WeatherRepository(
                 resolvedLon = lon,
                 isGpsResolved = gpsUsed
             )
-            prefs.saveWeatherCache(snapshot)
+            if (prefs.getUnitsConfig().samePrimaryLocation(units)) prefs.saveWeatherCache(snapshot)
             snapshot
         }.getOrElse { err ->
             val failed = if (cached.hasData && cached.locationKey == locKey) {
@@ -449,7 +465,7 @@ class WeatherRepository(
                     locationKey = locKey
                 )
             }
-            prefs.saveWeatherCache(failed)
+            if (prefs.getUnitsConfig().samePrimaryLocation(units)) prefs.saveWeatherCache(failed)
             failed
         }
     }
@@ -460,8 +476,10 @@ class WeatherRepository(
         if (city.isEmpty()) return@withContext WeatherSnapshot()
         val cached = prefs.getSecondaryWeatherCache()
         val locKey = cityLocationKey(city, units.secondaryLat, units.secondaryLon)
-        if (!forceRefresh && isCacheValidForLocation(cached, locKey)) {
-            return@withContext cached
+        if (!forceRefresh) {
+            return@withContext cached.takeIf {
+                it.hasData && it.measurementSchema == MEASUREMENT_SCHEMA && it.locationKey == locKey
+            } ?: WeatherSnapshot(cityName = city, lastError = "Waiting for sync")
         }
         val fetched = fetchWeatherForLocation(
             cityName = city,
@@ -471,7 +489,7 @@ class WeatherRepository(
             existingCache = cached.takeIf { it.locationKey == locKey },
             includeForecastAndAqi = false
         )
-        prefs.saveSecondaryWeatherCache(fetched)
+        if (prefs.getUnitsConfig().let { it.secondaryCityName == units.secondaryCityName && it.secondaryLat == units.secondaryLat && it.secondaryLon == units.secondaryLon }) prefs.saveSecondaryWeatherCache(fetched)
         fetched
     }
 
@@ -496,13 +514,21 @@ class WeatherRepository(
                     .addOnFailureListener { if (cont.isActive) cont.resume(null) }
             }
         }.getOrNull()
-        if (fused != null) return fused
+        if (fused != null && isRecentLocation(fused)) return fused
 
         return runCatching {
             val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.takeIf { isRecentLocation(it) }
         }.getOrNull()
     }
+
+    private fun isRecentLocation(location: Location): Boolean =
+        (android.os.SystemClock.elapsedRealtime() - location.elapsedRealtimeNanos / 1_000_000L) in 0..30 * 60_000L &&
+            validCoordinates(location.latitude, location.longitude)
+
+    private fun UnitsConfig.samePrimaryLocation(other: UnitsConfig): Boolean =
+        useGpsLocation == other.useGpsLocation && cityName == other.cityName &&
+            latitude == other.latitude && longitude == other.longitude
 
     private fun httpGet(urlStr: String): String {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {

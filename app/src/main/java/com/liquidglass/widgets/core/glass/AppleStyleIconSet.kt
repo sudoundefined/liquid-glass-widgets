@@ -13,7 +13,7 @@ import kotlin.math.sin
 
 enum class WeatherGlyph {
     CLEAR_DAY, CLEAR_NIGHT, PARTLY_CLOUDY_DAY, PARTLY_CLOUDY_NIGHT,
-    CLOUDY, DRIZZLE, RAIN, STORM, SNOW, FOG
+    CLOUDY, DRIZZLE, RAIN, STORM, SNOW, FOG, UNKNOWN
 }
 
 /**
@@ -21,19 +21,19 @@ enum class WeatherGlyph {
  */
 object AppleStyleIconSet {
 
-    fun wmoCodeToGlyph(code: Int, isDay: Boolean): WeatherGlyph = when (code) {
-        0 -> if (isDay) WeatherGlyph.CLEAR_DAY else WeatherGlyph.CLEAR_NIGHT
-        1, 2 -> if (isDay) WeatherGlyph.PARTLY_CLOUDY_DAY else WeatherGlyph.PARTLY_CLOUDY_NIGHT
+    fun wmoCodeToGlyph(code: Int?, isDay: Boolean?): WeatherGlyph = when (code) {
+        0 -> when (isDay) { true -> WeatherGlyph.CLEAR_DAY; false -> WeatherGlyph.CLEAR_NIGHT; null -> WeatherGlyph.UNKNOWN }
+        1, 2 -> when (isDay) { true -> WeatherGlyph.PARTLY_CLOUDY_DAY; false -> WeatherGlyph.PARTLY_CLOUDY_NIGHT; null -> WeatherGlyph.UNKNOWN }
         3 -> WeatherGlyph.CLOUDY
         45, 48 -> WeatherGlyph.FOG
         51, 53, 55, 56, 57 -> WeatherGlyph.DRIZZLE
         61, 63, 65, 66, 67, 80, 81, 82 -> WeatherGlyph.RAIN
         71, 73, 75, 77, 85, 86 -> WeatherGlyph.SNOW
         95, 96, 99 -> WeatherGlyph.STORM
-        else -> if (isDay) WeatherGlyph.PARTLY_CLOUDY_DAY else WeatherGlyph.PARTLY_CLOUDY_NIGHT
+        else -> WeatherGlyph.UNKNOWN
     }
 
-    fun wmoCodeToLabel(code: Int): String = when (code) {
+    fun wmoCodeToLabel(code: Int?): String = when (code) {
         0 -> "Clear"
         1 -> "Mostly Clear"
         2 -> "Partly Cloudy"
@@ -48,7 +48,7 @@ object AppleStyleIconSet {
         80, 81, 82 -> "Showers"
         85, 86 -> "Snow Showers"
         95, 96, 99 -> "Thunderstorm"
-        else -> "Cloudy"
+        else -> "Unavailable"
     }
 
     fun renderWeatherGlyph(glyph: WeatherGlyph, sizePx: Int = 96): Bitmap {
@@ -57,6 +57,7 @@ object AppleStyleIconSet {
         val canvas = Canvas(bmp)
 
         when (glyph) {
+            WeatherGlyph.UNKNOWN -> Unit
             WeatherGlyph.CLEAR_DAY -> drawSun(canvas, s * 0.5f, s * 0.5f, s * 0.24f, drawRays = true)
             WeatherGlyph.CLEAR_NIGHT -> drawCrescent(canvas, s * 0.52f, s * 0.48f, s * 0.28f)
             WeatherGlyph.PARTLY_CLOUDY_DAY -> {

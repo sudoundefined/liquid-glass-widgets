@@ -177,6 +177,7 @@ private fun LiquidGlassAppRoot(
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
     var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
+    var pendingInstanceStyle by remember { mutableStateOf<GlassStyleConfig?>(null) }
     var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }
     var showInstalledSheet by remember { mutableStateOf(false) }
     var studioTab by remember { mutableStateOf(StudioEditorTab.MATERIAL) }
@@ -207,14 +208,8 @@ private fun LiquidGlassAppRoot(
     }
 
     fun applyGlassUpdate(updated: GlassStyleConfig, refreshWidgets: Boolean = false) {
+        // Studio is a non-destructive draft. Only explicit Apply may persist it.
         studioVm.updateDraft(updated, recordUndo = false)
-        if (refreshWidgets) {
-            scope.launch {
-                prefs.saveGlassConfig(updated)
-                studioVm.markApplied(updated)
-                SyncWorkers.refreshAllWidgets(context)
-            }
-        }
     }
 
     fun applyThemeKey(key: String, updateMaterialForTheme: Boolean) {
@@ -249,19 +244,23 @@ private fun LiquidGlassAppRoot(
         }
     }
 
-    fun pinWidget(cls: Class<*>, widgetId: String? = null, duplicateFromWidgetId: Int? = null) {
+    fun pinWidget(cls: Class<*>, widgetId: String? = null, duplicateFromWidgetId: Int? = null, customTemplateId: String? = null) {
         val mgr = AppWidgetManager.getInstance(context)
         if (mgr.isRequestPinAppWidgetSupported) {
             val component = ComponentName(context, cls)
             val existingIds = runCatching { mgr.getAppWidgetIds(component) }.getOrDefault(IntArray(0))
             val callbackIntent = Intent(context, WidgetPinReceiver::class.java).apply {
                 action = WidgetPinReceiver.ACTION_WIDGET_PINNED
+                // Unique identity + one shot; explicit private receiver permits the launcher to supply the ID.
+                data = android.net.Uri.parse("glasora://pin/${java.util.UUID.randomUUID()}")
+                putExtra(WidgetPinReceiver.EXTRA_CREATED_ELAPSED, android.os.SystemClock.elapsedRealtime())
                 if (!widgetId.isNullOrBlank()) {
                     putExtra(WidgetPinReceiver.EXTRA_WIDGET_CATALOG_ID, widgetId)
                 }
+                putExtra(WidgetPinReceiver.EXTRA_EXISTING_WIDGET_IDS, existingIds)
+                if (customTemplateId != null) putExtra(WidgetPinReceiver.EXTRA_CUSTOM_TEMPLATE_ID, customTemplateId)
                 if (duplicateFromWidgetId != null && com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(duplicateFromWidgetId)) {
                     putExtra(WidgetPinReceiver.EXTRA_SOURCE_WIDGET_ID, duplicateFromWidgetId)
-                    putExtra(WidgetPinReceiver.EXTRA_EXISTING_WIDGET_IDS, existingIds)
                 }
             }
             val reqCode = ((cls.name.hashCode() and 0x3FFF) shl 1) xor (duplicateFromWidgetId ?: 0)
@@ -269,7 +268,7 @@ private fun LiquidGlassAppRoot(
                 context,
                 reqCode,
                 callbackIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
             )
             runCatching {
                 mgr.requestPinAppWidget(component, null, successCallback)
@@ -406,8 +405,10 @@ private fun LiquidGlassAppRoot(
                     AppRoute.MY_WIDGETS -> MyWidgetsScreen(
                         prefs = prefs,
                         glassConfig = glassConfig,
-                        onBack = { route = AppRoute.HOME },
-                        onOpenLibrary = { navigateTo(AppRoute.WIDGETS) },
+                        pendingStyle = pendingInstanceStyle,
+                        onStyleApplied = { pendingInstanceStyle = null; route = AppRoute.STUDIO },
+                        onBack = { route = if (pendingInstanceStyle != null) AppRoute.STUDIO else AppRoute.HOME; pendingInstanceStyle = null },
+                        onOpenLibrary = { pendingInstanceStyle = null; navigateTo(AppRoute.WIDGETS) },
                         onPinWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
                         onDuplicatePinWidget = { entry, sourceId ->
                             pinWidget(entry.providerClass, entry.id, duplicateFromWidgetId = sourceId)
@@ -453,10 +454,10 @@ private fun LiquidGlassAppRoot(
                         prefs = prefs,
                         glassConfig = glassConfig,
                         onBack = { route = AppRoute.HOME },
-                        onPinBuilderWidget = {
+                        onPinBuilderWidget = { templateId ->
                             pinWidget(
                                 com.liquidglass.widgets.widgets.custom.CustomBuilderWidget::class.java,
-                                "custom_builder"
+                                "custom_builder", customTemplateId = templateId
                             )
                         },
                         onRefreshBuilder = {
@@ -572,10 +573,11 @@ private fun LiquidGlassAppRoot(
                                 prefs.saveGlassConfig(toCommit)
                                 studioVm.markApplied(toCommit)
                                 SyncWorkers.refreshAllWidgets(context)
-                                showMessage("Applied to all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widgets")
+                                showMessage("Global appearance applied; individual overrides retained")
                             }
                         },
                         onApplyToWidget = {
+                            pendingInstanceStyle = studioState.draft
                             navigateTo(AppRoute.MY_WIDGETS)
                         },
                         onOpenSaveModal = { modalState = PresetModalState.Save },
@@ -675,6 +677,8 @@ private fun LiquidGlassAppRoot(
                         onUpdateUnits = { updated ->
                             scope.launch {
                                 prefs.saveUnitsConfig(updated)
+                                SyncWorkers.enqueueOneTimeWeatherSync(context)
+                                SyncWorkers.enqueueOneTimeCurrencySync(context)
                                 SyncWorkers.refreshAllWidgets(context)
                             }
                         },

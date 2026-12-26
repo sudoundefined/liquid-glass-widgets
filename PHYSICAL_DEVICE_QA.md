@@ -1,8 +1,8 @@
-# Glasora `v1.3.1` — Physical Device QA Guide (All 35 Widgets + Core Flows)
+# Glasora `v1.3.2` — Physical Device QA Guide (All 35 Widgets + Core Flows)
 
 > **Important:** Automated API 34/35/36 emulator smoke tests do **NOT** certify physical-device behavior. Run this checklist on real hardware (recommended: **Pixel Launcher**, **Samsung One UI Home**, and **Nova Launcher** on Android 14–16) before publishing to Google Play.
 
-**Test Build:** `Glasora-v1.3.1-qa1.apk` (or latest `main` CI APK) · **Package:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`)
+**Test Build:** `Glasora-v1.3.2-qa1.apk` *(pending `QA_KEYSTORE_B64` & `QA_CERT_SHA256` secrets)* or CI artifact from `#51942104596` · **Package:** `com.liquidglass.widgets` · **Version:** `1.3.2` (`versionCode = 6`)
 
 ---
 

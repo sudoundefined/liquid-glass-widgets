@@ -84,7 +84,9 @@ fun MyWidgetsScreen(
     onPinWidget: (WidgetCatalogEntry) -> Unit,
     onDuplicatePinWidget: (WidgetCatalogEntry, Int) -> Unit = { entry, _ -> onPinWidget(entry) },
     onOpenSettings: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    pendingStyle: GlassStyleConfig? = null,
+    onStyleApplied: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -100,7 +102,7 @@ fun MyWidgetsScreen(
 
     LaunchedEffect(reloadTick, glassConfig) {
         val mgr = AppWidgetManager.getInstance(context)
-        val weather = prefs.getWeatherCache()
+        val weather = WeatherRepository(context, prefs).getWeather()
         val hasLoc = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val hasAct = ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         val hasBt = ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
@@ -167,7 +169,7 @@ fun MyWidgetsScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
             title = "My Widgets",
-            subtitle = "${instances.size} active ${if (instances.size == 1) "instance" else "instances"} · ${WidgetRegistry.count} providers",
+            subtitle = if (pendingStyle != null) "Select a widget to apply the Studio draft" else "${instances.size} active ${if (instances.size == 1) "instance" else "instances"} · ${WidgetRegistry.count} providers",
             showBack = true,
             onBack = onBack,
             onOpenSettings = onOpenSettings
@@ -218,6 +220,7 @@ fun MyWidgetsScreen(
                         onClick = {
                             SyncWorkers.refreshAllWidgets(context)
                             SyncWorkers.enqueueOneTimeWeatherSync(context)
+                            SyncWorkers.enqueueOneTimeCurrencySync(context)
                             reloadTick++
                             onToast("Triggered refresh for ${instances.size} placed widgets")
                         },
@@ -305,6 +308,40 @@ fun MyWidgetsScreen(
                                 )
                             }
 
+                            if (item.sourceTier == ConfigSourceTier.WIDGET_TYPE_DEFAULT) {
+                                StudioGhostButton(text = "Reset type default", onClick = {
+                                    scope.launch {
+                                        prefs.clearTypeDefault(item.entry.id)
+                                        SyncWorkers.refreshProviders(context, listOf(item.entry.providerClass))
+                                        reloadTick++
+                                        onToast("Type default cleared; global appearance inherited")
+                                    }
+                                })
+                            }
+                            if (pendingStyle != null) {
+                                StudioPrimaryButton(
+                                    text = "Apply draft here",
+                                    minHeight = PrismaticSize.touchMinimum,
+                                    onClick = {
+                                        scope.launch {
+                                            if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isOwnedWidget(context, item.appWidgetId, item.entry.providerClass)) {
+                                                prefs.updateWidgetOverride(item.appWidgetId) { it.withoutVisualOverrides().copy(visualConfig = pendingStyle) }
+                                                SyncWorkers.refreshSingleWidget(context, item.appWidgetId, item.entry.providerClass)
+                                                onToast("Applied to $displayName")
+                                                onStyleApplied()
+                                            }
+                                        }
+                                    }
+                                )
+                                StudioGhostButton(text = "Save as default for this type", onClick = {
+                                    scope.launch {
+                                        prefs.saveTypeDefault(item.entry.id, com.liquidglass.widgets.core.data.WidgetConfigOverride(visualConfig = pendingStyle))
+                                        SyncWorkers.refreshProviders(context, listOf(item.entry.providerClass))
+                                        onToast("Type default saved; individual overrides retained")
+                                        onStyleApplied()
+                                    }
+                                })
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                 StudioPrimaryButton(
                                     text = "Edit",
@@ -345,11 +382,11 @@ fun MyWidgetsScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 StudioGhostButton(
-                                    text = "Reset",
+                                    text = "Reset style",
                                     minHeight = PrismaticSize.touchMinimum,
                                     onClick = {
                                         scope.launch {
-                                            prefs.deleteWidgetOverride(item.appWidgetId)
+                                            prefs.updateWidgetOverride(item.appWidgetId) { it.withoutVisualOverrides() }
                                             SyncWorkers.refreshSingleWidget(context, item.appWidgetId, item.entry.providerClass)
                                             reloadTick++
                                             onToast("$displayName reset to inherited theme")

@@ -28,6 +28,8 @@
 
 | Build / Run | Commit | Size | APK SHA-256 | Signer Cert SHA-256 | Tests / Lint | Result |
 | :--- | :--- | ---: | :--- | :--- | :--- | :---: |
+| **`v1.3.2` Stabilization (`#51942104596`)** | `c70685e` | `67,032,812` B | `ecf872fb3ec44f51fb74ea48fa945d3ef80010e138674f54702c118a37f4eb78` | `43df7f56e0f62e15249c306f91069cde29765c412b41c8f465ce84267262e89d` | `80/80` · `194` warn / `0` err · 16 KB OK | **PASS** |
+| **`v1.3.2` Emulator QA (`#51942481035`)** | `c70685e` | CI artifact | — | Ephemeral `CN=Android Debug` (v2) | API 34, 35, 36 (`35/35` rcv) | **PASS** |
 | **Published `v1.3.1-qa1` (`#51931833043`)** | `419204a` | `66,950,888` B | `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4` | `f13920975c156533b6237877e70a015ea8a565ad214c55188c62b8adf6c69c34` | `71/71` · `194` warn / `0` err | **PASS** |
 | **Post-merge `main` (`#51933639955`)** | `52087be` | `66,950,888` B | `429d993daf0286e7ebc8b79c73441d7cb8ee8043f76cece63c88b1394ca11ddc` | `77e86d71e98cbecd30c71294b671301af8851c7aa2b76db26bbc1e967d2f5f47` | `71/71` · `194` warn / `0` err | **PASS** |
 | **Emulator QA (`#51931832288`)** | `419204a` | `66,950,888` B | `18fe2bf246b2cf3c57c1bbd463ee38824ce707a78234767d12bbbce1d43a4eb1` | `d1bdf85495cb59dabd1fba59a598758debd7b40c16911e28f11f36f940d59793` | API 34, 35, 36 (`35/35` rcv) | **PASS** |

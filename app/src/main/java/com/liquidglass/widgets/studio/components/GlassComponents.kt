@@ -701,9 +701,11 @@ fun StudioSliderRow(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onChangeStarted: (() -> Unit)? = null
 ) {
     val c = LocalStudioColors.current
+    var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -719,9 +721,12 @@ fun StudioSliderRow(
         }
         Slider(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = {
+                if (!editing) { editing = true; onChangeStarted?.invoke() }
+                onValueChange(it)
+            },
             valueRange = valueRange,
-            onValueChangeFinished = onValueChangeFinished,
+            onValueChangeFinished = { editing = false; onValueChangeFinished?.invoke() },
             colors = SliderDefaults.colors(
                 thumbColor = c.mint,
                 activeTrackColor = c.mint,

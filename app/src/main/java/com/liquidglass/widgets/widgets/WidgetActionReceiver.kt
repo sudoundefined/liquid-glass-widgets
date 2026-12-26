@@ -93,18 +93,15 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 val sys = SystemStatsProvider(context, prefs)
                 when (intent.action) {
                     ACTION_WATER_ADD -> {
-                        val s = prefs.getHydrationState()
-                        prefs.saveHydrationState(s.copy(consumedMl = (s.consumedMl + 250).coerceAtMost(8000)))
+                        prefs.updateHydrationState { it.copy(consumedMl = (it.consumedMl + 250).coerceAtMost(8000)) }
                         SyncWorkers.refreshProviders(context, listOf(WaterHabitWidget::class.java))
                     }
                     ACTION_WATER_SUB -> {
-                        val s = prefs.getHydrationState()
-                        prefs.saveHydrationState(s.copy(consumedMl = (s.consumedMl - 250).coerceAtLeast(0)))
+                        prefs.updateHydrationState { it.copy(consumedMl = (it.consumedMl - 250).coerceAtLeast(0)) }
                         SyncWorkers.refreshProviders(context, listOf(WaterHabitWidget::class.java))
                     }
                     ACTION_HABIT_TOGGLE -> {
-                        val s = prefs.getHydrationState()
-                        prefs.saveHydrationState(s.copy(habitDoneToday = !s.habitDoneToday))
+                        prefs.updateHydrationState { it.copy(habitDoneToday = !it.habitDoneToday) }
                         SyncWorkers.refreshProviders(context, listOf(WaterHabitWidget::class.java))
                     }
                     ACTION_QUOTE_SHUFFLE -> {
@@ -121,8 +118,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                     }
                     ACTION_CALC_KEY -> {
                         val key = intent.getStringExtra(EXTRA_CALC_KEY) ?: return@launch
-                        val next = com.liquidglass.widgets.core.util.CalculatorEngine.press(prefs.getCalculatorState(), key)
-                        prefs.saveCalculatorState(next)
+                        prefs.updateCalculatorState { com.liquidglass.widgets.core.util.CalculatorEngine.press(it, key) }
                         SyncWorkers.refreshProviders(context, listOf(CalculatorWidget::class.java))
                     }
                     ACTION_CURRENCY_SWAP -> {
@@ -201,13 +197,13 @@ class WidgetActionReceiver : BroadcastReceiver() {
                             val nowElapsed = SystemClock.elapsedRealtime()
                             val totalMs = if (cur.isBreak) 5 * 60_000L else 25 * 60_000L
                             val next = if (cur.running) {
-                                val rem = cur.computeRemainingMs(nowEpoch, nowElapsed)
+                                val rem = cur.computeRemainingMs(nowEpoch, nowElapsed, android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1))
                                 SyncWorkers.cancelPomodoroCompletion(context, appWidgetId)
                                 cur.copy(running = false, remainingMs = rem, endEpochMs = 0L, endElapsedMs = 0L)
                             } else {
                                 val rem = if (cur.remainingMs <= 0L) totalMs else cur.remainingMs
                                 SyncWorkers.schedulePomodoroCompletion(context, appWidgetId, rem)
-                                cur.copy(running = true, remainingMs = rem, endEpochMs = nowEpoch + rem, endElapsedMs = nowElapsed + rem)
+                                cur.copy(running = true, remainingMs = rem, endEpochMs = nowEpoch + rem, endElapsedMs = nowElapsed + rem, bootCount = android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1))
                             }
                             prefs.savePomodoroState(appWidgetId, next)
                             SyncWorkers.refreshSingleWidget(context, appWidgetId, PomodoroWidget::class.java)
@@ -247,14 +243,12 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         val code = prefs.getUnitsConfig().baseCurrency
                         val step = intent.getStringExtra(EXTRA_ITEM_INDEX)?.toIntOrNull()
                             ?: com.liquidglass.widgets.core.util.CurrencyFormatter.quickAddStep(code)
-                        val cur = prefs.getExpenseState(code)
-                        prefs.saveExpenseState(cur.copy(spent = (cur.spent + step).coerceAtLeast(0)))
+                        prefs.updateExpenseState(code) { it.copy(spent = (it.spent.toLong() + step).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()) }
                         SyncWorkers.refreshProviders(context, listOf(ExpenseRingWidget::class.java))
                     }
                     ACTION_EXPENSE_RESET -> {
                         val code = prefs.getUnitsConfig().baseCurrency
-                        val cur = prefs.getExpenseState(code)
-                        prefs.saveExpenseState(cur.copy(spent = 0))
+                        prefs.updateExpenseState(code) { it.copy(spent = 0) }
                         SyncWorkers.refreshProviders(context, listOf(ExpenseRingWidget::class.java))
                     }
                     ACTION_REFRESH_NETWORK -> {
@@ -268,6 +262,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         SyncWorkers.refreshProviders(context, listOf(BreathingWidget::class.java))
                     }
                     ACTION_REFRESH_CUSTOM_BUILDER -> {
+                        SyncWorkers.enqueueOneTimeWeatherSync(context)
                         SyncWorkers.refreshProviders(
                             context,
                             listOf(com.liquidglass.widgets.widgets.custom.CustomBuilderWidget::class.java)

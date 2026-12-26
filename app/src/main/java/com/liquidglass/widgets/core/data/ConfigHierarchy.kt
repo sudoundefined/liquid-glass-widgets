@@ -53,7 +53,7 @@ object ConfigHierarchyResolver {
 
     fun hasVisualOverride(o: WidgetConfigOverride?): Boolean {
         if (o == null) return false
-        return o.preset != null || o.finish != null || o.opacityPct != null ||
+        return o.visualConfig != null || o.preset != null || o.finish != null || o.opacityPct != null ||
             o.blurDp != null || o.cornerRadiusDp != null ||
             o.smartContrastOverride != null || o.highContrastOverride != null
     }
@@ -71,18 +71,19 @@ object ConfigHierarchyResolver {
 
     private fun applyOverride(base: GlassStyleConfig, override: WidgetConfigOverride?): GlassStyleConfig {
         if (override == null) return base
-        val preset = override.preset ?: base.preset
-        val material: GlassMaterial = override.preset?.toGlassMaterial() ?: base.glassMaterial
-        val finish: SurfaceFinish = override.finish ?: base.finish
-        return base.copy(
+        val inherited = override.visualConfig ?: base
+        val preset = override.preset ?: inherited.preset
+        val material: GlassMaterial = override.preset?.toGlassMaterial() ?: inherited.glassMaterial
+        val finish: SurfaceFinish = override.finish ?: inherited.finish
+        return inherited.copy(
             preset = preset,
             glassMaterial = material,
             finish = finish,
-            opacity = override.opacityPct?.let { (it / 100f).coerceIn(0.10f, 0.85f) } ?: base.opacity,
-            blurRadiusPx = override.blurDp?.coerceIn(0, 40)?.toFloat() ?: base.blurRadiusPx,
-            cornerRadiusDp = override.cornerRadiusDp?.coerceIn(12, 36)?.toFloat() ?: base.cornerRadiusDp,
-            smartContrastEnabled = override.smartContrastOverride ?: base.smartContrastEnabled,
-            highContrastGlass = override.highContrastOverride ?: base.highContrastGlass
+            opacity = override.opacityPct?.let { (it / 100f).coerceIn(0.10f, 0.85f) } ?: inherited.opacity,
+            blurRadiusPx = override.blurDp?.coerceIn(0, 40)?.toFloat() ?: inherited.blurRadiusPx,
+            cornerRadiusDp = override.cornerRadiusDp?.coerceIn(12, 36)?.toFloat() ?: inherited.cornerRadiusDp,
+            smartContrastEnabled = override.smartContrastOverride ?: inherited.smartContrastEnabled,
+            highContrastGlass = override.highContrastOverride ?: inherited.highContrastGlass
         )
     }
 }

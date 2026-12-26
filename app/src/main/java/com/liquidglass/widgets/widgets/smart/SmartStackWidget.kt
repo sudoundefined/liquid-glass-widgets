@@ -142,7 +142,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
             }
             else -> {
                 val units = prefs.getUnitsConfig()
-                val wx = prefs.getWeatherCache()
+                val wx = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
                 val st = wx.status()
                 rv.setImageViewBitmap(
                     R.id.stk_visual,
@@ -157,7 +157,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                         rv.setTextViewText(R.id.stk_kicker, "WEATHER · ${wx.cityName.uppercase(Locale.getDefault())}$badge")
                         rv.setTextViewText(R.id.stk_primary, "${UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)} ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}")
                         val aqiPart = wx.usAqi?.let { "US AQI $it · " } ?: ""
-                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "${aqiPart}Humidity ${wx.humidityPct}%")
+                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "${aqiPart}Humidity ${wx.humidityPct?.let { "$it%" } ?: "—"}")
                     }
                     DataState.PERMISSION_REQUIRED -> {
                         rv.setTextViewText(R.id.stk_kicker, "WEATHER · PERMISSION")

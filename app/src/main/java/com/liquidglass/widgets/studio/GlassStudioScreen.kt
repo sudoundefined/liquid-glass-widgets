@@ -522,6 +522,7 @@ fun GlassStudioScreen(
                                 }
                             }
                             StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                 label = "Opacity",
                                 valueText = "$opacityPct%",
                                 value = opacityPct.toFloat(),
@@ -564,8 +565,8 @@ fun GlassStudioScreen(
                         }
                         val wcagTag = when {
                             pRatio == null -> "Off"
-                            pRatio >= 7.0 -> "WCAG AAA"
-                            pRatio >= 4.5 -> "WCAG AA"
+                            pRatio >= 7.0 -> "Estimated AAA"
+                            pRatio >= 4.5 -> "Estimated AA"
                             else -> "Low contrast"
                         }
                         StudioCard {
@@ -644,6 +645,7 @@ fun GlassStudioScreen(
                         StudioCard {
                             Text("Optics", style = MaterialTheme.typography.titleMedium, color = c.ink)
                             StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                 label = "Opacity",
                                 valueText = "$opacityPct%",
                                 value = opacityPct.toFloat(),
@@ -651,6 +653,7 @@ fun GlassStudioScreen(
                                 onValueChange = { onUpdateGlass(glassConfig.copy(opacity = it / 100f), false) }
                             )
                             StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                 label = "Specular rim",
                                 valueText = "${(glassConfig.specularIntensity * 100).toInt()}%",
                                 value = glassConfig.specularIntensity,
@@ -658,6 +661,7 @@ fun GlassStudioScreen(
                                 onValueChange = { onUpdateGlass(glassConfig.copy(specularIntensity = it), false) }
                             )
                             StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                 label = "Tint strength",
                                 valueText = "${(glassConfig.tintStrength * 100).toInt()}%",
                                 value = glassConfig.tintStrength,
@@ -668,7 +672,7 @@ fun GlassStudioScreen(
                                 title = "Micro-grain texture",
                                 subtitle = "Subtle frosted noise for tactile depth.",
                                 checked = glassConfig.grainEnabled,
-                                onCheckedChange = { onUpdateGlass(glassConfig.copy(grainEnabled = it), false) }
+                                onCheckedChange = { onRecordUndo(); onUpdateGlass(glassConfig.copy(grainEnabled = it), false) }
                             )
                         }
                     }
@@ -679,6 +683,7 @@ fun GlassStudioScreen(
                         StudioCard {
                             Text("Corner shape", style = MaterialTheme.typography.titleMedium, color = c.ink)
                             StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                 label = "Corner radius",
                                 valueText = "${roundingDp}dp",
                                 value = roundingDp.toFloat(),
@@ -694,6 +699,7 @@ fun GlassStudioScreen(
                         StudioCard {
                             Text("Wallpaper diffusion", style = MaterialTheme.typography.titleMedium, color = c.ink)
                             StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                 label = "Blur radius",
                                 valueText = "${blurDp}dp",
                                 value = blurDp.toFloat(),
@@ -704,7 +710,7 @@ fun GlassStudioScreen(
                                 title = "Enable wallpaper blur",
                                 subtitle = "Uses the Photo Picker — zero storage permission needed.",
                                 checked = glassConfig.wallpaperBlurEnabled,
-                                onCheckedChange = { onUpdateGlass(glassConfig.copy(wallpaperBlurEnabled = it), true) }
+                                onCheckedChange = { onRecordUndo(); onUpdateGlass(glassConfig.copy(wallpaperBlurEnabled = it), false) }
                             )
                             StudioGhostButton(
                                 text = "Pick wallpaper via Photo Picker",
@@ -716,6 +722,7 @@ fun GlassStudioScreen(
                             if (glassConfig.wallpaperBlurEnabled) {
                                 val rect = glassConfig.cropRect
                                 StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                     label = "Slot vertical position",
                                     valueText = "${(rect.top * 100).toInt()}%",
                                     value = rect.top,
@@ -725,6 +732,7 @@ fun GlassStudioScreen(
                                     }
                                 )
                                 StudioSliderRow(
+                                onChangeStarted = onRecordUndo,
                                     label = "Slot horizontal position",
                                     valueText = "${(rect.left * 100).toInt()}%",
                                     value = rect.left,

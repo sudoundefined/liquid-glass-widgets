@@ -35,12 +35,14 @@ object UnitConverter {
         UnitConversionMode.SPEED -> kmhToMph(value)
     }
 
-    fun formatTemp(celsius: Double, useFahrenheit: Boolean): String {
+    fun formatTemp(celsius: Double?, useFahrenheit: Boolean): String {
+        if (celsius == null || !celsius.isFinite()) return "—"
         val v = if (useFahrenheit) celsiusToFahrenheit(celsius) else celsius
         return "${v.roundToInt()}°"
     }
 
-    fun formatWind(kmh: Double, useMph: Boolean): String {
+    fun formatWind(kmh: Double?, useMph: Boolean): String {
+        if (kmh == null || !kmh.isFinite()) return "—"
         val v = if (useMph) kmhToMph(kmh) else kmh
         return "${v.roundToInt()} ${if (useMph) "mph" else "km/h"}"
     }

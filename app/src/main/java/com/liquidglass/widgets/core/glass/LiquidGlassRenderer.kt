@@ -73,7 +73,8 @@ object LiquidGlassRenderer {
         val cornerPx = ((cornerRadiusOverrideDp ?: effectiveConfig.cornerRadiusDp) * effScale)
             .coerceAtMost(minOf(dims.width, dims.height) * 0.48f)
 
-        val cacheKey = if (blurBackdropOverride == null) {
+        // User-selected content is decoded again so revoking URI access cannot expose a cached photo.
+        val cacheKey = if (blurBackdropOverride == null && effectiveConfig.wallpaperUri.isNullOrBlank()) {
             GlassBitmapCache.cardKey(
                 width = dims.width,
                 height = dims.height,

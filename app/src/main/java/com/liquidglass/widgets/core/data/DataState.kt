@@ -46,7 +46,8 @@ object DataStateResolver {
                 DataStatus(DataState.UNAVAILABLE, 0L, "No cached data yet")
             }
         }
-        val ageMs = (nowMs - updatedAtMs).coerceAtLeast(0L)
+        if (updatedAtMs > nowMs) return DataStatus(DataState.STALE, updatedAtMs, "Clock changed — refresh required")
+        val ageMs = nowMs - updatedAtMs
         return when {
             !lastError.isNullOrBlank() -> DataStatus(DataState.STALE, updatedAtMs, lastError)
             ageMs < ttlMs -> DataStatus(DataState.FRESH, updatedAtMs, null)

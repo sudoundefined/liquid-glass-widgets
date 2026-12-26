@@ -21,6 +21,14 @@
 
 ---
 
+## 0b. `v1.3.2` Stabilization Candidate (`stabilize/v1.3.2-p0-p1`, PR open — not yet tagged)
+
+- **Hardened P0/P1 reliability:** Nullable optional weather measurements with schema versioning & strict `locationKey` reads; bounded UTF-8 backup input/nesting & portable stripping (no imported photo URI grants); single-use explicit pin `PendingIntent`s carrying template IDs; demand-aware worker lanes; `onRestored` ID remapping; atomic hydration/calculator/expense updates; boot-aware Pomodoro `bootCount` check; full `GlassStyleConfig` Undo/Redo; explicit missing template placeholder; safer bitmap cache keys (no caching user-picked photo backdrops). See [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md).
+- **Verified (CI & Emulators):** CI [`#51942104596`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51942104596) (`80/80` tests, `194` lint warnings / `0` errors, `35` providers, **`zipalign -c -P 16 4 and native ELF: OK`**, SHA-256 `ecf872fb3ec44f51fb74ea48fa945d3ef80010e138674f54702c118a37f4eb78`) and Emulator QA Matrix [`#51942481035`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51942481035) (**API 34, 35, 36 ALL PASS**, `0` fatals, `0` ANRs).
+- **Blocked / Pending:** `v1.3.2-qa1` release APK tag awaits `QA_KEYSTORE_B64` / `QA_CERT_SHA256` secrets (`0` secrets configured); production `.aab`, cross-key upgrade testing, physical-device QA, Open-Meteo commercial licensing, and Play Billing remain pending.
+
+---
+
 ## 0a. What's New in `v1.3.1` (Functional Completion & Regression Fixes)
 
 - **Native Custom Builder V2 Renderer (`CustomBuilderWidget.kt`):** Eliminates `toLegacyV1()` as primary render path; natively renders all 9 block types (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`), H/V layouts, alignment, padding, spacing, typography, material/accent overrides, and safe local photos inside `RemoteViews`.

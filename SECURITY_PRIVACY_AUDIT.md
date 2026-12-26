@@ -1,7 +1,7 @@
-# Glasora `v1.3.1` — Security & Privacy Audit
+# Glasora `v1.3.2` — Security & Privacy Audit
 
 **Audit Date:** 2026-12-26  
-**Branch / Scope:** `main` (`com.liquidglass.widgets`, `versionName = "1.3.1"`, `versionCode = 5`, `minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`, `35` widget providers)
+**Branch / Scope:** `stabilize/v1.3.2-p0-p1` (`com.liquidglass.widgets`, `versionName = "1.3.2"`, `versionCode = 6`, `minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`, `35` widget providers, **`zipalign -c -P 16 4` & native ELF verified**)
 
 ---
 

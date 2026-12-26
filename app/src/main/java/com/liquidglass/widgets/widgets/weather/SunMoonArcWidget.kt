@@ -29,7 +29,7 @@ class SunMoonArcWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val units = prefs.getUnitsConfig()
-        val snap = WeatherRepository(context, prefs).getWeather(forceRefresh = false)
+        val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
         val today = snap.daily.firstOrNull()
         val (progress, isDay) = SunMoonCalculator.solarProgress(today?.sunriseIso, today?.sunsetIso)
         val moon = SunMoonCalculator.moonPhase()
