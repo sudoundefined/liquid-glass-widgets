@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.liquidglass.widgets.core.data.BackupValidator
+import com.liquidglass.widgets.core.data.PendingProfileDraftStore
 import com.liquidglass.widgets.core.data.PortableWidgetProfile
 import com.liquidglass.widgets.core.data.PortableWidgetProfileCodec
 import com.liquidglass.widgets.core.data.ConfigHierarchyResolver
@@ -112,14 +113,40 @@ fun MyWidgetsScreen(
     var selectedCategory by remember { mutableStateOf(WidgetCategory.ALL) }
     var reloadTick by remember { mutableIntStateOf(0) }
 
-    // Save picker targets across configuration changes; a file never supplies a target ID.
+    // Save picker targets and pending import draft flag across configuration changes and process death.
+    // The validated JSON lives in app-private cache storage to avoid Binder TransactionTooLargeException.
     var profileTargetId by rememberSaveable { mutableIntStateOf(-1) }
     var profileTargetType by rememberSaveable { mutableStateOf("") }
     var exportContent by rememberSaveable { mutableStateOf(false) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
     var profileBusy by remember { mutableStateOf(false) }
+    var hasPendingImportDraft by rememberSaveable { mutableStateOf(false) }
     var importedProfile by remember { mutableStateOf<PortableWidgetProfile?>(null) }
-    var restoreContent by remember { mutableStateOf(false) }
+    var restoreContent by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(hasPendingImportDraft, profileTargetType, profileTargetId) {
+        if (hasPendingImportDraft && importedProfile == null) {
+            val restored = if (profileTargetId >= 0 && profileTargetType.isNotEmpty()) {
+                withContext(Dispatchers.IO) { PendingProfileDraftStore.load(context, profileTargetType) }
+            } else {
+                withContext(Dispatchers.IO) { PendingProfileDraftStore.clear(context) }
+                null
+            }
+            if (restored != null) {
+                importedProfile = restored
+            } else {
+                hasPendingImportDraft = false
+                restoreContent = false
+            }
+        }
+    }
+
+    fun dismissImportDraft() {
+        importedProfile = null
+        hasPendingImportDraft = false
+        restoreContent = false
+        scope.launch(Dispatchers.IO) { PendingProfileDraftStore.clear(context) }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
@@ -156,9 +183,14 @@ fun MyWidgetsScreen(
                         PortableWidgetProfileCodec.decode(raw)
                     }
                     if (profile.widgetTypeId != type) {
+                        withContext(Dispatchers.IO) { PendingProfileDraftStore.clear(context) }
+                        hasPendingImportDraft = false
+                        importedProfile = null
                         onToast("Choose a profile for the same widget type")
                     } else {
+                        withContext(Dispatchers.IO) { PendingProfileDraftStore.save(context, profile) }
                         restoreContent = false
+                        hasPendingImportDraft = true
                         importedProfile = profile
                     }
                 } catch (e: CancellationException) {
@@ -211,7 +243,7 @@ fun MyWidgetsScreen(
         val id = profileTargetId
         val typeTitle = WidgetRegistry.catalog.firstOrNull { it.id == profile.widgetTypeId }?.title.orEmpty()
         AlertDialog(
-            onDismissRequest = { importedProfile = null },
+            onDismissRequest = { dismissImportDraft() },
             title = { Text("Apply $typeTitle profile?") },
             text = {
                 Column {
@@ -229,7 +261,7 @@ fun MyWidgetsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val include = restoreContent
-                    importedProfile = null
+                    dismissImportDraft()
                     scope.launch {
                         profileBusy = true
                         try {
@@ -246,7 +278,7 @@ fun MyWidgetsScreen(
                     }
                 }) { Text("Apply") }
             },
-            dismissButton = { TextButton(onClick = { importedProfile = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { dismissImportDraft() }) { Text("Cancel") } }
         )
     }
 

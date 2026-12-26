@@ -1,6 +1,7 @@
 package com.liquidglass.widgets
 
 import android.graphics.Bitmap
+import com.liquidglass.widgets.core.data.PendingProfileDraftStore
 import com.liquidglass.widgets.core.data.PortableGlassAppearance
 import com.liquidglass.widgets.core.data.PortableWidgetContent
 import com.liquidglass.widgets.core.data.PortableWidgetProfile
@@ -191,5 +192,36 @@ class V140RegressionTest {
         assertTrue(oversizedUtf8.length < com.liquidglass.widgets.core.data.BackupValidator.MAX_BACKUP_CHARS)
         assertTrue(oversizedUtf8.toByteArray(Charsets.UTF_8).size > com.liquidglass.widgets.core.data.BackupValidator.MAX_BACKUP_BYTES)
         assertTrue(runCatching { PortableWidgetProfileCodec.decode(oversizedUtf8) }.isFailure)
+    }
+
+    @Test
+    fun pendingProfileDraftStorePersistsValidatesAndClearsSafely() {
+        val tempDir = java.nio.file.Files.createTempDirectory("glasora-draft-test").toFile()
+        try {
+            // Missing draft returns null cleanly
+            assertNull(PendingProfileDraftStore.load(tempDir, "tasks"))
+
+            // Save & reload matching widget type
+            val saved = profile("tasks", PortableWidgetContent("Draft", tasks = listOf(TaskItem("Keep"))))
+            PendingProfileDraftStore.save(tempDir, saved)
+            assertTrue(PendingProfileDraftStore.draftFile(tempDir).isFile)
+            assertEquals(saved, PendingProfileDraftStore.load(tempDir, "tasks"))
+
+            // Wrong widget type rejects and removes draft file
+            assertNull(PendingProfileDraftStore.load(tempDir, "notes"))
+            assertFalse(PendingProfileDraftStore.draftFile(tempDir).exists())
+
+            // Corrupt draft file rejects and deletes itself
+            PendingProfileDraftStore.draftFile(tempDir).writeText("{not valid json")
+            assertNull(PendingProfileDraftStore.load(tempDir, "tasks"))
+            assertFalse(PendingProfileDraftStore.draftFile(tempDir).exists())
+
+            // Explicit clear removes saved draft
+            PendingProfileDraftStore.save(tempDir, saved)
+            PendingProfileDraftStore.clear(tempDir)
+            assertFalse(PendingProfileDraftStore.draftFile(tempDir).exists())
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 }

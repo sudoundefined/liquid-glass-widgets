@@ -1,5 +1,6 @@
 package com.liquidglass.widgets.core.data
 
+import android.content.Context
 import com.liquidglass.widgets.core.glass.GlassAccent
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassPreset
@@ -10,6 +11,9 @@ import com.liquidglass.widgets.core.glass.SurfaceFinish
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 /** Explicit allowlist: this format cannot deserialize URI grants, widget IDs, or live state. */
 @Serializable
@@ -129,5 +133,68 @@ object PortableWidgetProfileCodec {
         val raw = json.encodeToString(validate(profile))
         require(raw.toByteArray(Charsets.UTF_8).size <= BackupValidator.MAX_BACKUP_BYTES) { "Profile exceeds 256 KB" }
         return raw
+    }
+}
+
+/**
+ * Stores a single parsed [PortableWidgetProfile] confirmation draft in app-private cache storage
+ * so the confirmation dialog survives configuration changes and process death without exceeding
+ * Android's Binder saved-instance-state transaction limits.
+ */
+object PendingProfileDraftStore {
+    private const val FILE_NAME = "pending_profile_import.json"
+    private const val TMP_SUFFIX = ".tmp"
+
+    fun draftFile(cacheDir: File): File = File(cacheDir, FILE_NAME)
+
+    fun save(context: Context, profile: PortableWidgetProfile) = save(context.cacheDir, profile)
+
+    fun save(cacheDir: File, profile: PortableWidgetProfile) {
+        val raw = PortableWidgetProfileCodec.encode(profile).toByteArray(Charsets.UTF_8)
+        if (!cacheDir.exists()) cacheDir.mkdirs()
+        val target = draftFile(cacheDir)
+        val tmp = File(cacheDir, FILE_NAME + TMP_SUFFIX)
+        try {
+            FileOutputStream(tmp).use { out ->
+                out.write(raw)
+                out.flush()
+                runCatching { out.fd.sync() }
+            }
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
+            }
+        } catch (t: Throwable) {
+            tmp.delete()
+            throw t
+        }
+    }
+
+    fun load(context: Context, expectedWidgetTypeId: String): PortableWidgetProfile? =
+        load(context.cacheDir, expectedWidgetTypeId)
+
+    fun load(cacheDir: File, expectedWidgetTypeId: String): PortableWidgetProfile? {
+        val target = draftFile(cacheDir)
+        if (!target.isFile) return null
+        return try {
+            val raw = FileInputStream(target).use { BackupValidator.readBounded(it) }
+            val profile = PortableWidgetProfileCodec.decode(raw)
+            if (profile.widgetTypeId != expectedWidgetTypeId) {
+                clear(cacheDir)
+                null
+            } else {
+                profile
+            }
+        } catch (_: Exception) {
+            clear(cacheDir)
+            null
+        }
+    }
+
+    fun clear(context: Context) = clear(context.cacheDir)
+
+    fun clear(cacheDir: File) {
+        File(cacheDir, FILE_NAME + TMP_SUFFIX).delete()
+        draftFile(cacheDir).delete()
     }
 }
