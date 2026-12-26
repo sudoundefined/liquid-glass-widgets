@@ -346,7 +346,16 @@ data class WidgetConfigOverride(
     val activePhotoIndex: Int = 0,
     val countdownId: String? = null,
     val converterMode: UnitConversionMode = UnitConversionMode.CURRENCY,
-    val textScalePct: Int = 100
+    val textScalePct: Int = 100,
+    // v1.3 multi-instance & My Widgets 2.0 fields (backward-compatible defaults)
+    val customLabel: String? = null,
+    val smartContrastOverride: Boolean? = null,
+    val highContrastOverride: Boolean? = null,
+    val instanceCityName: String? = null,
+    val instanceLat: Double? = null,
+    val instanceLon: Double? = null,
+    val customTemplateId: String? = null,
+    val lastRefreshedMs: Long = 0L
 )
 
 @Serializable

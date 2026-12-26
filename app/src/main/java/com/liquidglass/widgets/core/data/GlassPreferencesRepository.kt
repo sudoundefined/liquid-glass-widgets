@@ -80,6 +80,11 @@ class GlassPreferencesRepository(private val context: Context) {
         fun widgetNoteIndex(id: Int) = intPreferencesKey("note_index_widget_$id")
         fun widgetPomodoro(id: Int) = stringPreferencesKey("pomodoro_widget_$id")
         fun widgetSmartStack(id: Int) = stringPreferencesKey("smart_stack_widget_$id")
+        fun widgetTypeDefault(typeId: String) = stringPreferencesKey("widget_type_default_$typeId")
+        fun widgetWeatherCache(id: Int) = stringPreferencesKey("weather_cache_widget_$id")
+        val CUSTOM_COLLECTIONS = stringPreferencesKey("custom_collections_v1")
+        val CUSTOM_TEMPLATES_V2 = stringPreferencesKey("custom_templates_v2")
+        val CUSTOM_MESH_SPECS = stringPreferencesKey("custom_mesh_specs_v1")
     }
 
     val glassConfigFlow: Flow<GlassStyleConfig> = context.glassDataStore.data.map { prefs ->
@@ -263,18 +268,23 @@ class GlassPreferencesRepository(private val context: Context) {
         return removed
     }
 
-    suspend fun getEffectiveGlassConfig(appWidgetId: Int): GlassStyleConfig {
-        val base = getGlassConfig()
-        val over = getWidgetOverride(appWidgetId)
-        var effective = base
-        over.preset?.let {
-            effective = effective.copy(preset = it, glassMaterial = it.toGlassMaterial())
-        }
-        over.finish?.let { effective = effective.copy(finish = it) }
-        over.opacityPct?.let { effective = effective.copy(opacity = it.coerceIn(10, 85) / 100f) }
-        over.blurDp?.let { effective = effective.copy(blurRadiusPx = it.coerceIn(0, 40).toFloat()) }
-        over.cornerRadiusDp?.let { effective = effective.copy(cornerRadiusDp = it.coerceIn(8, 40).toFloat()) }
-        return effective
+    suspend fun getEffectiveGlassConfig(appWidgetId: Int, widgetTypeId: String? = null): GlassStyleConfig =
+        resolveEffectiveGlassConfig(appWidgetId, widgetTypeId).config
+
+    suspend fun resolveEffectiveGlassConfig(appWidgetId: Int, widgetTypeId: String? = null): ResolvedGlassStyle {
+        val prefs = context.glassDataStore.data.first()
+        val global = decode(prefs[Keys.GLASS_CONFIG], GlassStyleConfig())
+        val instanceOver = if (WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
+        } else null
+        val typeOver = if (!widgetTypeId.isNullOrBlank()) {
+            prefs[Keys.widgetTypeDefault(widgetTypeId)]?.let { decode(it, WidgetConfigOverride()) }
+        } else null
+        return ConfigHierarchyResolver.resolve(
+            instanceOverride = instanceOver,
+            typeDefault = typeOver,
+            globalTheme = global
+        )
     }
 
     suspend fun getWeatherCache(): WeatherSnapshot {
@@ -654,6 +664,81 @@ class GlassPreferencesRepository(private val context: Context) {
 
     suspend fun saveCustomWidgetTemplate(template: CustomWidgetTemplate) {
         context.glassDataStore.edit { it[Keys.CUSTOM_WIDGET_TEMPLATE] = json.encodeToString(template) }
+    }
+
+    // --- v1.3 Collections, Custom Builder 2.0, Wallpaper Studio & Multi-Instance APIs ---
+
+    suspend fun getTypeDefault(widgetTypeId: String): WidgetConfigOverride? {
+        val raw = context.glassDataStore.data.first()[Keys.widgetTypeDefault(widgetTypeId)] ?: return null
+        return decode(raw, WidgetConfigOverride())
+    }
+
+    suspend fun saveTypeDefault(widgetTypeId: String, override: WidgetConfigOverride) {
+        context.glassDataStore.edit { it[Keys.widgetTypeDefault(widgetTypeId)] = json.encodeToString(override) }
+    }
+
+    suspend fun duplicateWidgetConfig(sourceWidgetId: Int, targetWidgetId: Int) {
+        if (!WidgetOwnershipValidator.isValidId(sourceWidgetId) || !WidgetOwnershipValidator.isValidId(targetWidgetId)) return
+        val src = getWidgetOverride(sourceWidgetId)
+        saveWidgetOverride(targetWidgetId, src.copy(lastRefreshedMs = System.currentTimeMillis()))
+    }
+
+    suspend fun getInstanceWeatherCache(appWidgetId: Int): WeatherSnapshot? {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return null
+        val raw = context.glassDataStore.data.first()[Keys.widgetWeatherCache(appWidgetId)] ?: return null
+        return decode(raw, WeatherSnapshot())
+    }
+
+    suspend fun saveInstanceWeatherCache(appWidgetId: Int, snapshot: WeatherSnapshot) {
+        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
+        context.glassDataStore.edit { it[Keys.widgetWeatherCache(appWidgetId)] = json.encodeToString(snapshot) }
+    }
+
+    val customCollectionsFlow: Flow<List<GlasoraCollection>> = context.glassDataStore.data.map { prefs ->
+        decode(prefs[Keys.CUSTOM_COLLECTIONS], emptyList())
+    }
+
+    suspend fun getCustomCollections(): List<GlasoraCollection> = customCollectionsFlow.first()
+
+    suspend fun saveCustomCollections(collections: List<GlasoraCollection>) {
+        val safe = collections.take(CollectionValidator.MAX_CUSTOM_COLLECTIONS).map { it.copy(isBuiltIn = false) }
+        context.glassDataStore.edit { it[Keys.CUSTOM_COLLECTIONS] = json.encodeToString(safe) }
+    }
+
+    val customTemplatesV2Flow: Flow<List<CustomCardTemplateV2>> = context.glassDataStore.data.map { prefs ->
+        val list = decode<List<CustomCardTemplateV2>>(prefs[Keys.CUSTOM_TEMPLATES_V2], emptyList())
+        if (list.isNotEmpty()) list
+        else listOf(decode(prefs[Keys.CUSTOM_WIDGET_TEMPLATE], CustomWidgetTemplate()).toDeclarativeV2("tpl_default"))
+    }
+
+    suspend fun getCustomTemplatesV2(): List<CustomCardTemplateV2> = customTemplatesV2Flow.first()
+
+    suspend fun saveCustomTemplatesV2(templates: List<CustomCardTemplateV2>) {
+        val safe = templates.take(CustomBuilderValidator.MAX_TEMPLATES).map { CustomBuilderValidator.sanitize(it) }
+        context.glassDataStore.edit { prefs ->
+            prefs[Keys.CUSTOM_TEMPLATES_V2] = json.encodeToString(safe)
+            safe.firstOrNull()?.let { prefs[Keys.CUSTOM_WIDGET_TEMPLATE] = json.encodeToString(it.toLegacyV1()) }
+        }
+    }
+
+    suspend fun getCustomTemplateForWidget(appWidgetId: Int): CustomCardTemplateV2 {
+        val templates = getCustomTemplatesV2()
+        val chosenId = if (WidgetOwnershipValidator.isValidId(appWidgetId)) {
+            getWidgetOverride(appWidgetId).customTemplateId
+        } else null
+        return templates.firstOrNull { it.id == chosenId }
+            ?: templates.firstOrNull()
+            ?: CustomCardTemplateV2()
+    }
+
+    val customMeshSpecsFlow: Flow<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>> =
+        context.glassDataStore.data.map { prefs ->
+            decode(prefs[Keys.CUSTOM_MESH_SPECS], emptyList())
+        }
+
+    suspend fun saveCustomMeshSpecs(specs: List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>) {
+        val safe = specs.take(12).map { it.sanitized() }
+        context.glassDataStore.edit { it[Keys.CUSTOM_MESH_SPECS] = json.encodeToString(safe) }
     }
 
     private fun defaultUnitsForLocale(): UnitsConfig {

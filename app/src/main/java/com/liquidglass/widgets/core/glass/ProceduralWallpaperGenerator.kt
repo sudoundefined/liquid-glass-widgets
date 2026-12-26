@@ -171,6 +171,46 @@ object ProceduralWallpaperGenerator {
         return bmp
     }
 
+    fun generateMesh(rawSpec: MeshWallpaperSpec, width: Int = 1080, height: Int = 2400): Bitmap {
+        val spec = rawSpec.sanitized()
+        val w = width.coerceIn(120, 1440)
+        val h = height.coerceIn(160, 3200)
+        val nodeSig = spec.nodes.joinToString("_") { "${(it.xFrac * 100).toInt()},${(it.yFrac * 100).toInt()},${it.colorArgb.toInt()}" }
+        val cacheKey = "mesh_${spec.id}_${w}x${h}_${(spec.intensity * 100).toInt()}_${(spec.softness * 100).toInt()}_$nodeSig"
+        val shouldCache = w <= 720 && h <= 1600
+        if (shouldCache) {
+            synchronized(bitmapCache) {
+                bitmapCache.get(cacheKey)?.let { cached ->
+                    if (!cached.isRecycled) return cached
+                }
+            }
+        }
+
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        canvas.drawRect(
+            0f, 0f, w.toFloat(), h.toFloat(),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    0f, 0f, w.toFloat(), h.toFloat(),
+                    spec.baseStartArgb.toInt(), spec.baseEndArgb.toInt(), Shader.TileMode.CLAMP
+                )
+            }
+        )
+        val maxDim = maxOf(w, h).toFloat()
+        val alphaScale = spec.intensity.coerceIn(0.15f, 1.0f)
+        spec.nodes.forEach { node ->
+            val r = maxDim * node.radiusFrac * (0.65f + spec.softness * 0.45f)
+            drawOrb(canvas, w * node.xFrac, h * node.yFrac, r, node.colorArgb.toInt(), 0.72f * alphaScale)
+        }
+        if (shouldCache) {
+            synchronized(bitmapCache) {
+                bitmapCache.put(cacheKey, bmp)
+            }
+        }
+        return bmp
+    }
+
     fun clearCache() {
         synchronized(bitmapCache) {
             bitmapCache.evictAll()

@@ -170,6 +170,11 @@ object LiquidGlassRenderer {
         }
         canvas.drawRect(rect, fillPaint)
 
+        // 2b2. Adaptive Smart Contrast readability scrim (Phase 3)
+        if (Color.alpha(palette.contrastScrimColor) > 0) {
+            canvas.drawRect(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.contrastScrimColor })
+        }
+
         // 2c. Top-left curved caustic sheen
         val causticRadius = maxOf(rect.width(), rect.height()) * 0.68f
         val causticPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

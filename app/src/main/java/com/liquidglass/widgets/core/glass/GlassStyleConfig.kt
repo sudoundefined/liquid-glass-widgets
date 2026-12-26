@@ -160,7 +160,11 @@ data class GlassStyleConfig(
     val glassMaterial: GlassMaterial = GlassMaterial.ADAPTIVE,
     val finish: SurfaceFinish = SurfaceFinish.FROSTED,
     val accentKey: String = "Dynamic",
-    val autoDayNight: Boolean = false
+    val autoDayNight: Boolean = false,
+    // v1.3 Smart Contrast & custom mesh wallpaper support (backward-compatible defaults)
+    val smartContrastEnabled: Boolean = true,
+    val highContrastGlass: Boolean = false,
+    val customMeshSpecId: String? = null
 )
 
 data class GlassPalette(
@@ -180,7 +184,9 @@ data class GlassPalette(
     val accentColor: Int,
     val accentSecondary: Int,
     val trackColor: Int,
-    val pillSurface: Int
+    val pillSurface: Int,
+    val contrastScrimColor: Int = Color.TRANSPARENT,
+    val contrastRatioPrimary: Double = 7.0
 )
 
 object GlassPaletteResolver {
@@ -287,45 +293,65 @@ object GlassPaletteResolver {
         val midAlpha = (topAlpha * if (isSmoked) 0.94f else 0.42f).coerceIn(0.08f, 0.88f)
         val botAlpha = (topAlpha * if (isSmoked) 1.05f else 0.72f).coerceIn(0.12f, 0.92f)
 
-        return if (effectiveDark) {
+        val backdropSample = SmartContrastEngine.averageRgb(
+            listOf(wallPreset.baseStart, wallPreset.baseEnd, wallPreset.orb1, wallPreset.orb2)
+        )
+        val rawFillTop = withAlpha(tintedTop, topAlpha)
+        val rawFillBottom = withAlpha(tintedBottom, botAlpha)
+        val decision = if (config.smartContrastEnabled || config.highContrastGlass) {
+            SmartContrastEngine.resolveDecision(
+                backdropArgb = backdropSample,
+                glassFillArgb = withAlpha(tintedTop, ((topAlpha + botAlpha) * 0.5f).coerceIn(0f, 1f)),
+                readabilityProtection = config.smartContrastEnabled,
+                highContrastGlass = config.highContrastGlass
+            )
+        } else null
+
+        val useDarkInkPalette = decision?.isLightBackdrop ?: !effectiveDark
+
+        return if (!useDarkInkPalette) {
             GlassPalette(
                 isDark = true,
-                fillTop = withAlpha(tintedTop, topAlpha),
+                fillTop = rawFillTop,
                 fillMid = withAlpha(tintedTop, midAlpha),
-                fillBottom = withAlpha(tintedBottom, botAlpha),
+                fillBottom = rawFillBottom,
                 sheenColor = withAlpha(Color.WHITE, (if (isSmoked) 0.14f else 0.22f) * spec),
                 rimBright = withAlpha(if (isSmoked) Color.parseColor("#E5F7FF") else Color.WHITE, (if (isSmoked) 0.52f else 0.68f) * spec),
                 rimSubtle = withAlpha(Color.WHITE, (if (isSmoked) 0.22f else 0.30f) * spec),
                 rimBottom = withAlpha(Color.parseColor("#BAE2E0"), 0.34f * spec),
                 innerBevel = withAlpha(Color.WHITE, (if (isSmoked) 0.34f else 0.52f) * spec),
                 shadowColor = withAlpha(Color.parseColor("#071A37"), if (isSmoked) 0.44f else 0.28f),
-                primaryText = Color.parseColor("#F7FAFF"),
-                secondaryText = Color.parseColor("#D7E5F4"),
-                tertiaryText = Color.argb(182, 215, 229, 244),
+                primaryText = decision?.primaryTextColor ?: Color.parseColor("#F7FAFF"),
+                secondaryText = decision?.secondaryTextColor ?: Color.parseColor("#D7E5F4"),
+                tertiaryText = decision?.tertiaryTextColor ?: Color.argb(182, 215, 229, 244),
                 accentColor = resolvedAccent,
                 accentSecondary = resolvedSecondary,
                 trackColor = Color.argb(46, 255, 255, 255),
-                pillSurface = Color.argb(30, 255, 255, 255)
+                pillSurface = Color.argb(30, 255, 255, 255),
+                contrastScrimColor = decision?.scrimColor ?: Color.TRANSPARENT,
+                contrastRatioPrimary = decision?.contrastRatioPrimary ?: 7.0
             )
         } else {
             GlassPalette(
                 isDark = false,
-                fillTop = withAlpha(tintedTop, topAlpha),
+                fillTop = rawFillTop,
                 fillMid = withAlpha(tintedTop, midAlpha),
-                fillBottom = withAlpha(tintedBottom, botAlpha),
+                fillBottom = rawFillBottom,
                 sheenColor = withAlpha(Color.WHITE, 0.48f * spec),
                 rimBright = withAlpha(Color.WHITE, 0.90f * spec),
                 rimSubtle = withAlpha(Color.WHITE, 0.56f * spec),
                 rimBottom = withAlpha(Color.rgb(219, 248, 242), 0.62f * spec),
                 innerBevel = withAlpha(Color.WHITE, 0.72f * spec),
                 shadowColor = withAlpha(Color.parseColor("#0E4265"), 0.18f),
-                primaryText = Color.parseColor("#102D46"),
-                secondaryText = Color.parseColor("#2D4D68"),
-                tertiaryText = Color.argb(176, 45, 77, 104),
+                primaryText = decision?.primaryTextColor ?: Color.parseColor("#102D46"),
+                secondaryText = decision?.secondaryTextColor ?: Color.parseColor("#2D4D68"),
+                tertiaryText = decision?.tertiaryTextColor ?: Color.argb(176, 45, 77, 104),
                 accentColor = if (config.accentKey == "Dynamic" || config.accentKey == "Mint") Color.parseColor("#156B5D") else resolvedAccent,
                 accentSecondary = resolvedSecondary,
                 trackColor = Color.argb(38, 16, 45, 70),
-                pillSurface = Color.argb(74, 255, 255, 255)
+                pillSurface = Color.argb(74, 255, 255, 255),
+                contrastScrimColor = decision?.scrimColor ?: Color.TRANSPARENT,
+                contrastRatioPrimary = decision?.contrastRatioPrimary ?: 7.0
             )
         }
     }
