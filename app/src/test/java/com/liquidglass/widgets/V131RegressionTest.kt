@@ -426,4 +426,55 @@ class V131RegressionTest {
         assertNull(legacyCfg.customMeshSignature)
         assertEquals(35, WidgetRegistry.count)
     }
+
+    @Test
+    fun stepCounterCarryOverIncrementsAccuratelyAfterReboot() = runTest {
+        // Pre-reboot: 1200 steps accumulated on 2026-12-26
+        val preBoot = com.liquidglass.widgets.core.data.StepCounterState(
+            dateKey = "2026-12-26", baseline = 1000L, todaySteps = 1200L, carryOverSteps = 0L
+        )
+        // Simulate BOOT_COMPLETED marker (-1L) preserving carry-over
+        val postBootMarker = preBoot.copy(baseline = -1L, carryOverSteps = 1200L)
+        // First sensor reading after reboot (counter reset to 50)
+        val afterBoot1 = com.liquidglass.widgets.core.data.StepRepository.computeDailyState(
+            postBootMarker, "2026-12-26", rawCounterValue = 50L
+        )
+        assertEquals(50L, afterBoot1.baseline)
+        assertEquals(1200L, afterBoot1.todaySteps)
+        assertEquals(1200L, afterBoot1.carryOverSteps)
+
+        // Subsequent walk of +200 steps (raw = 250) MUST climb to 1400 immediately
+        val afterBoot2 = com.liquidglass.widgets.core.data.StepRepository.computeDailyState(
+            afterBoot1, "2026-12-26", rawCounterValue = 250L
+        )
+        assertEquals(1400L, afterBoot2.todaySteps)
+
+        // Unexpected counter drop without BOOT_COMPLETED (raw = 40) preserves 1400 and adds 40
+        val unexpectedDrop = com.liquidglass.widgets.core.data.StepRepository.computeDailyState(
+            afterBoot2, "2026-12-26", rawCounterValue = 40L
+        )
+        assertEquals(1440L, unexpectedDrop.todaySteps)
+        assertEquals(1440L, unexpectedDrop.carryOverSteps)
+        val afterDropWalk = com.liquidglass.widgets.core.data.StepRepository.computeDailyState(
+            unexpectedDrop, "2026-12-26", rawCounterValue = 140L
+        )
+        assertEquals(1540L, afterDropWalk.todaySteps)
+
+        // New calendar day resets carryOver and todaySteps cleanly to 0
+        val nextDay = com.liquidglass.widgets.core.data.StepRepository.computeDailyState(
+            afterDropWalk, "2026-12-27", rawCounterValue = 5000L
+        )
+        assertEquals(0L, nextDay.todaySteps)
+        assertEquals(0L, nextDay.carryOverSteps)
+        assertEquals(5000L, nextDay.baseline)
+    }
+
+    @Test
+    fun dynamicUserAgentMatchesBuildConfigVersion() {
+        val ua = com.liquidglass.widgets.core.data.ExternalApiInfo.USER_AGENT
+        assertTrue(
+            "Expected User-Agent to start with Glasora/${BuildConfig.VERSION_NAME}, got $ua",
+            ua.startsWith("Glasora/${BuildConfig.VERSION_NAME} ")
+        )
+    }
 }

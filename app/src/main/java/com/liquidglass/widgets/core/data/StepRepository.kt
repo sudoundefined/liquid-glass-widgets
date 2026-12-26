@@ -26,6 +26,13 @@ data class StepSummary(
     val progress: Float get() = if (goal > 0L) (steps.toFloat() / goal.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
+data class StepCounterState(
+    val dateKey: String,
+    val baseline: Long,
+    val todaySteps: Long,
+    val carryOverSteps: Long = 0L
+)
+
 /**
  * Reads today's step count exclusively from the on-device hardware Sensor.TYPE_STEP_COUNTER
  * (Health Connect deferred beyond v1.0 pending Play Health apps eligibility).
@@ -36,7 +43,38 @@ class StepRepository(
 ) {
     companion object {
         /**
-         * Pure delta helper handling day rollover and post-reboot counter resets.
+         * Pure delta helper preserving pre-reboot same-day steps AND incrementing accurately
+         * on subsequent post-reboot sensor readings via [StepCounterState.carryOverSteps].
+         */
+        fun computeDailyState(
+            state: StepCounterState,
+            todayDate: String,
+            rawCounterValue: Long
+        ): StepCounterState {
+            val safeRaw = rawCounterValue.coerceAtLeast(0L)
+            // New calendar day -> reset baseline, carry-over, and count to 0
+            if (state.dateKey != todayDate) {
+                return StepCounterState(todayDate, safeRaw, 0L, 0L)
+            }
+            // First reading after same-day BOOT_COMPLETED -> anchor baseline at safeRaw and keep carry-over
+            if (state.baseline < 0L) {
+                val carry = maxOf(state.carryOverSteps, state.todaySteps).coerceAtLeast(0L)
+                return StepCounterState(todayDate, safeRaw, carry, carry)
+            }
+            // Hardware counter dropped unexpectedly below baseline (reboot without BOOT_COMPLETED)
+            return if (safeRaw < state.baseline) {
+                val carry = state.todaySteps.coerceAtLeast(state.carryOverSteps).coerceAtLeast(0L)
+                val updated = (carry + safeRaw).coerceAtLeast(0L)
+                StepCounterState(todayDate, safeRaw, updated, updated)
+            } else {
+                val delta = (safeRaw - state.baseline).coerceAtLeast(0L)
+                val total = (state.carryOverSteps.coerceAtLeast(0L) + delta).coerceAtLeast(state.todaySteps)
+                StepCounterState(todayDate, state.baseline, total, state.carryOverSteps.coerceAtLeast(0L))
+            }
+        }
+
+        /**
+         * Backward-compatible 3-tuple wrapper kept for existing callers/tests.
          */
         fun computeDailySteps(
             storedDate: String,
@@ -45,22 +83,12 @@ class StepRepository(
             todayDate: String,
             rawCounterValue: Long
         ): Triple<String, Long, Long> {
-            // New calendar day -> reset baseline and count to 0
-            if (storedDate != todayDate) {
-                return Triple(todayDate, rawCounterValue, 0L)
-            }
-            // Post-reboot reset on the same day -> preserve pre-reboot steps without double-counting
-            if (storedBaseline < 0L) {
-                return Triple(todayDate, rawCounterValue, storedToday.coerceAtLeast(0L))
-            }
-            // Reboot occurred -> hardware counter reset below previous baseline
-            return if (rawCounterValue < storedBaseline) {
-                val updated = (storedToday + rawCounterValue).coerceAtLeast(0L)
-                Triple(todayDate, rawCounterValue, updated)
-            } else {
-                val delta = (rawCounterValue - storedBaseline).coerceAtLeast(storedToday)
-                Triple(todayDate, storedBaseline, delta)
-            }
+            val next = computeDailyState(
+                StepCounterState(storedDate, storedBaseline, storedToday, carryOverSteps = 0L),
+                todayDate,
+                rawCounterValue
+            )
+            return Triple(next.dateKey, next.baseline, next.todaySteps)
         }
     }
 
@@ -73,23 +101,30 @@ class StepRepository(
         }
 
         val todayKey = LocalDate.now().toString()
-        val (sDate, sBase, sToday) = prefs.getStepSensorState()
+        val current = prefs.getStepCounterState()
         val raw = readSingleHardwareStepCounter()
         if (raw == null) {
-            val shown = if (sDate == todayKey) sToday else 0L
+            val shown = if (current.dateKey == todayKey) current.todaySteps else 0L
             return@withContext StepSummary(steps = shown, goal = goal, sourceLabel = "Sensor")
         }
 
-        val (newDate, newBase, newToday) = computeDailySteps(sDate, sBase, sToday, todayKey, raw)
-        prefs.saveStepSensorState(newDate, newBase, newToday)
-        StepSummary(steps = newToday, goal = goal, sourceLabel = "Sensor")
+        val next = computeDailyState(current, todayKey, raw)
+        prefs.saveStepCounterState(next)
+        StepSummary(steps = next.todaySteps, goal = goal, sourceLabel = "Sensor")
     }
 
     suspend fun resetBaselineAfterBoot() {
         val todayKey = LocalDate.now().toString()
-        val (storedDate, _, sToday) = prefs.getStepSensorState()
-        val keepToday = if (storedDate == todayKey) sToday else 0L
-        prefs.saveStepSensorState(todayKey, -1L, keepToday)
+        val current = prefs.getStepCounterState()
+        val keepToday = if (current.dateKey == todayKey) current.todaySteps.coerceAtLeast(0L) else 0L
+        prefs.saveStepCounterState(
+            StepCounterState(
+                dateKey = todayKey,
+                baseline = -1L,
+                todaySteps = keepToday,
+                carryOverSteps = keepToday
+            )
+        )
     }
 
     fun hasStepSensor(): Boolean {

@@ -3,19 +3,20 @@
 > *Your screen, in a new light.*  
 > A premium, privacy-first Android home-screen personalization studio.
 
-Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.2.0`, `versionCode = 3`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
+Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.3.1`, `versionCode = 5`, **`main`**) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
 
-See [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) for official brand identity, naming conventions, icon specifications, and the pre-release trademark verification notice.
+- **Direct QA Download:** [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) *(debug-signed sideload only, not for Google Play)*
+- **Brand Guidelines:** [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) *(pre-release trademark & Play Store name availability check pending)*
+- **Full Summaries:** [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## What's New in `v1.2.0` (Stabilization Release)
+## Highlights (`v1.3.1`)
 
-- **Honest data states everywhere:** Zero fabricated weather, currency, battery, RAM, storage, or hydration defaults; explicit `FRESH`, `STALE`, `UNAVAILABLE`, `ERROR`, and `PERMISSION_REQUIRED` states.
-- **Privacy tightened:** `ACCESS_FINE_LOCATION` removed entirely — optional weather auto-location uses **`ACCESS_COARSE_LOCATION`** only, with full manual city search fallback.
-- **Strict cache identity & background networking:** Weather caches key by resolved coordinates/city; widget refresh taps enqueue expedited WorkManager jobs instead of fetching HTTP in `BroadcastReceiver`.
-- **Instance-scoped state & editing:** Independent per-widget state for Tasks, Notes, Pomodoro, and Glasora Stack; editable Tasks & Notes + Surface Finish override in `WidgetConfigActivity`; ownership validation for `appWidgetId`s; real launcher `WidgetPinReceiver` callback.
-- **Security & atomic backups:** Size-capped, strictly validated `v2` JSON backup (`v1` compatible) with single-transaction atomic DataStore restore.
-- **Android 15/16 readiness:** Safe DND/Auto-Rotate toggles (`ToggleResult`, zero background `startActivity` crashes), live `<TextClock>` World Clock with accurate half-hour UTC offsets, `GlassBitmapCache` (12 MB LRU + `onTrimMemory`), and reactive `ContentObserver` reduced motion.
-- **Non-destructive Studio:** `StudioViewModel` holds an in-memory draft with **20-step Undo/Redo**, Discard, `48dp` touch targets, and `Dynamic` Material You accent fix.
+- **Native Custom Builder 2.0 (`CustomBuilderWidget.kt`):** Declarative multi-template block renderer (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`) with H/V layouts, alignment, padding, spacing, typography, material/accent overrides, safe `content://` photos, and tap actions directly in `RemoteViews`.
+- **Independent Multi-City Weather:** Verified Open-Meteo city geocoding search, isolated per-instance caches, and deduplicated `WeatherSyncWorker` sync — never substitutes global weather under a different city label.
+- **My Widgets 2.0 & Safe Duplicate-Pin:** Instance manager with custom names, search, category filters, 4-tier inheritance pill (`INSTANCE_OVERRIDE` → `WIDGET_TYPE_DEFAULT` → `GLOBAL_THEME` → `APP_DEFAULT`), separated `Req`/`Fetch`/`Render` timestamps, and pin-success-only cloning (`WidgetPinReceiver.kt`).
+- **Glasora Smart Contrast & Mesh Wallpaper Studio:** WCAG 2.1 adaptive scrim solver measuring primary, secondary, and accent contrast (honest `Unmeasured · Off` when disabled); interactive draggable mesh nodes with content-signature cache invalidation, Photo Picker color extraction, and SAF PNG export.
+- **Glasora Collections (6 Curated Setups + JSON):** `Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, and `Arctic` with separate **Apply glass theme** and **Set system wallpaper** actions.
+- **Hardened & Honest Architecture:** `SafeImageDecoder` (`content://`-only, bounds pre-decode, dynamic `inSampleSize`), atomic **Backup `v3`** (`256 KB` cap, `v1`–`v3` compatible), intentional **Clear all** empty states for Tasks & Notes, post-reboot step counter `carryOverSteps` fix, dynamic `BuildConfig.VERSION_NAME` `User-Agent`, zero `ACCESS_FINE_LOCATION`, zero `QUERY_ALL_PACKAGES`, and zero WebViews.
 
 ## Product Naming
 
@@ -25,7 +26,7 @@ See [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) for official brand identity, nami
 - **Glasora Stack** — Rotating multi-slide smart widget (independent per instance)
 - **Glasora Themes** — Saved themes, presets, QR sharing & wallpaper-matched palettes
 - **Glasora Bedside** — Landscape dim night clock & Quick Settings tile
-- **Glasora Pro** — Reserved future tier naming (zero fake payment bypasses; all 35 widgets have free starter access)
+- **Glasora Pro** — Reserved future tier naming (disabled pending Play Console SKUs & commercial licensing; zero fake unlocks)
 
 ## Build & Verify (Kotlin / Compose — API 36)
 
@@ -41,13 +42,19 @@ Install the debug QA build on an Android 14+ device:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> **Note:** Production `.aab` builds (`bundleRelease`) require valid signing secrets (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) and fail loudly if missing — debug keys are never used for production.
+> **Signing note:** Production `.aab` builds (`bundleRelease`) require `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` secrets and fail loudly if missing. Optional `QA_STORE_*` env vars enable a stable sideload QA upgrade certificate for `debug` builds without weakening the production signing gate.
 
-## Widget Lineup (35 Kotlin Providers)
+## Widget Lineup (35 Native Providers — Frozen)
 
-- **Time & Date (4):** Analog Clock, Digital Pill Clock, World Clock (`TextClock` live zones), Flip Clock & Minimal Date
-- **Weather (7):** Current Weather, Hourly Forecast (6h), 5-Day Forecast, UV & Air Quality, Sun & Moon Arc, Rain Radar, City Compare (`Open-Meteo` keyless API, configurable 2nd city)
-- **System & Battery (5):** Battery Rings, Storage Gauge, RAM Monitor, Quick Toggles (API 35+ safe DND), Network Status (`ConnectivityManager` + `TrafficStats` delta)
-- **Health & Lifestyle (6):** Step Counter (on-device `TYPE_STEP_COUNTER`), Water & Habit Tracker, Glass Photo Frame, Daily Quotes, Event Countdown, 4-7-8 Breathing
-- **Smart Utility (5):** Interactive Glass Calculator, Screen Time (`UsageStatsManager`), Wi-Fi & Mobile Data Usage (`NetworkStatsManager`), Currency & Unit Converter, Shortcuts Dock
-- **Productivity, Media, Smart & Custom (8):** Glasora Stack, Tasks Checklist (editable per widget), Glass Notes (editable per widget), Pomodoro Timer, Agenda Shortcut (zero-perm Calendar launch), Expense Ring (dynamic ISO currency), Media Player (zero-perm `AudioManager`), Custom Card (`CustomBuilderWidget` template + per-widget text scale)
+- **Time & Date (4):** Analog Clock, Digital Pill Clock, World Clock (`<TextClock>` live zones), Flip Clock & Minimal Date
+- **Weather (7):** Current Weather (verified multi-city + dedup), Hourly Forecast (6h), 5-Day Forecast, UV & Air Quality, Sun & Moon Arc, Rain Radar, City Compare
+- **System & Battery (5):** Battery Rings, Storage Gauge, RAM Monitor, Quick Toggles (API 35+ safe DND), Network Status
+- **Health & Lifestyle (6):** Step Counter (`TYPE_STEP_COUNTER` + reboot `carryOverSteps`), Water & Habit Tracker, Glass Photo Frame (`SafeImageDecoder`), Daily Quotes, Event Countdown, 4–7–8 Breathing
+- **Smart Utility (5):** Interactive Glass Calculator, Screen Time, Data Usage, Currency & Unit Converter (Frankfurter v2 / `open.er-api.com`), Shortcuts Dock
+- **Productivity, Media, Smart & Custom (8):** Glasora Stack, Tasks Checklist (Clear all + empty state), Glass Notes (Clear all + empty state), Pomodoro Timer, Agenda Shortcut, Expense Ring, Media Player, Custom Card (native Builder 2.0)
+
+## Documentation Map
+
+- **Active Reports:** [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) · [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md) · [UPDATED_WIDGET_PARITY_REPORT.md](UPDATED_WIDGET_PARITY_REPORT.md) · [REGRESSION_TEST_REPORT.md](REGRESSION_TEST_REPORT.md) · [REGRESSION_TEST_MATRIX.md](REGRESSION_TEST_MATRIX.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [SECURITY_REVIEW.md](SECURITY_REVIEW.md) · [SECURITY_PRIVACY_AUDIT.md](SECURITY_PRIVACY_AUDIT.md) · [LINT_TRIAGE.md](LINT_TRIAGE.md) · [PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md) · [PLAY_STORE_CHECKLIST.md](PLAY_STORE_CHECKLIST.md)
+- **Play Store Assets:** [play_store/PLAY_STORE_LISTING.md](play_store/PLAY_STORE_LISTING.md) · [play_store/PRIVACY_POLICY.md](play_store/PRIVACY_POLICY.md) · `play_store/glasora_icon_512.png`
+- **Historical Archive:** [`docs/archive/`](docs/archive/)

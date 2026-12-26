@@ -50,6 +50,7 @@
 - **Backup & Restore `v3` (`256 KB` cap):** Backward-compatible with `v1`–`v2`; covers custom collections, Builder V2 templates, custom mesh specs, active mesh ID, and widget-type defaults atomically.
 - **Empty Tasks/Notes & Collections Wallpaper:** Explicit **Clear all** actions with honest empty widget states (`TASKS · EMPTY`, `GLASS NOTE · EMPTY`); separated **Set system wallpaper** (`WallpaperManager.setBitmap` on `Dispatchers.IO`) from **Apply glass theme** in `CollectionsScreen`.
 - **`SafeImageDecoder.kt`:** `content://`-only scheme enforcement, `inJustDecodeBounds` pre-decode, dynamic power-of-2 `inSampleSize`, `1024px` cap, safe exception handling, and intermediate bitmap recycling.
+- **Post-merge `v1.3.1` hygiene & fixes:** Fixed post-reboot same-day step increments via `StepRepository.carryOverSteps` (`Keys.STEP_CARRY_OVER`), switched `ExternalApiInfo.USER_AGENT` to dynamic `BuildConfig.VERSION_NAME`, archived 5 superseded milestone reports into [`docs/archive/`](docs/archive/), and removed obsolete `scripts/download_inter_fonts.sh`.
 
 ### `v1.3.0` — Advanced Personalization (merged in PR #9)
 - My Widgets 2.0, 4-tier `ConfigHierarchyResolver`, `SmartContrastEngine` (`192`-combo WCAG matrix), 6 curated Glasora Collections + JSON validator, Custom Builder 2.0 editor & schema, Glass Studio Pro controls & presets, interactive Mesh Wallpaper Studio, and canonical Frankfurter v2 (`api.frankfurter.dev`).
