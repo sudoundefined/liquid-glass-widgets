@@ -45,9 +45,13 @@ class StepRepository(
             todayDate: String,
             rawCounterValue: Long
         ): Triple<String, Long, Long> {
-            // New calendar day -> reset baseline to current hardware reading
-            if (storedDate != todayDate || storedBaseline < 0L) {
+            // New calendar day -> reset baseline and count to 0
+            if (storedDate != todayDate) {
                 return Triple(todayDate, rawCounterValue, 0L)
+            }
+            // Post-reboot reset on the same day -> preserve pre-reboot steps without double-counting
+            if (storedBaseline < 0L) {
+                return Triple(todayDate, rawCounterValue, storedToday.coerceAtLeast(0L))
             }
             // Reboot occurred -> hardware counter reset below previous baseline
             return if (rawCounterValue < storedBaseline) {

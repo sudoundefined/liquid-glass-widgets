@@ -154,17 +154,28 @@ class V12StabilizationTest {
     }
 
     @Test
-    fun stepBaselineResetAfterBootDoesNotDoubleCount() {
-        val (date, base, steps) = StepRepository.computeDailySteps(
+    fun stepBaselineResetAfterBootPreservesSameDayStepsAndResetsNewDay() {
+        val (sameDate, sameBase, sameSteps) = StepRepository.computeDailySteps(
             storedDate = "2026-12-26",
             storedBaseline = -1L,
             storedToday = 1200L,
             todayDate = "2026-12-26",
-            rawCounterValue = 5000L
+            rawCounterValue = 50L
         )
-        assertEquals("2026-12-26", date)
-        assertEquals(5000L, base)
-        assertEquals(0L, steps)
+        assertEquals("2026-12-26", sameDate)
+        assertEquals(50L, sameBase)
+        assertEquals(1200L, sameSteps)
+
+        val (nextDate, nextBase, nextSteps) = StepRepository.computeDailySteps(
+            storedDate = "2026-12-25",
+            storedBaseline = -1L,
+            storedToday = 1200L,
+            todayDate = "2026-12-26",
+            rawCounterValue = 50L
+        )
+        assertEquals("2026-12-26", nextDate)
+        assertEquals(50L, nextBase)
+        assertEquals(0L, nextSteps)
     }
 
     @Test

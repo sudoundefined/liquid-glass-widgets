@@ -51,7 +51,7 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
         rv.setImageViewBitmap(
             R.id.ua_ring_uv,
             CanvasGaugeRenderer.renderRing(
-                156, uvFrac, if (snap.hasData) String.format("%.0f", snap.uvIndex) else "—", "UV",
+                156, uvFrac, if (snap.hasData) String.format(java.util.Locale.US, "%.0f", snap.uvIndex) else "—", "UV",
                 Color.parseColor("#FFD371"), Color.parseColor("#FF9F0A"), palette, filledCore = true
             )
         )

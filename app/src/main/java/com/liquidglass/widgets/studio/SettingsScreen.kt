@@ -120,7 +120,7 @@ fun SettingsScreen(
     var city2Results by remember { mutableStateOf<List<GeoCity>>(emptyList()) }
     var showDiagnosticsDialog by remember { mutableStateOf(false) }
     var diagnosticsText by remember { mutableStateOf("") }
-    var cacheMb by remember { mutableStateOf(ProceduralWallpaperGenerator.estimatedCacheMb()) }
+    var cacheMb by remember { mutableIntStateOf(ProceduralWallpaperGenerator.estimatedCacheMb()) }
     var permTick by remember { mutableIntStateOf(0) }
     var pendingBackup by remember { mutableStateOf<LiquidGlassBackupPayload?>(null) }
 

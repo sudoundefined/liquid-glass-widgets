@@ -66,7 +66,7 @@ fun InstalledWidgetsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var instances by remember { mutableStateOf<List<InstalledInstanceItem>>(emptyList()) }
-    var reloadTick by remember { mutableStateOf(0) }
+    var reloadTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     LaunchedEffect(reloadTick) {
         val mgr = AppWidgetManager.getInstance(context)

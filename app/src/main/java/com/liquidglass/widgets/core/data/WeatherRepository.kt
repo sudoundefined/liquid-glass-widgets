@@ -360,7 +360,18 @@ class WeatherRepository(
         return try {
             val code = conn.responseCode
             if (code !in 200..299) throw IllegalStateException("HTTP $code")
-            conn.inputStream.bufferedReader().use { it.readText() }
+            val maxChars = 512 * 1024
+            conn.inputStream.bufferedReader().use { reader ->
+                val buf = CharArray(maxChars + 1)
+                var total = 0
+                while (total < buf.size) {
+                    val read = reader.read(buf, total, buf.size - total)
+                    if (read <= 0) break
+                    total += read
+                }
+                if (total > maxChars) throw IllegalStateException("Response too large")
+                String(buf, 0, total)
+            }
         } finally {
             conn.disconnect()
         }

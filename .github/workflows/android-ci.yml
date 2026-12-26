@@ -386,7 +386,7 @@ jobs:
           disk-size: 4G
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
-          script: bash scripts/emulator_smoke.sh /tmp/ci-artifacts /tmp/emu-screenshots com.liquidglass.widgets 35
+          script: bash scripts/emulator_smoke.sh /tmp/ci-artifacts /tmp/emu-screenshots auto 35
 
       - name: Upload emulator screenshots artifact (API ${{ matrix.api_level }})
         if: always()

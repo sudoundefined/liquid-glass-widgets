@@ -1,6 +1,5 @@
 package com.liquidglass.widgets.studio
 
-import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -139,7 +138,7 @@ fun LiquidGlassStudioTheme(
     }
     val context = LocalContext.current
     val baseScheme = if (useDark) PrismaticColors.DarkColorScheme else PrismaticColors.LightColorScheme
-    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val colorScheme = if (dynamicColor) {
         val dyn = if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         baseScheme.copy(
             primary = dyn.primary,
@@ -154,7 +153,7 @@ fun LiquidGlassStudioTheme(
     }
 
     val baseExtra = if (useDark) DarkExtraColors else LightExtraColors
-    val extra = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val extra = if (dynamicColor) {
         baseExtra.copy(
             mint = colorScheme.primary,
             onMint = colorScheme.onPrimary,
