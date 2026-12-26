@@ -32,6 +32,7 @@
 - **Backup & Restore `v3` (`256 KB` cap):** Backward-compatible with `v1`/`v2`; adds custom collections, Builder V2 templates, custom mesh specs, active mesh ID, and widget-type defaults.
 - **Intentional Empty Lists & System Wallpaper Action:** Explicit **Clear all** actions for Tasks & Notes with honest empty widget states; dedicated **Set system wallpaper** action separated from **Apply glass theme** in Collections.
 - **Hardened Image Decoding (`SafeImageDecoder.kt`):** `content://`-only scheme check, `inJustDecodeBounds` pre-decode, dynamic power-of-2 `inSampleSize`, `1024px` cap, safe exception handling, and intermediate bitmap recycling.
+- **Post-reboot step increments & dynamic `User-Agent`:** Added `StepRepository.carryOverSteps` so same-day steps continue incrementing accurately after reboot, and switched `ExternalApiInfo.USER_AGENT` to derive dynamically from `BuildConfig.VERSION_NAME`.
 
 ---
 

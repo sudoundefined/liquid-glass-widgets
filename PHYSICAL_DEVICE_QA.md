@@ -1,8 +1,8 @@
-# Glasora `v1.2.0` — Physical Device QA Guide (All 35 Widgets + Core Flows)
+# Glasora `v1.3.1` — Physical Device QA Guide (All 35 Widgets + Core Flows)
 
-> **Important:** Automated API 34/35/36 emulator smoke tests do **NOT** certify physical-device behavior. Run this checklist on real hardware (recommended: **Pixel Launcher**, **Samsung One UI Home**, and **Nova Launcher** on Android 14–16) before merging to `main` or publishing to Google Play.
+> **Important:** Automated API 34/35/36 emulator smoke tests do **NOT** certify physical-device behavior. Run this checklist on real hardware (recommended: **Pixel Launcher**, **Samsung One UI Home**, and **Nova Launcher** on Android 14–16) before publishing to Google Play.
 
-**Test Build:** `Glasora-v1.2.0-qa1.apk` (or latest RC APK) · **Package:** `com.liquidglass.widgets` · **Version:** `1.2.0` (`versionCode = 3`)
+**Test Build:** `Glasora-v1.3.1-qa1.apk` (or latest `main` CI APK) · **Package:** `com.liquidglass.widgets` · **Version:** `1.3.1` (`versionCode = 5`)
 
 ---
 
@@ -16,9 +16,9 @@
 | `QA-APP-04` | Reactive reduced motion & large font | While app is open, set Developer Options **Animator duration scale = 0** and Display **Font size = Largest (~1.3×)**. | Carousels & pills snap instantly **without restarting app**; no clipped buttons or overlapping labels. | Pending |
 | `QA-APP-05` | TalkBack & keyboard navigation | Enable TalkBack (or attach Bluetooth keyboard) → traverse Home, Library, Detail, Studio, Settings. | Logical focus order, `48dp` minimum targets, readable labels, `Left`/`Right` steps carousels. | Pending |
 | `QA-APP-06` | Permission denial & coarse-only location | Open **App Info → Permissions → Location** → deny all optional permissions → browse app & refresh widgets. | **Only** Approximate location offered (no precise toggle). App runs cleanly with honest permission-required prompts. | Pending |
-| `QA-APP-07` | Atomic `v2` backup & corrupt import | Export JSON backup → modify theme → import (Merge & Replace) → try importing `{bad` JSON. | Valid backup restores atomically; invalid JSON fails cleanly without wiping existing prefs. | Pending |
-| `QA-APP-08` | Widget pin callback & orphan cleanup | Pin a widget via Widget Detail → open **Installed Widgets** sheet → remove widget from launcher → reopen Diagnostics. | Placed instance appears after launcher confirmation; orphan overrides prune cleanly. | Pending |
-| `QA-APP-09` | Reboot & timezone change | Walk a few steps, start a Pomodoro, note World Clock → reboot phone & change system timezone temporarily. | Step count preserves same-day pre-reboot steps (note: check step increment behavior right after reboot); WorkManager reschedules; clocks/dates update immediately. | Pending |
+| `QA-APP-07` | Atomic `v3` backup & corrupt import | Export JSON backup → modify theme/collection/template/mesh → import (Merge & Replace) → try importing `{bad` JSON. | Valid `v3` (and legacy `v1`/`v2`) backup restores atomically; invalid JSON fails cleanly without wiping existing prefs. | Pending |
+| `QA-APP-08` | Widget pin callback & duplicate-pin | Pin a widget via Widget Detail → **My Widgets 2.0 → Duplicate & pin** → cancel once, confirm once → remove widget from launcher → reopen Diagnostics. | Canceled pin copies nothing; confirmed duplicate copies config & content to the new owned ID; orphan overrides prune cleanly. | Pending |
+| `QA-APP-09` | Reboot & timezone change | Walk a few steps, start a Pomodoro, note World Clock → reboot phone → walk more steps same day → change system timezone temporarily. | Step count preserves pre-reboot steps AND continues incrementing accurately (`carryOverSteps`); WorkManager reschedules; clocks/dates update immediately. | Pending |
 
 ---
 

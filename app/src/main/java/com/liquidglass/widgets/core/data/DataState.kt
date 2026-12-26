@@ -56,7 +56,8 @@ object DataStateResolver {
 }
 
 object ExternalApiInfo {
-    const val USER_AGENT = "Glasora/1.3.0 (+https://github.com/sudoundefined/liquid-glass-widgets)"
+    val USER_AGENT: String
+        get() = "Glasora/${com.liquidglass.widgets.BuildConfig.VERSION_NAME} (+https://github.com/sudoundefined/liquid-glass-widgets)"
     const val WEATHER_ATTRIBUTION = "Weather & Air Quality: Open-Meteo (CC BY 4.0, non-commercial free tier) & CAMS ENSEMBLE"
     const val CURRENCY_ATTRIBUTION = "Rates By Exchange Rate API (open.er-api.com) & Frankfurter (MIT / ECB reference rates)"
     const val FONTS_ATTRIBUTION = "Typography: Manrope & Roboto Flex (SIL Open Font License 1.1)"

@@ -23,6 +23,12 @@
 - **Emulator QA (`#51931832288`):** **API 34, 35, and 36 ALL PASS** (`35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs).
 - **Reports added:** `V1_3_1_COMPLETION_REPORT.md`, `UPDATED_WIDGET_PARITY_REPORT.md`, `REGRESSION_TEST_REPORT.md`.
 
+### Post-Merge Cleanup & Fixes (`main`, keeping `v1.3.1` / `versionCode = 5`)
+- **Post-reboot same-day step increments (`StepRepository.kt`, `GlassPreferencesRepository.kt`):** Added `StepCounterState.carryOverSteps` (`Keys.STEP_CARRY_OVER`) so steps continue climbing immediately after `BOOT_COMPLETED` or unexpected counter resets on the same day.
+- **Dynamic HTTP `User-Agent` (`DataState.kt`):** `ExternalApiInfo.USER_AGENT` now reads `BuildConfig.VERSION_NAME` dynamically instead of a hardcoded version string.
+- **Regression tests (`V131RegressionTest.kt`):** Added `stepCounterCarryOverIncrementsAccuratelyAfterReboot` and `dynamicUserAgentMatchesBuildConfigVersion`.
+- **Documentation & repo hygiene:** Archived 5 superseded milestone reports (`OPEN_UI_NIGHTLY.md`, `RELEASE_READINESS.md`, `V1_2_REGRESSION_REPORT.md`, `V1_3_IMPLEMENTATION_REPORT.md`, `WIDGET_PARITY_REPORT.md`) into [`docs/archive/`](docs/archive/); removed obsolete `scripts/download_inter_fonts.sh`; updated `README.md`, `PRODUCT_ROADMAP.md`, `LINT_TRIAGE.md`, `SECURITY_PRIVACY_AUDIT.md`, `REGRESSION_TEST_MATRIX.md`, `PHYSICAL_DEVICE_QA.md`, `PROJECT_SUMMARY.md`, `PRODUCT_SUMMARY.md`, `PLAY_STORE_CHECKLIST.md`, `play_store/PLAY_STORE_LISTING.md`, and `play_store/PRIVACY_POLICY.md` to `v1.3.1` on `main`.
+
 ## `v1.3.0-qa1` — Advanced Personalization & Product Experience (2026-12-26, `feat/v1.3-personalization` @ `9675326`)
 
 ### Added

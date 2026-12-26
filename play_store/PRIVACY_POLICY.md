@@ -3,7 +3,7 @@
 **Effective Date:** December 26, 2026  
 **Working App Name:** Glasora (`Glasora: Glass Widgets` — pending final trademark & owner approval)  
 **Package ID:** `com.liquidglass.widgets`  
-**Version:** `1.2.0` (`versionCode = 3`)  
+**Version:** `1.3.1` (`versionCode = 5`)  
 **Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
 
 ## 1. Summary
@@ -15,8 +15,8 @@ Glasora is a privacy-first, ad-free Android 14+ home-screen personalization stud
 - **No developer-operated servers or cloud analytics.**
 - **No precise GPS (`ACCESS_FINE_LOCATION`) or background location permissions.**
 - **No Health Connect permission or cloud health sync.**
-- **Paid features (`Glasora Pro`) are currently disabled** — zero in-app purchases or payment collection in `v1.2.0`.
-- **Preferences, presets, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
+- **Paid features (`Glasora Pro`) are currently disabled** — zero in-app purchases or payment collection in `v1.3.1`.
+- **Preferences, presets, collections, custom card templates, mesh wallpapers, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
 
 ## 2. Information Accessed & How It Is Used
 
@@ -24,19 +24,19 @@ All sensitive permissions are **optional** and requested only when you enable th
 
 | Permission | Feature | Where Data Goes |
 | :--- | :--- | :--- |
-| **Approximate Location** (`ACCESS_COARSE_LOCATION` only) | Optionally auto-detecting your area for Weather, Hourly/5-Day Forecast, UV/AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — manual city search requires zero location permission. `ACCESS_FINE_LOCATION` and background location are **not** requested.)* | Coarse latitude/longitude are sent ephemerally over HTTPS directly from your device to Open-Meteo solely to return forecasts. Coordinates are **not** sent to the developer, stored on developer servers, or used for ads/profiling. |
+| **Approximate Location** (`ACCESS_COARSE_LOCATION` only) | Optionally auto-detecting your area for Weather, Hourly/5-Day Forecast, UV/AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — verified manual city search requires zero location permission. `ACCESS_FINE_LOCATION` and background location are **not** requested.)* | Coarse latitude/longitude are sent ephemerally over HTTPS directly from your device to Open-Meteo solely to return forecasts. Coordinates are **not** sent to the developer, stored on developer servers, or used for ads/profiling. |
 | **Bluetooth Connect** (`BLUETOOTH_CONNECT`) | Reading battery levels and display names of paired accessories in the Battery Rings widget. | Processed strictly on-device. |
 | **Activity Recognition** (`ACTIVITY_RECOGNITION`) | Counting daily steps using the on-device hardware `TYPE_STEP_COUNTER` sensor in the Step Counter widget. *(No Health Connect permission is requested.)* | Processed strictly on-device. |
 | **Usage Access** (`PACKAGE_USAGE_STATS`) | Showing daily Screen Time (top 3 apps) and Wi-Fi/mobile Data Usage inside those respective widgets. | Processed strictly on-device. |
 | **Do Not Disturb Policy** (`ACCESS_NOTIFICATION_POLICY`) | Toggling DND from the Quick Toggles widget (Android 15+ Modes/Zen restrictions respected). | System control only; no notification content is read. |
 | **Modify System Settings** (`WRITE_SETTINGS`) | Toggling auto-rotate from the Quick Toggles widget. | System control only. |
-| **Selected Photos** (Android Photo Picker — zero broad storage permission) | Displaying chosen images in the Photo Frame widget or calibrating wallpaper blur. | Processed strictly on-device. |
-| **Set Wallpaper / Boot Completed / Internet / Network State** | Applying generated wallpapers, restoring widgets/timers/baselines after reboot, checking connectivity, and fetching weather or currency rates. | Network requests go only to the keyless public endpoints listed in Section 3. |
+| **Selected Photos** (Android Photo Picker — zero broad storage permission) | Displaying chosen images in the Photo Frame, Custom Builder 2.0, local mesh color extraction, or wallpaper blur calibration. Decoded locally via `SafeImageDecoder` (`content://`-only, bounded dimensions). | Processed strictly on-device. |
+| **Set Wallpaper / Boot Completed / Internet / Network State** | Explicitly applying generated wallpapers (Collections / Wallpaper Studio), restoring widgets/timers/step carry-over after reboot, checking connectivity, and fetching weather or currency rates. | Network requests go only to the keyless public endpoints listed in Section 3. |
 | **Library-Merged WorkManager Permissions** (`WAKE_LOCK`, `FOREGROUND_SERVICE`) | Merged automatically by AndroidX WorkManager (`work-runtime-ktx`) solely for scheduled background sync jobs (weather, currency, step refresh, Pomodoro completion). No custom foreground service is declared by Glasora. | System scheduling only. |
 
 ## 3. Third-Party Public Data Endpoints, Licensing & Attribution
 
-When connected to the internet and using weather, city search, or currency widgets, the app sends direct HTTPS requests (no API keys, no user identifiers, `User-Agent: Glasora/1.2.0`) to:
+When connected to the internet and using weather, city search, or currency widgets, the app sends direct HTTPS requests (no API keys, no user identifiers, `User-Agent: Glasora/<version>`) to:
 
 1. **Open-Meteo — Weather, Air Quality & Geocoding**
    - Endpoints: `https://api.open-meteo.com`, `https://air-quality-api.open-meteo.com`, `https://geocoding-api.open-meteo.com`
@@ -45,7 +45,7 @@ When connected to the internet and using weather, city search, or currency widge
    - **Commercial Status:** Open-Meteo's free tier is **non-commercial only** (`<10,000` calls/day, `<5,000`/hour, `<600`/min). A commercial Open-Meteo subscription (`customer-api.open-meteo.com`) or alternative weather provider is required before commercial monetization.
 
 2. **Frankfurter — Primary Exchange Rates**
-   - Endpoint: `https://api.frankfurter.app` *(note: canonical v2 host is `https://api.frankfurter.dev` — migration planned post-RC)*
+   - Endpoint: `https://api.frankfurter.dev/v1/latest`
    - License & Terms: MIT (source) · Free for commercial & non-commercial use; hosted instance does not log IPs/request URLs (Cloudflare aggregate traffic only). Reference rates from central banks including ECB remain subject to each source's citation terms (*ECB cited where applicable*).
 
 3. **ExchangeRate-API (Open Access) — Fallback Exchange Rates**
@@ -60,8 +60,8 @@ These API providers receive standard HTTP request metadata (such as IP address, 
 
 ## 4. Data Storage, Backups, Diagnostics & Deletion
 
-- **Local Storage:** Settings, presets, notes, tasks, hydration logs, expense entries, and per-widget overrides are stored locally in Android DataStore.
-- **Export / Backup & QR Sharing:** Versioned JSON exports (`v2`, backward-compatible with `v1`) and QR preset codes contain only visual/settings data you explicitly choose to share or save. Imports are size-capped (`128 KB`), strictly validated, and applied atomically.
+- **Local Storage:** Settings, presets, custom collections, Builder V2 templates, custom mesh specs, notes, tasks, hydration logs, expense entries, step carry-over, and per-widget overrides are stored locally in Android DataStore.
+- **Export / Backup & QR Sharing:** Versioned JSON exports (`v3`, backward-compatible with `v1`–`v2`) and QR preset codes contain only visual/settings data you explicitly choose to share or save. Imports are size-capped (`256 KB`), strictly validated (including `content://`-only image URI checks), and applied atomically.
 - **Diagnostics Report:** Generated locally on-device with zero GPS coordinates, tokens, or personal data; only copied when you tap **Copy**.
 - **Data Deletion:** Clear app storage or uninstall **Glasora** in Android Settings at any time to immediately erase all locally stored data.
 

@@ -57,6 +57,7 @@ class GlassPreferencesRepository(private val context: Context) {
         val STEP_DATE = stringPreferencesKey("step_date")
         val STEP_BASELINE = longPreferencesKey("step_baseline")
         val STEP_TODAY = longPreferencesKey("step_today")
+        val STEP_CARRY_OVER = longPreferencesKey("step_carry_over")
         val BT_BATTERY_MAP = stringPreferencesKey("bt_battery_map")
         val UI_PREFS = stringPreferencesKey("studio_ui_prefs")
         val SAVED_PRESETS = stringPreferencesKey("saved_glass_presets")
@@ -447,21 +448,32 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.TORCH_ON] = enabled }
     }
 
-    suspend fun getStepSensorState(): Triple<String, Long, Long> {
+    suspend fun getStepCounterState(): StepCounterState {
         val prefs = context.glassDataStore.data.first()
-        return Triple(
-            prefs[Keys.STEP_DATE] ?: "",
-            prefs[Keys.STEP_BASELINE] ?: -1L,
-            prefs[Keys.STEP_TODAY] ?: 0L
+        return StepCounterState(
+            dateKey = prefs[Keys.STEP_DATE] ?: "",
+            baseline = prefs[Keys.STEP_BASELINE] ?: -1L,
+            todaySteps = prefs[Keys.STEP_TODAY] ?: 0L,
+            carryOverSteps = prefs[Keys.STEP_CARRY_OVER] ?: 0L
         )
     }
 
-    suspend fun saveStepSensorState(dateKey: String, baseline: Long, todaySteps: Long) {
+    suspend fun saveStepCounterState(state: StepCounterState) {
         context.glassDataStore.edit {
-            it[Keys.STEP_DATE] = dateKey
-            it[Keys.STEP_BASELINE] = baseline
-            it[Keys.STEP_TODAY] = todaySteps.coerceAtLeast(0L)
+            it[Keys.STEP_DATE] = state.dateKey
+            it[Keys.STEP_BASELINE] = state.baseline
+            it[Keys.STEP_TODAY] = state.todaySteps.coerceAtLeast(0L)
+            it[Keys.STEP_CARRY_OVER] = state.carryOverSteps.coerceAtLeast(0L)
         }
+    }
+
+    suspend fun getStepSensorState(): Triple<String, Long, Long> {
+        val s = getStepCounterState()
+        return Triple(s.dateKey, s.baseline, s.todaySteps)
+    }
+
+    suspend fun saveStepSensorState(dateKey: String, baseline: Long, todaySteps: Long) {
+        saveStepCounterState(StepCounterState(dateKey, baseline, todaySteps, carryOverSteps = 0L))
     }
 
     suspend fun updateBluetoothBattery(deviceName: String, levelPct: Int) {
