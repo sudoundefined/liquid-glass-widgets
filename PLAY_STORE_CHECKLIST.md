@@ -1,7 +1,7 @@
-# Glasora `v1.3.2` — Google Play Store Launch Checklist
+# Glasora `v1.4.0` — Google Play Store Launch Checklist
 
 **Working Brand:** Glasora (`Glasora: Glass Widgets`) — **pending owner approval & trademark clearance**  
-**Package ID:** `com.liquidglass.widgets` · **Version:** `1.3.2` (`versionCode = 6`, PR open) · **Target SDK:** `36` (Android 16) · **16 KB ZIP/ELF:** **PASS (CI `#51942104596`)**
+**Package ID:** `com.liquidglass.widgets` · **Version:** `1.4.0` (`versionCode = 8`, `main` @ `1926ade`) · **Target SDK:** `36` (Android 16) · **16 KB ZIP/ELF:** **PASS (CI `#51965230472`)**
 
 ---
 
@@ -28,7 +28,7 @@
   - [x] Ads / Analytics / Accounts: None.
   - [x] Encryption in transit: Yes (`usesCleartextTraffic="false"`).
 - [ ] **Health Apps Declaration:** Select **Activity & Fitness** (on-device `TYPE_STEP_COUNTER` & manual Water/Habit tracker; `4-7-8 Breathing` is a non-medical visual cue; **Health Connect NOT used**).
-- [ ] **Content Rating & Target Audience:** Complete IARC questionnaire (13+ / General Audience, no ads, no IAP in `v1.3.1`).
+- [ ] **Content Rating & Target Audience:** Complete IARC questionnaire (13+ / General Audience, no ads, no IAP in `v1.4.0`).
 - [ ] **App Access Instructions:** Explain no login required; all optional permissions can be skipped (verified manual city search works without location).
 
 ## C. Store Assets
@@ -43,7 +43,7 @@
 
 - [ ] **Generate production upload keystore** offline (do NOT commit keystore to git; never reuse debug keys).
 - [ ] **Configure GitHub Actions secrets:** `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (and optionally `QA_STORE_*` for stable sideload QA upgrades).
-- [ ] **Tag release (e.g., `v1.3.1`, non-`-qa`)** to trigger `bundleRelease`, `keytool` non-debug check, and `jarsigner -verify -strict`.
+- [ ] **Tag release (e.g., `v1.4.0`, non-`-qa`)** to trigger `bundleRelease`, `keytool` non-debug check, and `jarsigner -verify -strict`.
 - [ ] **Enroll in Google Play App Signing** and upload signed `.aab` to **Internal / Closed Testing**.
 - [ ] **Complete Physical Device QA Matrix** ([PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md)) across Pixel, One UI, and Nova launchers (Android 14–16).
 - [ ] **Closed Testing Requirement:** If publishing from a personal Google Play developer account, run **12 testers opted in for 14 consecutive days**.

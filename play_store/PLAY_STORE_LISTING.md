@@ -1,4 +1,4 @@
-# Google Play Store Listing & Asset Specs — Glasora (`v1.3.1`)
+# Google Play Store Listing & Asset Specs — Glasora (`v1.4.0`)
 
 > **Brand Notice:** Working brand **"Glasora"** / **"Glasora: Glass Widgets"** is **pending owner approval** and pre-release trademark / Play Store title availability checks (IP India, USPTO, EUIPO, WIPO — Classes 9 & 42).  
 > **Monetization Status:** `Glasora Pro` paid features are **disabled** (`LocalPreviewBillingBridge`, `isPlayBillingConnected = false`) until Open-Meteo commercial licensing and Google Play Billing are resolved.
@@ -12,7 +12,7 @@
 - **Tagline:** `Your screen, in a new light.`
 - **Category:** Personalization
 - **Contains Ads:** No
-- **In-App Purchases:** No *(paid features disabled in `v1.3.1`)*
+- **In-App Purchases:** No *(paid features disabled in `v1.4.0`)*
 
 ### Full Description
 

@@ -1,10 +1,11 @@
-# Glasora `v1.3.1` — Lint & Compiler Warning Triage Report
+# Glasora `v1.4.0` — Lint & Compiler Warning Triage Report
 
 **Baseline (`v1.1.0`, `main` @ `78fb725`):** `223` Warnings, `3` Information, `0` Errors  
 **Stabilization (`v1.2.0-qa1`, `f8f14a7`, CI `#51901147062`):** `224` Warnings, `3` Information, `0` Errors, `1` Kotlin test compiler warning  
 **RC1 (`v1.2.0-rc1-qa`, `59887da`, CI `#51902435944`):** `198` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
 **`v1.3.1` (`main` @ `52087be`, CI `#51933639955`):** `194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
-**Current (`v1.3.2`, `stabilize/v1.3.2-p0-p1` @ `c70685e`, CI `#51942104596`):** **`194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings** *(net **-33** findings vs `v1.2.0-qa1`, zero suppressions added)*
+**`v1.3.2` (`stabilize/v1.3.2-p0-p1` @ `c70685e`, CI `#51942104596`):** `194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
+**Current (`v1.4.0`, `main` @ `1926ade`, CI `#51965230472`):** **`194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings** *(net **-33** findings vs `v1.2.0-qa1`, zero suppressions added)*
 
 ---
 

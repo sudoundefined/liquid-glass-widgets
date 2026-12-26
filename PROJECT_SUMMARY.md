@@ -1,8 +1,8 @@
 # Glasora: Glass Widgets (Android) — Build & Project Summary (v1.4.0)
 
 **Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
-**Last verified `main`:** **`91918590`** (PR #14 merged; [CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981) PASS)
-**Candidate `v1.4.0` (PR #15 open):** `versionCode = 8` · `feat/v1.4.0-architecture-performance` @ `7342e23` · **Package ID:** `com.liquidglass.widgets`
+**Last verified `main`:** **`1926ade`** (PR #15 merged; [CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) PASS)
+**Version:** `v1.4.0` · `versionCode = 8` · **Package ID:** `com.liquidglass.widgets`
 **SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**  
 **Published QA Release:** [`v1.3.1-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) — [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) (`66,950,888` B, SHA-256 `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4`)  
 **Historical v1.3.1 Build CI:** [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) — **PASS** (`71/71` unit tests, `194` lint warnings / `0` errors / `0` info, `35` merged providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified)
@@ -14,7 +14,8 @@
 
 ## v1.4.0 verification
 
-[V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) documents the implementation and acceptance gates.
+[V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) and [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) document the merge summary, implementation, and acceptance gates.
+- **Post-merge `main` CI [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472)** (`1926ade`): **`94/94` Android unit tests**, **`194` lint warnings / `0` errors**, **`35` merged providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, artifact **`Glasora-v1.4.0-qa1`** (`id: 17919245834`, `67,180,264` B, SHA-256 `b891ac4bc8d44f9a28e3d273de1483c9dc012f6b16a1e9179a9ec17628133ec7`, ephemeral debug cert `a1821c93fad69f0c720d2903b32fadfd3a6140c76f90dbb819855d5bb639f138`).
 - **Full Matrix CI [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621)** (`7342e23`): **`94/94` Android unit tests**, **`7/7` Python tests**, **`194` lint warnings / `0` errors**, **`35` merged providers**, `ACCESS_FINE_LOCATION` absent, **`zipalign -c -P 16 4 and native ELF: OK`**.
 - **Named debug QA APK artifact:** **`Glasora-v1.4.0-qa1`** (`id: 17917871083`, `67,180,264` B, SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3`, ephemeral debug cert `eb720dbc97fe726a783ca40f2e1c3ed7b7b5ba1ab46e85807fe3d6cd8597d67d`).
 - **API 34/35/36 Emulators:** **ALL PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS` (`35` bindings, `35` resize updates, `1` duplicate clock)**, `0` fatals, `0` ANRs, `5/5` valid PNGs per API, runtime `PAGE_SIZE=4096`. `HISTORICAL_UPGRADE=NOT_RUN`.

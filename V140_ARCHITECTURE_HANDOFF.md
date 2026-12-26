@@ -1,6 +1,7 @@
 # Glasora v1.4.0 — Architecture & Performance Handoff
 
-**Candidate:** v1.4.0, versionCode 8. **Pinned source:** main
+**Status:** **Merged via PR #15 as `1926ade64fb2212df62d7735e80ed4e85c8fd13e`** (post-merge CI [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) PASS; see [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md)).  
+**Version:** v1.4.0, versionCode 8. **Base source:** main
 `91918590f63d8f4f2c086ead6b2c0b03775316e0` (v1.3.3; PR #14).
 Package ID, all 35 providers, minSdk 34 / targetSdk 36, Prismatic UI Kit,
 native Kotlin/RemoteViews and existing DataStore schema are preserved.
