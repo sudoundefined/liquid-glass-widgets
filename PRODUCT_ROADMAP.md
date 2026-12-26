@@ -1,36 +1,57 @@
-# Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-24)
+# Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
 
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, API 36, **`35` widgets**)  
+**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.2.0`, `versionCode = 3`, API 34–36, **`35` widgets frozen**)  
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
-**Baseline:** [LIQUID_GLASS_PRODUCT_ROADMAP.md](file:///home/antigravity/upload/dcff5121-faf8-49e7-b5e3-b713e472977e/LIQUID_GLASS_PRODUCT_ROADMAP.md)
+**Baseline:** `main` @ `78fb725` (`v1.1.0`) → Stabilization branch `stabilize/v1.2.0` @ `f8f14a7` (`v1.2.0-qa1`, **not yet merged to `main`**)
+
+## Stabilization Milestone (`v1.2.0`, `stabilize/v1.2.0`)
+
+| ID | Priority | Work Item | Current Status | Evidence / Notes |
+| :--- | :---: | :--- | :--- | :--- |
+| `STAB-01` | P0 | Eliminate fabricated data & add explicit `DataState` | **PASS (Unit + CI)** | Added `DataState.kt` (`FRESH`/`STALE`/`UNAVAILABLE`/`ERROR`/`PERMISSION_REQUIRED`); removed fake weather, currency, battery, RAM, storage & hydration defaults (`V12StabilizationTest`). |
+| `STAB-02` | P0 | Weather cache identity & coarse-only location | **PASS (Unit + CI)** | Keyed weather cache by `locationKey` (city/GPS); removed `ACCESS_FINE_LOCATION` completely (manifest, runtime checks, UI, docs); manual city fallback preserved. |
+| `STAB-03` | P0 | Background network fetches & safe receivers | **PASS (Unit + CI)** | Removed `runBlocking` and receiver HTTP calls; `WidgetActionReceiver` delegates to expedited WorkManager jobs; added `WidgetOwnershipValidator`. |
+| `STAB-04` | P0 | Atomic v2 JSON import/export & validation | **PASS (Unit + CI)** | `BackupValidator` v2 (reads v1–v2, `128 KB` / `100` preset caps, strict bounds, unique IDs); `PresetValidator` (`8 KB` cap); single-transaction `applyBackupPayload()`. |
+| `STAB-05` | P0 | Android 15+ safe DND & Auto-Rotate toggles | **PASS (CI + API 35/36 Smoke)** | `ToggleResult` enum; verifies `SecurityException` and actual `currentInterruptionFilter`; zero `startActivity()` from broadcast context. |
+| `STAB-06` | P0 | Strict CI verification & signing gate | **PASS (CI `#51897793240`)** | Hard-fails on missing APK, fonts/licenses, wrong package, `ACCESS_FINE_LOCATION`, merged provider count != `35`, `zipalign`, or `apksigner`; release `.aab` fails fast if signing secrets are absent (`0` secrets configured). |
+| `STAB-07` | P0 | API 34 / 35 / 36 emulator smoke matrix | **PASS (CI `#51898231729`)** | Manual `workflow_dispatch` only (auto runs disabled). All 3 APIs passed: `35/35` receivers, normal/live reduced-motion + `font_scale=1.3`/cold reduced-motion launch, `0` fatal crashes. *(Note: automated launcher drag-resize & TalkBack traversal still require device QA.)* |
+| `STAB-08` | P1 | Pin callback, instance lifecycle & per-widget state | **PASS (Unit + CI)** | Non-exported `WidgetPinReceiver`; `deleteWidgetOverride()` / `pruneOrphanOverrides()`; per-instance keys for Tasks, Notes, Pomodoro (`elapsedRealtime` + completion worker) & Glasora Stack. |
+| `STAB-09` | P1 | Bounded bitmap cache & `onTrimMemory` | **PASS (CI)** | `GlassBitmapCache` (12 MB LRU + `trim(level)`), recycles intermediate bitmaps in `LiquidGlassRenderer`. |
+| `STAB-10` | P1 | Live World Clock & SmartStack quote glyph | **PASS (CI)** | `widget_world_clock.xml` uses `<TextClock>` with `setTimeZone()` and accurate half-hour UTC offsets (`UTC+05:30`); dedicated `renderQuoteGlyph`. |
+| `STAB-11` | P1 | Non-destructive Studio draft & 20-step Undo/Redo | **PASS (Unit + CI)** | `StudioViewModel` holds draft + 20-step Undo/Redo + `isDirty` / Discard; guarded bidirectional pager sync; `Dynamic` Material You accent fix. |
+| `STAB-12` | P1 | Reactive reduced motion & `48dp` touch targets | **PASS (CI + API 34/35/36 Smoke)** | `ContentObserver` on `ANIMATOR_DURATION_SCALE`; `collectAsStateWithLifecycle()`; `48dp` targets on Studio & Home controls. |
+
+## Core Feature Backlog (`LG-001` – `LG-023`)
 
 | ID | Priority | Work Item | Current Status | Notes / Next Action |
 | :--- | :---: | :--- | :--- | :--- |
-| `LG-001` | P0 | Reproducible Kotlin build | **PASS (Online CI)** | Verified green on GitHub Actions (`p3/builder-and-pro` `#51766793267`, `BUILD SUCCESSFUL in 2m 45s`, GCS mirror + Robolectric cache). |
+| `LG-001` | P0 | Reproducible Kotlin build | **PASS (Online CI)** | CI `#51897793240` (`f8f14a7`): `compileDebugKotlin` 0 warnings, `47/47` unit tests, `0` lint errors. |
 | `LG-002` | P0 | Update Play target (`>= 36`) | **PASS (Kotlin CI)** | `compileSdk = 36`, `targetSdk = 36` verified in CI (`aapt2 dump badging`). Java sideload remains API 35. |
-| `LG-003` | P0 | Inventory & migration contract | **Complete (CI Verified)** | `registry/widget-parity-manifest.json` maps all 34 Java widgets → **`34/34` ported + `custom_builder` (`35` total in Kotlin)**. Dynamic `WidgetRegistry.count` everywhere. |
-| `LG-004` | P0 | Guard unfinished destinations | **Complete (CI Verified)** | Dead-end shortcuts fixed, `Apply to all widgets` clarified, `proPreview` gated to `BuildConfig.SHOW_DEV_TOOLS`, Bedside Mode live (`LG-013`). |
-| `LG-005` | P0 | Widget reliability & fallback | **Code Complete · Device QA Pending** | System widget radii, XML optical fallbacks, `TIME_SET`/`NEXT_ALARM_CLOCK_CHANGED`, `PendingIntent` fixes, and `widget_world_clock.xml` `RemoteViewLayout` fix applied. |
-| `LG-006` | P0 | Refresh, data & error handling | **Complete (CI Verified)** | Removed fabricated defaults/charts/mock events across Kotlin & Java; added TTL/retry/backoff/debounce and honest permission fallbacks. |
-| `LG-007` | P0 | Release security & privacy | **Complete (CI Verified)** | Health Connect `READ_STEPS` removed; `backup_rules.xml`, `data_extraction_rules.xml`, `network_security_config.xml` added; `BLUETOOTH_CONNECT` check added; env-var release signing wired. |
-| `LG-008` | P0 | Store-readiness | **Docs Ready · Manual Steps Pending** | Drafted `play_store/PRIVACY_POLICY.md` and `play_store/PLAY_STORE_LISTING.md` (title, descriptions, Data Safety guide, 512×512 icon ready). Still needs: trademark check, hosted HTTPS privacy URL + support email, screenshots/feature graphic, `RELEASE_STORE_*` upload keystore + `v1.0.0` tag for signed `.aab`, and 12-tester × 14-day closed testing. |
-| `LG-009` | P1 | First-widget 3-step onboarding | **Complete (CI Verified)** | Primary 3-step flow + optional 7-step tour; cold-start DataStore race fixed in PR #2 (`1f18ab7`). |
-| `LG-010` | P1 | Widget detail screen | **Complete · CI PASSING** | `WidgetDetailScreen.kt` with live size/material/backdrop preview, transparency chips, favorite toggle, and pin/configure actions. |
-| `LG-011` | P1 | Port Smart Stack | **Complete · CI PASSING** | `SmartStackWidget.kt` + `SmartStackScreen.kt` (`Glasora Stack`). |
+| `LG-003` | P0 | Inventory & migration contract | **Complete (CI Verified)** | `registry/widget-parity-manifest.json` maps all 34 Java widgets → **`34/34` ported + `custom_builder` (`35` total in Kotlin, frozen)**. |
+| `LG-004` | P0 | Guard unfinished destinations | **Complete (CI Verified)** | Dead-end shortcuts fixed, `proPreview` gated to `BuildConfig.SHOW_DEV_TOOLS`, Bedside Mode live (`LG-013`). |
+| `LG-005` | P0 | Widget reliability & fallback | **Code + Smoke Verified · Device QA Pending** | System widget radii, XML fallbacks, live `<TextClock>`, ownership validation, `GlassBitmapCache`, and `35/35` receivers verified across API 34–36 emulators. |
+| `LG-006` | P0 | Refresh, data & error handling | **Complete (CI Verified)** | Explicit `DataState`, `locationKey` cache identity, WorkManager sync & Pomodoro completion, no receiver HTTP, `StepRepository` `-1L` boot baseline. |
+| `LG-007` | P0 | Release security & privacy | **Complete (CI Verified)** | `ACCESS_FINE_LOCATION` removed (`ACCESS_COARSE_LOCATION` only), zero Health Connect, atomic v2 backup, `WidgetOwnershipValidator`, strict signing gate. |
+| `LG-008` | P0 | Store-readiness | **Docs Ready · Manual Steps Pending** | Needs: trademark check, Open-Meteo commercial license review, hosted HTTPS privacy URL + support email, screenshots/feature graphic, `RELEASE_STORE_*` upload keystore + `v1.2.0` tag for signed `.aab`, and 12-tester × 14-day closed testing. |
+| `LG-009` | P1 | First-widget 3-step onboarding | **Complete (CI Verified)** | Primary 3-step flow + optional 7-step tour; cold-start DataStore race fixed. |
+| `LG-010` | P1 | Widget detail screen | **Complete · CI PASSING** | `WidgetDetailScreen.kt` with live multi-size carousel, material/backdrop chips, favorite toggle, and pin/configure actions. |
+| `LG-011` | P1 | Port Smart Stack | **Complete · CI PASSING** | `SmartStackWidget.kt` (per-instance state, quote glyph, honest `DataState`) + `SmartStackScreen.kt`. |
 | `LG-012` | P1 | Port Home Composer | **Complete · CI PASSING** | `ComposerScreen.kt` (`Glasora Compose` simulated 4-col planner, honest launcher disclaimer). |
 | `LG-013` | P1 | Port Bedside Mode | **Complete · CI PASSING** | `StandByActivity.kt` + `StandByTileService.kt` (`Glasora Bedside`). |
-| `LG-014` | P1 | Port high-value missing widgets | **Complete · CI PASSING** | Ported `TasksWidget`, `NotesWidget`, `PomodoroWidget`, `ShortcutsDockWidget`, `MediaPlayerWidget`, and `AgendaWidget`. |
-| `LG-015` | P1 | Complete backup/restore | **Complete (CI Verified)** | Versioned JSON export + SAF file import + schema validation + Merge/Replace preview dialog. |
-| `LG-016` | P1 | Widget-instance lifecycle | **Complete · CI PASSING** | `InstalledWidgetsSheet.kt` + `WidgetConfigActivity.kt`. |
-| `LG-017` | P2 | Remaining 5 Java-only widgets | **Complete · CI PASSING** | Ported `ExpenseRingWidget`, `NetworkSpeedWidget`, `BreathingWidget`, `RainRadarWidget`, and `CityCompareWidget`. CI `#51764076762`. |
-| `LG-018` | P2 | Port QR preset sharing | **Complete · CI PASSING** | Pure-Kotlin ISO/IEC 18004 `QrCodeGenerator.kt` embedded in Share Preset modal (`PresetDialogs.kt`). |
+| `LG-014` | P1 | Port high-value missing widgets | **Complete · CI PASSING** | `TasksWidget`, `NotesWidget` (both editable per instance), `PomodoroWidget`, `ShortcutsDockWidget`, `MediaPlayerWidget`, `AgendaWidget`. |
+| `LG-015` | P1 | Complete backup/restore | **Complete (CI Verified)** | Strict `v2` JSON export/import (`v1` compatible), `128 KB` cap, single-transaction atomic restore, Merge/Replace preview dialog. |
+| `LG-016` | P1 | Widget-instance lifecycle | **Complete · CI PASSING** | `InstalledWidgetsSheet.kt`, `WidgetConfigActivity.kt` (ownership check, Tasks/Notes editors, finish override), `WidgetPinReceiver.kt`, orphan cleanup. |
+| `LG-017` | P2 | Remaining 5 Java-only widgets | **Complete · CI PASSING** | `ExpenseRingWidget`, `NetworkSpeedWidget`, `BreathingWidget`, `RainRadarWidget`, `CityCompareWidget`. |
+| `LG-018` | P2 | Port QR preset sharing | **Complete · CI PASSING** | Pure-Kotlin ISO/IEC 18004 `QrCodeGenerator.kt`. |
 | `LG-019` | P2 | Theme bundles & presets | **Existing (Both Repos)** | Ready for on-device QA. |
-| `LG-020` | P2/P3 | Glass compare, redo/history & text scale | **Complete · CI PASSING** | Persisted `REDO_GLASS_SNAPSHOT`, Studio **Redo (`↷`)** + **Compare**, and per-widget **Text Scale (`90%/100%/110%`)** via `BaseGlassWidgetProvider.scaledSp()` (`WidgetConfigActivity`, `CustomBuilderWidget`, `TasksWidget`, `NotesWidget`). |
-| `LG-021` | P2 | Local diagnostics & redacted report | **Complete · CI PASSING** | **Diagnostics & Report** accordion + copyable dialog in `SettingsScreen.kt` (zero PII/GPS/tokens). |
-| `LG-022` | P3 | Custom Widget Builder | **Complete · CI PASSING** | `CustomBuilderWidget.kt` (35th widget) + `CustomBuilderScreen.kt` (6 real/text modes, live optical preview, tap action picker, kicker switch, DataStore template). CI `#51766793267`. |
-| `LG-023` | P3 | Monetization (`Glasora Pro`) | **Hub Ready · Play Billing Pending** | `ProEntitlement.kt` (`BillingBridge` contract + planned SKUs `glasora_pro_annual`/`glasora_pro_lifetime`) & `GlasoraProScreen.kt`. Zero fake unlocks or paywalls on core 34 widgets; live SDK wiring waits on Play Console SKUs. |
+| `LG-020` | P2/P3 | Glass compare, Undo/Redo & text scale | **Complete · CI PASSING** | `StudioViewModel` 20-step Undo/Redo + non-destructive draft + Compare + per-widget Text Scale (`90%/100%/110%`). |
+| `LG-021` | P2 | Local diagnostics & redacted report | **Complete · CI PASSING** | Diagnostics accordion reports `DataState`, `locationKey` presence, `GlassBitmapCache` usage, orphan cleanup, and Open-Meteo/Frankfurter/OFL attributions (zero PII). |
+| `LG-022` | P3 | Custom Widget Builder | **Complete · CI PASSING** | `CustomBuilderWidget.kt` (35th widget) + `CustomBuilderScreen.kt`. |
+| `LG-023` | P3 | Monetization (`Glasora Pro`) | **Hub Ready · Play Billing Pending** | `ProEntitlement.kt` + `GlasoraProScreen.kt`. Zero fake unlocks or paywalls; waits on Play Console SKUs. |
 
-## Design System Milestone
-- **Prismatic UI Kit v1.0.0 Integrated & Fonts Bound (CI Verified):** Canonical tokens (`PrismaticTokens.kt`, `M3Theme.java`, `colors.xml`, `themes.xml`, `bg_glass_*.xml` system radii) with SIL OFL 1.1 **Manrope** (`manrope_variable.ttf`) and **Roboto Flex** (`roboto_flex_variable.ttf`) committed, license-bundled (`assets/licenses/*_OFL.txt`), and bound in `PrismaticFonts` via `FontVariation.Settings`.
-- **Glasora Rebrand & Cold-Start Onboarding Fix (2026-12-24):** Rebranded user-facing strings, launcher icons (`512×512`, adaptive foreground/background/monochrome, legacy `mdpi`–`xxxhdpi`), native splash screen, UI kit copy, and docs to **Glasora** (`Glasora: Glass Widgets`); fixed DataStore cold-start onboarding race in `MainActivity.kt` + `GlassPreferencesRepository.kt`. Internal package ID (`com.liquidglass.widgets`), signing keystore, provider classes, and storage schemas preserved. **Trademark & Play Store name availability verification required before public release.**
+## Remaining Before Merge to `main` & Google Play Launch
+1. User review & merge of `stabilize/v1.2.0` → `main` (PR not yet opened/merged).
+2. Configure production upload keystore secrets (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) and build/verify signed `.aab`.
+3. Resolve Open-Meteo commercial licensing, trademark check for *Glasora*, hosted HTTPS Privacy Policy URL, and store graphic assets.
+4. Execute physical-device & multi-launcher QA (drag-resize, multi-instance placement, TalkBack, keyboard focus, OEM battery/DND behavior, reboot/timezone changes) and clean up remaining `224` lint warnings.
