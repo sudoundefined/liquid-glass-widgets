@@ -82,6 +82,7 @@ fun MyWidgetsScreen(
     onBack: () -> Unit,
     onOpenLibrary: () -> Unit,
     onPinWidget: (WidgetCatalogEntry) -> Unit,
+    onDuplicatePinWidget: (WidgetCatalogEntry, Int) -> Unit = { entry, _ -> onPinWidget(entry) },
     onOpenSettings: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -95,6 +96,7 @@ fun MyWidgetsScreen(
     var reloadTick by remember { mutableIntStateOf(0) }
 
     val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    fun fmtTs(ts: Long): String = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).format(timeFmt)
 
     LaunchedEffect(reloadTick, glassConfig) {
         val mgr = AppWidgetManager.getInstance(context)
@@ -113,29 +115,36 @@ fun MyWidgetsScreen(
             ids.forEach { id ->
                 val override = prefs.getWidgetOverride(id)
                 val resolved = ConfigHierarchyResolver.resolve(override, typeDefault, glassConfig)
+                val instWx = if (entry.category == WidgetCategory.WEATHER) {
+                    if (!override.instanceCityName.isNullOrBlank()) {
+                        val expectedKey = WeatherRepository.locationKeyForInstance(override)
+                        prefs.getInstanceWeatherCache(id)?.takeIf { expectedKey != null && it.locationKey == expectedKey }
+                    } else {
+                        weather
+                    }
+                } else null
+
                 val badge = when (entry.category) {
-                    WidgetCategory.WEATHER -> {
-                        val instSnap = prefs.getInstanceWeatherCache(id) ?: weather
-                        when {
-                            units.useGpsLocation && override.instanceCityName.isNullOrBlank() && !hasLoc -> "Permission"
-                            instSnap.hasData -> instSnap.status().shortBadge
-                            else -> DataState.UNAVAILABLE.name.lowercase().replaceFirstChar { it.uppercase() }
-                        }
+                    WidgetCategory.WEATHER -> when {
+                        !override.instanceCityName.isNullOrBlank() && WeatherRepository.locationKeyForInstance(override) == null -> "City unverified"
+                        override.instanceCityName.isNullOrBlank() && units.useGpsLocation && !hasLoc -> "Permission"
+                        instWx != null -> instWx.status().shortBadge
+                        else -> "Pending"
                     }
                     WidgetCategory.HEALTH -> if (entry.id == "step_counter" && !hasAct) "Permission" else "On-device"
-                    WidgetCategory.SYSTEM -> if (entry.id == "battery_rings" && !hasBt) "Phone only" else "Live"
+                    WidgetCategory.SYSTEM -> if (entry.id == "battery_rings" && !hasBt) "Phone only" else "On-device"
                     else -> "Local"
                 }
-                val ts = when {
-                    override.lastRefreshedMs > 0L -> override.lastRefreshedMs
-                    entry.category == WidgetCategory.WEATHER -> (prefs.getInstanceWeatherCache(id) ?: weather).updatedAtMs
-                    else -> 0L
+
+                val reqTs = override.lastRefreshRequestedMs
+                val fetchTs = maxOf(override.lastFetchSuccessMs, instWx?.takeIf { it.hasData && it.lastError == null }?.updatedAtMs ?: 0L)
+                val renderTs = override.lastRenderSuccessMs
+                val parts = buildList {
+                    if (reqTs > 0L) add("Req ${fmtTs(reqTs)}")
+                    if (fetchTs > 0L) add("Fetch ${fmtTs(fetchTs)}")
+                    if (renderTs > 0L) add("Render ${fmtTs(renderTs)}")
                 }
-                val refreshedLabel = if (ts > 0L) {
-                    "Updated ${Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).format(timeFmt)}"
-                } else {
-                    "No refresh timestamp"
-                }
+                val refreshedLabel = if (parts.isNotEmpty()) parts.joinToString(" · ") else "Not yet rendered"
                 found.add(ManagedWidgetItem(id, entry, override, resolved.sourceTier, badge, refreshedLabel))
             }
         }
@@ -313,10 +322,13 @@ fun MyWidgetsScreen(
                                     minHeight = PrismaticSize.touchMinimum,
                                     onClick = {
                                         scope.launch {
-                                            prefs.saveWidgetOverride(item.appWidgetId, item.override.copy(lastRefreshedMs = System.currentTimeMillis()))
+                                            prefs.recordRefreshRequested(item.appWidgetId, System.currentTimeMillis())
                                             SyncWorkers.refreshSingleWidget(context, item.appWidgetId, item.entry.providerClass)
+                                            if (item.entry.category == WidgetCategory.WEATHER) {
+                                                SyncWorkers.enqueueOneTimeWeatherSync(context)
+                                            }
                                             reloadTick++
-                                            onToast("Refreshed $displayName")
+                                            onToast("Refresh requested for $displayName")
                                         }
                                     },
                                     modifier = Modifier.weight(1f)
@@ -328,8 +340,7 @@ fun MyWidgetsScreen(
                                     text = "Duplicate & pin",
                                     minHeight = PrismaticSize.touchMinimum,
                                     onClick = {
-                                        onPinWidget(item.entry)
-                                        onToast("Pinning another ${item.entry.title} — customize it in Edit after placement")
+                                        onDuplicatePinWidget(item.entry, item.appWidgetId)
                                     },
                                     modifier = Modifier.weight(1f)
                                 )

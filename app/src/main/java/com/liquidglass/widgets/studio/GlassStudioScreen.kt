@@ -181,15 +181,15 @@ fun GlassStudioScreen(
     val wallpaperPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+        if (uri != null && uri.scheme.equals("content", ignoreCase = true)) {
+            com.liquidglass.widgets.core.glass.SafeImageDecoder.tryPersistReadPermission(context, uri)
             onRecordUndo()
             onUpdateGlass(
                 glassConfig.copy(
                     wallpaperUri = uri.toString(),
                     proceduralWallpaperId = null,
+                    customMeshSpecId = null,
+                    customMeshSignature = null,
                     wallpaperBlurEnabled = true
                 ),
                 true
@@ -333,7 +333,15 @@ fun GlassStudioScreen(
                             onClick = {
                                 onRecordUndo()
                                 val wall = ProceduralWallpaperGenerator.findByKey(targetKey)
-                                onUpdateGlass(glassConfig.copy(proceduralWallpaperId = wall.id, wallpaperUri = null), false)
+                                onUpdateGlass(
+                                    glassConfig.copy(
+                                        proceduralWallpaperId = wall.id,
+                                        wallpaperUri = null,
+                                        customMeshSpecId = null,
+                                        customMeshSignature = null
+                                    ),
+                                    false
+                                )
                             }
                         )
                     }
@@ -546,10 +554,18 @@ fun GlassStudioScreen(
                         val previewPalette = remember(glassConfig) {
                             com.liquidglass.widgets.core.glass.GlassPaletteResolver.resolveInternal(glassConfig, systemDark = true)
                         }
-                        val ratioStr = String.format(java.util.Locale.US, "%.1f:1", previewPalette.contrastRatioPrimary)
+                        val pRatio = previewPalette.contrastRatioPrimary
+                        val sRatio = previewPalette.contrastRatioSecondary
+                        val aRatio = previewPalette.contrastRatioAccent
+                        val ratioStr = if (pRatio != null) {
+                            String.format(java.util.Locale.US, "%.1f:1", pRatio)
+                        } else {
+                            "Unmeasured"
+                        }
                         val wcagTag = when {
-                            previewPalette.contrastRatioPrimary >= 7.0 -> "WCAG AAA"
-                            previewPalette.contrastRatioPrimary >= 4.5 -> "WCAG AA"
+                            pRatio == null -> "Off"
+                            pRatio >= 7.0 -> "WCAG AAA"
+                            pRatio >= 4.5 -> "WCAG AA"
                             else -> "Low contrast"
                         }
                         StudioCard {
@@ -562,7 +578,16 @@ fun GlassStudioScreen(
                                 Text(
                                     text = "$ratioStr · $wcagTag",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (previewPalette.contrastRatioPrimary >= 4.5) c.mint else c.sub
+                                    color = if (pRatio != null && pRatio >= 4.5) c.mint else c.sub
+                                )
+                            }
+                            if (sRatio != null || aRatio != null) {
+                                val secTxt = sRatio?.let { String.format(java.util.Locale.US, "Secondary %.1f:1", it) } ?: "Secondary —"
+                                val accTxt = aRatio?.let { String.format(java.util.Locale.US, "Accent %.1f:1", it) } ?: "Accent —"
+                                Text(
+                                    text = "$secTxt · $accTxt (composited)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.sub
                                 )
                             }
                             StudioSwitchRow(

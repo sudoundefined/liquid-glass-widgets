@@ -97,10 +97,8 @@ fun CustomBuilderScreen(
     }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+        if (uri != null && uri.scheme.equals("content", ignoreCase = true)) {
+            com.liquidglass.widgets.core.glass.SafeImageDecoder.tryPersistReadPermission(context, uri)
             updateActive(template.copy(photoUri = uri.toString()))
             onToast("Attached local photo to template")
         }

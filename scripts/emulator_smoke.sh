@@ -130,12 +130,18 @@ adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_04_reduced_cold.png" || 
 PID_REDUCED="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 echo "- Reduced motion cold PID: \`${PID_REDUCED:-NOT_RUNNING}\`" >> "$SUMMARY"
 
-echo "[7/10] WidgetConfigActivity invalid-ID ownership rejection test..."
+echo "[7/11] WidgetConfigActivity invalid-ID ownership rejection test..."
 adb shell am start -W -n "$PKG/$CFG_ACT" --ei appWidgetId 0 >/dev/null 2>&1 || true
 sleep 1
-echo "- WidgetConfigActivity invalid ID guard: exercised" >> "$SUMMARY"
+TOP_ACT="$(adb shell dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 1 || true)"
+if printf '%s\n' "$TOP_ACT" | grep -q "WidgetConfigActivity"; then
+  echo "ERROR: WidgetConfigActivity stayed open for invalid appWidgetId=0"
+  echo "- WidgetConfigActivity invalid ID guard: **FAIL** (remained resumed)" >> "$SUMMARY"
+  exit 1
+fi
+echo "- WidgetConfigActivity invalid ID guard: **PASS** (rejected & closed)" >> "$SUMMARY"
 
-echo "[8/10] Permission denial resilience (revoke optional location & activity)..."
+echo "[8/11] Permission denial resilience (revoke optional location & activity)..."
 adb shell pm revoke "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1 || true
 adb shell pm revoke "$PKG" android.permission.ACTIVITY_RECOGNITION >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" || true
@@ -146,7 +152,7 @@ PID_NOPERM="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}'
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_05_perms_revoked.png" || true
 echo "- Permission-revoked launch PID: \`${PID_NOPERM:-NOT_RUNNING}\`" >> "$SUMMARY"
 
-echo "[9/10] Multi-widget & system event broadcast smoke test (with multi-ID payload)..."
+echo "[9/11] Multi-widget & system event broadcast smoke test (with multi-ID payload)..."
 for PROV in \
   ".widgets.time.DigitalPillClockWidget" \
   ".widgets.time.WorldClockWidget" \
@@ -169,22 +175,34 @@ done
 sleep 2
 echo "- Broadcast matrix: 10 representative widget providers (multi-ID 101,102) + TIMEZONE/TIME/DATE events" >> "$SUMMARY"
 
-echo "[10/10] Checking logcat for fatal exceptions and ANRs..."
+echo "[10/11] Upgrade-style in-place reinstall check (adb install -r)..."
+adb install -r -t "$APK" || { echo "Upgrade reinstall failed"; exit 1; }
+adb shell am start -W -n "$PKG/$ACT" || { echo "Post-upgrade launch failed"; exit 1; }
+sleep 3
+PID_UPGRADE="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+echo "- In-place reinstall (\`adb install -r\`) PID: \`${PID_UPGRADE:-NOT_RUNNING}\`" >> "$SUMMARY"
+
+echo "[11/11] Checking logcat for fatal exceptions, ANRs, and non-blank screenshots..."
 FATALS="$(adb logcat -d -s AndroidRuntime:E 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)"
 FATALS="${FATALS:-0}"
 ANRS="$(adb logcat -d -s ActivityManager:E 2>/dev/null | grep -c "ANR in $PKG" || true)"
 ANRS="${ANRS:-0}"
+EMPTY_SHOTS=0
 echo "- Fatal exceptions in logcat: **$FATALS**" >> "$SUMMARY"
 echo "- ANRs for \`$PKG\` in logcat: **$ANRS**" >> "$SUMMARY"
 echo "- Screenshots captured:" >> "$SUMMARY"
 for f in "$OUT_DIR"/*.png; do
-  if [ -s "$f" ]; then
-    echo "  - \`$(basename "$f")\` ($(stat -c %s "$f") bytes)" >> "$SUMMARY"
+  if [ -f "$f" ]; then
+    SZ="$(stat -c %s "$f")"
+    echo "  - \`$(basename "$f")\` (${SZ} bytes)" >> "$SUMMARY"
+    if [ "$SZ" -lt 4096 ]; then
+      EMPTY_SHOTS=$((EMPTY_SHOTS + 1))
+    fi
   fi
 done
-echo "- Scope note: Automated emulator smoke test does **not** certify physical-device TalkBack traversal, OEM launcher drag-resize, live Bluetooth/step sensor hardware, or real reboot persistence." >> "$SUMMARY"
+echo "- Scope note: Automated emulator smoke test verifies install, upgrade reinstall, invalid-ID rejection, permission revocation, reduced motion, font scaling, and broadcast resilience. It does **not** certify physical-device TalkBack traversal, OEM launcher pin/drag-resize callbacks, live Bluetooth/step sensor hardware, or real reboot persistence." >> "$SUMMARY"
 
-if [ -z "$PID_NORMAL" ] || [ -z "$PID_LIVE" ] || [ -z "$PID_REDUCED" ] || [ -z "$PID_NOPERM" ] || [ "$FATALS" -gt 0 ] || [ "$ANRS" -gt 0 ]; then
+if [ -z "$PID_NORMAL" ] || [ -z "$PID_LIVE" ] || [ -z "$PID_REDUCED" ] || [ -z "$PID_NOPERM" ] || [ -z "$PID_UPGRADE" ] || [ "$FATALS" -gt 0 ] || [ "$ANRS" -gt 0 ] || [ "$EMPTY_SHOTS" -gt 0 ]; then
   echo "" >> "$SUMMARY"
   echo "**Logcat errors:**" >> "$SUMMARY"
   echo '```text' >> "$SUMMARY"

@@ -143,31 +143,57 @@ fun CollectionsScreen(
             }
 
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StudioPrimaryButton(
-                        text = "Apply appearance",
-                        minHeight = PrismaticSize.touchMinimum,
-                        onClick = {
-                            onApplyCollectionAppearance(selected)
-                            onToast("Applied ${selected.name} glass theme & wallpaper")
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StudioPrimaryButton(
+                            text = "Apply glass theme",
+                            minHeight = PrismaticSize.touchMinimum,
+                            onClick = {
+                                onApplyCollectionAppearance(selected)
+                                onToast("Applied ${selected.name} glass theme & in-app backdrop")
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioGhostButton(
+                            text = "Duplicate",
+                            minHeight = PrismaticSize.touchMinimum,
+                            onClick = {
+                                scope.launch {
+                                    val copy = selected.copy(
+                                        id = "col_${System.currentTimeMillis()}",
+                                        name = "${selected.name} Copy",
+                                        isBuiltIn = false
+                                    )
+                                    prefs.saveCustomCollections(customCollections + copy)
+                                    selected = copy
+                                    onToast("Saved ${copy.name}")
+                                }
+                            }
+                        )
+                    }
+                    val context = androidx.compose.ui.platform.LocalContext.current
                     StudioGhostButton(
-                        text = "Duplicate",
+                        text = "Set system wallpaper",
                         minHeight = PrismaticSize.touchMinimum,
                         onClick = {
                             scope.launch {
-                                val copy = selected.copy(
-                                    id = "col_${System.currentTimeMillis()}",
-                                    name = "${selected.name} Copy",
-                                    isBuiltIn = false
+                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    runCatching {
+                                        val bmp = com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator.generate(
+                                            selected.wallpaperKey, 1080, 2400
+                                        )
+                                        android.app.WallpaperManager.getInstance(context).setBitmap(bmp)
+                                        bmp.recycle()
+                                        true
+                                    }.getOrDefault(false)
+                                }
+                                onToast(
+                                    if (ok) "System wallpaper set to ${selected.name}"
+                                    else "Could not set system wallpaper on this device"
                                 )
-                                prefs.saveCustomCollections(customCollections + copy)
-                                selected = copy
-                                onToast("Saved ${copy.name}")
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

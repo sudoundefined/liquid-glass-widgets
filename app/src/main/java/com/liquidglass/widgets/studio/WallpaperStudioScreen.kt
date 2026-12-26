@@ -350,17 +350,27 @@ fun WallpaperStudioScreen(
                             text = "Match glass theme",
                             minHeight = PrismaticSize.touchMinimum,
                             onClick = {
-                                val mat = if (spec.isLight) GlassMaterial.PEARL else GlassMaterial.SMOKED
-                                onApplyCoordinatedTheme(
-                                    glassConfig.copy(
-                                        glassMaterial = mat,
-                                        preset = mat.toLegacyPreset(),
-                                        accentKey = "Wallpaper auto",
-                                        customMeshSpecId = spec.id,
-                                        smartContrastEnabled = true
+                                scope.launch {
+                                    val saved = spec.sanitized()
+                                    val updatedList = (listOf(saved) + savedSpecs.filterNot { it.id == saved.id }).take(12)
+                                    prefs.saveCustomMeshSpecs(updatedList)
+                                    spec = saved
+                                    val mat = if (saved.isLight) GlassMaterial.PEARL else GlassMaterial.SMOKED
+                                    onApplyCoordinatedTheme(
+                                        glassConfig.copy(
+                                            glassMaterial = mat,
+                                            preset = mat.toLegacyPreset(),
+                                            accentKey = "Wallpaper auto",
+                                            proceduralWallpaperId = null,
+                                            wallpaperUri = null,
+                                            wallpaperBlurEnabled = true,
+                                            customMeshSpecId = saved.id,
+                                            customMeshSignature = saved.contentSignature(),
+                                            smartContrastEnabled = true
+                                        )
                                     )
-                                )
-                                onToast("Coordinated ${mat.label} theme with mesh")
+                                    onToast("Coordinated ${mat.label} theme with mesh")
+                                }
                             },
                             modifier = Modifier.weight(1f)
                         )

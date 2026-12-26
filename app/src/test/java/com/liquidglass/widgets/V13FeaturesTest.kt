@@ -56,9 +56,10 @@ class V13FeaturesTest {
                         highContrastGlass = false
                     )
                     val pal = GlassPaletteResolver.resolveInternal(cfg, systemDark = !wall.isLight)
+                    val pRatio = pal.contrastRatioPrimary
                     assertTrue(
-                        "Expected WCAG AA >= 4.5:1 for ${wall.name}/${mat.name}/${fin.name}, got ${pal.contrastRatioPrimary}",
-                        pal.contrastRatioPrimary >= SmartContrastEngine.WCAG_AA_NORMAL
+                        "Expected WCAG AA >= 4.5:1 for ${wall.name}/${mat.name}/${fin.name}, got $pRatio",
+                        pRatio != null && pRatio >= SmartContrastEngine.WCAG_AA_NORMAL
                     )
                     combosTested++
                 }
@@ -73,9 +74,10 @@ class V13FeaturesTest {
             highContrastGlass = true
         )
         val hcPal = GlassPaletteResolver.resolveInternal(highContrastCfg, systemDark = false)
+        val hcRatio = hcPal.contrastRatioPrimary
         assertTrue(
-            "Expected high contrast >= 7.0:1, got ${hcPal.contrastRatioPrimary}",
-            hcPal.contrastRatioPrimary >= SmartContrastEngine.WCAG_AAA_NORMAL
+            "Expected high contrast >= 7.0:1, got $hcRatio",
+            hcRatio != null && hcRatio >= SmartContrastEngine.WCAG_AAA_NORMAL
         )
     }
 

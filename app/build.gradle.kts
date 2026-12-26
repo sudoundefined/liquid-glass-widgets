@@ -13,8 +13,8 @@ android {
         applicationId = "com.liquidglass.widgets"
         minSdk = 34
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -32,6 +32,17 @@ android {
         !releaseKeyAlias.isNullOrBlank() &&
         !releaseKeyPassword.isNullOrBlank()
 
+    // Optional stable QA keystore (keeps debug/QA upgrades signature-compatible when configured)
+    val qaStorePath = System.getenv("QA_STORE_FILE")
+    val qaStorePassword = System.getenv("QA_STORE_PASSWORD")
+    val qaKeyAlias = System.getenv("QA_KEY_ALIAS")
+    val qaKeyPassword = System.getenv("QA_KEY_PASSWORD")
+    val hasValidQaSigning = !qaStorePath.isNullOrBlank() &&
+        file(qaStorePath).isFile &&
+        !qaStorePassword.isNullOrBlank() &&
+        !qaKeyAlias.isNullOrBlank() &&
+        !qaKeyPassword.isNullOrBlank()
+
     signingConfigs {
         if (hasValidReleaseSigning) {
             create("release") {
@@ -39,6 +50,14 @@ android {
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
+            }
+        }
+        if (hasValidQaSigning) {
+            create("qa") {
+                storeFile = file(qaStorePath!!)
+                storePassword = qaStorePassword
+                keyAlias = qaKeyAlias
+                keyPassword = qaKeyPassword
             }
         }
     }
@@ -58,6 +77,9 @@ android {
             applicationIdSuffix = ""
             isDebuggable = true
             buildConfigField("boolean", "SHOW_DEV_TOOLS", "true")
+            if (hasValidQaSigning) {
+                signingConfig = signingConfigs.findByName("qa")
+            }
         }
     }
 
