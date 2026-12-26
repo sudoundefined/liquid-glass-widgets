@@ -259,13 +259,16 @@ fun WallpaperStudioScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         StudioGhostButton(
-                            text = "+ Add node",
+                            text = "+ Add node (${spec.nodes.size}/${MeshWallpaperSpec.MAX_NODES})",
                             minHeight = PrismaticSize.touchMinimum,
-                            enabled = spec.nodes.size < MeshWallpaperSpec.MAX_NODES,
                             onClick = {
-                                val next = MeshNode("n${spec.nodes.size + 1}", 0.50f, 0.50f, 0xFFD5B8F4L, 0.55f)
-                                spec = spec.copy(nodes = spec.nodes + next)
-                                selectedNodeIdx = spec.nodes.lastIndex
+                                if (spec.nodes.size >= MeshWallpaperSpec.MAX_NODES) {
+                                    onToast("Max ${MeshWallpaperSpec.MAX_NODES} mesh anchor nodes")
+                                } else {
+                                    val next = MeshNode("n${spec.nodes.size + 1}", 0.50f, 0.50f, 0xFFD5B8F4L, 0.55f)
+                                    spec = spec.copy(nodes = spec.nodes + next)
+                                    selectedNodeIdx = spec.nodes.lastIndex
+                                }
                             },
                             modifier = Modifier.weight(1f)
                         )
