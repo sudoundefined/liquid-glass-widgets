@@ -29,16 +29,11 @@ class PomodoroWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_pomodoro)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
-        val state = prefs.getPomodoroState()
+        val state = prefs.getPomodoroState(appWidgetId)
         val totalMs = if (state.isBreak) 5 * 60_000L else 25 * 60_000L
-        val now = System.currentTimeMillis()
-        val remMs = if (state.running && state.endEpochMs > now) {
-            state.endEpochMs - now
-        } else if (state.running) {
-            0L
-        } else {
-            state.remainingMs.coerceIn(0L, totalMs)
-        }
+        val nowEpoch = System.currentTimeMillis()
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val remMs = state.computeRemainingMs(nowEpoch, nowElapsed)
         val sec = (remMs / 1000L).toInt()
         val clock = String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60)
         val frac = (remMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
@@ -62,10 +57,10 @@ class PomodoroWidget : BaseGlassWidgetProvider() {
             rv.setViewVisibility(R.id.pomo_chrono, View.VISIBLE)
             rv.setViewVisibility(R.id.pomo_status, View.GONE)
             rv.setChronometerCountDown(R.id.pomo_chrono, true)
-            rv.setChronometer(R.id.pomo_chrono, SystemClock.elapsedRealtime() + remMs, null, true)
+            rv.setChronometer(R.id.pomo_chrono, nowElapsed + remMs, null, true)
             rv.setTextColor(R.id.pomo_chrono, palette.primaryText)
         } else {
-            rv.setChronometer(R.id.pomo_chrono, SystemClock.elapsedRealtime(), null, false)
+            rv.setChronometer(R.id.pomo_chrono, nowElapsed, null, false)
             rv.setViewVisibility(R.id.pomo_chrono, View.GONE)
             rv.setViewVisibility(R.id.pomo_status, View.VISIBLE)
             rv.setTextViewText(R.id.pomo_status, if (remMs == 0L) "Done · Reset" else "$clock · Paused")

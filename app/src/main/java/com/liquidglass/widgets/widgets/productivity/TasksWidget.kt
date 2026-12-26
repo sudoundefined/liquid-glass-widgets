@@ -25,7 +25,7 @@ class TasksWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
         val ov = prefs.getWidgetOverride(appWidgetId)
-        val tasks = prefs.getTasks()
+        val tasks = prefs.getTasksForWidget(appWidgetId)
         val rowIds = listOf(R.id.tsk_1, R.id.tsk_2, R.id.tsk_3)
         var doneCount = 0
         rowIds.forEachIndexed { idx, viewId ->
@@ -53,6 +53,7 @@ class TasksWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.tsk_header, "TASKS · $doneCount/${tasks.take(3).size} DONE")
         rv.setTextColor(R.id.tsk_header, palette.accentColor)
         rv.setTextViewTextSize(R.id.tsk_header, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
+        rv.setOnClickPendingIntent(R.id.tsk_header, configPendingIntent(context, appWidgetId))
         return rv
     }
 }

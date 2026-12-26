@@ -83,8 +83,9 @@ class StepRepository(
 
     suspend fun resetBaselineAfterBoot() {
         val todayKey = LocalDate.now().toString()
-        val (_, _, sToday) = prefs.getStepSensorState()
-        prefs.saveStepSensorState(todayKey, 0L, sToday)
+        val (storedDate, _, sToday) = prefs.getStepSensorState()
+        val keepToday = if (storedDate == todayKey) sToday else 0L
+        prefs.saveStepSensorState(todayKey, -1L, keepToday)
     }
 
     fun hasStepSensor(): Boolean {

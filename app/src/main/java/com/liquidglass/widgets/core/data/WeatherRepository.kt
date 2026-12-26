@@ -15,11 +15,12 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
  * Fetches zero-API-key forecast, air quality, and geocoding data from Open-Meteo.
- * Uses Play Services FusedLocationProviderClient with LocationManager fallback.
+ * Uses coarse location only (privacy-first) with strict cache identity and zero fabricated defaults.
  */
 class WeatherRepository(
     private val context: Context,
@@ -28,19 +29,42 @@ class WeatherRepository(
     companion object {
         const val CACHE_TTL_MS = 30L * 60L * 1000L
 
+        fun cityLocationKey(cityName: String, lat: Double, lon: Double): String =
+            String.format(Locale.US, "city:%s:%.2f,%.2f", cityName.trim().lowercase(Locale.US), lat, lon)
+
+        fun gpsLocationKey(lat: Double, lon: Double): String =
+            String.format(Locale.US, "gps:%.2f,%.2f", lat, lon)
+
         fun parseForecastAndAqi(
             cityName: String,
             forecastJson: String,
             aqiJson: String?,
-            updatedAtMs: Long = System.currentTimeMillis()
+            updatedAtMs: Long = System.currentTimeMillis(),
+            locationKey: String = "",
+            resolvedLat: Double? = null,
+            resolvedLon: Double? = null,
+            isGpsResolved: Boolean = false
         ): WeatherSnapshot {
             val root = JSONObject(forecastJson)
-            val current = root.getJSONObject("current")
-            val currentTemp = current.optDouble("temperature_2m", 24.0)
-            val feelsLike = current.optDouble("apparent_temperature", currentTemp)
-            val humidity = current.optInt("relative_humidity_2m", 55)
-            val wind = current.optDouble("wind_speed_10m", 10.0)
-            val wmo = current.optInt("weather_code", 2)
+            val current = root.optJSONObject("current")
+                ?: throw IllegalArgumentException("Missing 'current' weather object")
+            if (!current.has("temperature_2m") || current.isNull("temperature_2m")) {
+                throw IllegalArgumentException("Missing 'temperature_2m' in weather payload")
+            }
+            val currentTemp = current.getDouble("temperature_2m")
+            if (currentTemp.isNaN() || currentTemp.isInfinite()) {
+                throw IllegalArgumentException("Invalid temperature value")
+            }
+            val feelsLike = current.optDouble("apparent_temperature", Double.NaN)
+                .takeIf { !it.isNaN() && !it.isInfinite() } ?: currentTemp
+            val humidity = if (current.has("relative_humidity_2m") && !current.isNull("relative_humidity_2m")) {
+                current.optInt("relative_humidity_2m", 0).coerceIn(0, 100)
+            } else 0
+            val wind = current.optDouble("wind_speed_10m", Double.NaN)
+                .takeIf { !it.isNaN() && !it.isInfinite() && it >= 0.0 } ?: 0.0
+            val wmo = if (current.has("weather_code") && !current.isNull("weather_code")) {
+                current.optInt("weather_code", 0)
+            } else 0
             val isDay = current.optInt("is_day", 1) == 1
 
             val hourlyObj = root.optJSONObject("hourly")
@@ -53,12 +77,14 @@ class WeatherRepository(
                 val days = hourlyObj.optJSONArray("is_day")
                 val count = minOf(12, times?.length() ?: 0)
                 for (i in 0 until count) {
+                    val hTemp = temps?.optDouble(i, Double.NaN) ?: Double.NaN
+                    if (hTemp.isNaN() || hTemp.isInfinite()) continue
                     hourly.add(
                         HourlyPoint(
                             timeIso = times?.optString(i).orEmpty(),
-                            tempC = temps?.optDouble(i, currentTemp) ?: currentTemp,
+                            tempC = hTemp,
                             weatherCode = codes?.optInt(i, wmo) ?: wmo,
-                            precipPct = precip?.optInt(i, 0) ?: 0,
+                            precipPct = precip?.optInt(i, 0)?.coerceIn(0, 100) ?: 0,
                             isDay = (days?.optInt(i, 1) ?: 1) == 1
                         )
                     )
@@ -78,13 +104,16 @@ class WeatherRepository(
                 val sunsets = dailyObj.optJSONArray("sunset")
                 val count = minOf(5, dates?.length() ?: 0)
                 for (i in 0 until count) {
-                    val uv = uvs?.optDouble(i, 0.0) ?: 0.0
+                    val minC = mins?.optDouble(i, Double.NaN) ?: Double.NaN
+                    val maxC = maxs?.optDouble(i, Double.NaN) ?: Double.NaN
+                    if (minC.isNaN() || maxC.isNaN() || minC.isInfinite() || maxC.isInfinite()) continue
+                    val uv = uvs?.optDouble(i, Double.NaN)?.takeIf { !it.isNaN() && !it.isInfinite() && it >= 0.0 } ?: 0.0
                     if (i == 0) uvMaxToday = uv
                     daily.add(
                         DailyPoint(
                             dateIso = dates?.optString(i).orEmpty(),
-                            minC = mins?.optDouble(i, currentTemp - 4) ?: (currentTemp - 4),
-                            maxC = maxs?.optDouble(i, currentTemp + 4) ?: (currentTemp + 4),
+                            minC = minC,
+                            maxC = maxC,
                             weatherCode = codes?.optInt(i, wmo) ?: wmo,
                             uvMax = uv,
                             sunriseIso = sunrises?.optString(i).orEmpty(),
@@ -117,7 +146,12 @@ class WeatherRepository(
                 hourly = hourly,
                 daily = daily,
                 updatedAtMs = updatedAtMs,
-                lastError = null
+                lastError = null,
+                locationKey = locationKey,
+                resolvedLat = resolvedLat,
+                resolvedLon = resolvedLon,
+                isGpsResolved = isGpsResolved,
+                permissionMissing = false
             )
         }
 
@@ -126,13 +160,17 @@ class WeatherRepository(
             return buildList {
                 for (i in 0 until results.length()) {
                     val o = results.optJSONObject(i) ?: continue
+                    val lat = o.optDouble("latitude", Double.NaN)
+                    val lon = o.optDouble("longitude", Double.NaN)
+                    val name = o.optString("name").trim()
+                    if (name.isEmpty() || lat.isNaN() || lon.isNaN()) continue
                     add(
                         GeoCity(
-                            name = o.optString("name"),
+                            name = name,
                             admin1 = o.optString("admin1"),
                             country = o.optString("country"),
-                            latitude = o.optDouble("latitude"),
-                            longitude = o.optDouble("longitude")
+                            latitude = lat,
+                            longitude = lon
                         )
                     )
                 }
@@ -141,22 +179,73 @@ class WeatherRepository(
 
         fun isCacheFresh(updatedAtMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
             updatedAtMs > 0L && (nowMs - updatedAtMs) < CACHE_TTL_MS
+
+        fun isCacheValidForLocation(
+            cached: WeatherSnapshot,
+            expectedKey: String,
+            nowMs: Long = System.currentTimeMillis()
+        ): Boolean = cached.hasData &&
+            cached.locationKey.isNotBlank() &&
+            cached.locationKey == expectedKey &&
+            isCacheFresh(cached.updatedAtMs, nowMs)
     }
+
+    fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     suspend fun getWeather(forceRefresh: Boolean = false): WeatherSnapshot = withContext(Dispatchers.IO) {
         val cached = prefs.getWeatherCache()
-        if (!forceRefresh && isCacheFresh(cached.updatedAtMs)) return@withContext cached
-
         val units = prefs.getUnitsConfig()
-        val coords = if (units.useGpsLocation) {
-            resolveBestLocation()?.let { it.latitude to it.longitude } ?: (units.latitude to units.longitude)
+
+        val lat: Double
+        val lon: Double
+        val label: String
+        val locKey: String
+        val gpsUsed: Boolean
+
+        if (units.useGpsLocation) {
+            if (!hasLocationPermission()) {
+                val missing = WeatherSnapshot(
+                    cityName = "Location required",
+                    updatedAtMs = 0L,
+                    lastError = "Enable Location permission or pick a city in Settings",
+                    permissionMissing = true
+                )
+                prefs.saveWeatherCache(missing)
+                return@withContext missing
+            }
+            val loc = resolveBestLocation()
+            if (loc == null) {
+                val unavailable = if (cached.isGpsResolved && cached.hasData) {
+                    cached.copy(lastError = "GPS unavailable — showing cached reading")
+                } else {
+                    WeatherSnapshot(
+                        cityName = "Current Location",
+                        updatedAtMs = 0L,
+                        lastError = "Unable to obtain current location"
+                    )
+                }
+                prefs.saveWeatherCache(unavailable)
+                return@withContext unavailable
+            }
+            lat = loc.latitude
+            lon = loc.longitude
+            label = "Current Location"
+            locKey = gpsLocationKey(lat, lon)
+            gpsUsed = true
         } else {
-            units.latitude to units.longitude
+            lat = units.latitude
+            lon = units.longitude
+            label = units.cityName.ifBlank { "Selected City" }
+            locKey = cityLocationKey(label, lat, lon)
+            gpsUsed = false
+        }
+
+        if (!forceRefresh && isCacheValidForLocation(cached, locKey)) {
+            return@withContext cached
         }
 
         return@withContext runCatching {
-            val lat = coords.first
-            val lon = coords.second
             val forecastUrl = "https://api.open-meteo.com/v1/forecast" +
                 "?latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
@@ -168,17 +257,29 @@ class WeatherRepository(
 
             val forecastJson = httpGet(forecastUrl)
             val aqiJson = runCatching { httpGet(aqiUrl) }.getOrNull()
-            val snapshot = parseForecastAndAqi(units.cityName, forecastJson, aqiJson)
+            val snapshot = parseForecastAndAqi(
+                cityName = label,
+                forecastJson = forecastJson,
+                aqiJson = aqiJson,
+                locationKey = locKey,
+                resolvedLat = lat,
+                resolvedLon = lon,
+                isGpsResolved = gpsUsed
+            )
             prefs.saveWeatherCache(snapshot)
             snapshot
         }.getOrElse { err ->
-            val failed = cached.copy(
-                cityName = if (cached.hasData) cached.cityName else units.cityName,
-                lastError = err.message ?: "Offline"
-            )
-            if (cached.hasData) {
-                prefs.saveWeatherCache(failed)
+            val failed = if (cached.hasData && cached.locationKey == locKey) {
+                cached.copy(lastError = err.message ?: "Offline")
+            } else {
+                WeatherSnapshot(
+                    cityName = label,
+                    updatedAtMs = 0L,
+                    lastError = err.message ?: "Offline",
+                    locationKey = locKey
+                )
             }
+            prefs.saveWeatherCache(failed)
             failed
         }
     }
@@ -188,7 +289,8 @@ class WeatherRepository(
         val city = units.secondaryCityName.trim()
         if (city.isEmpty()) return@withContext WeatherSnapshot()
         val cached = prefs.getSecondaryWeatherCache()
-        if (!forceRefresh && cached.cityName.equals(city, ignoreCase = true) && isCacheFresh(cached.updatedAtMs)) {
+        val locKey = cityLocationKey(city, units.secondaryLat, units.secondaryLon)
+        if (!forceRefresh && isCacheValidForLocation(cached, locKey)) {
             return@withContext cached
         }
         return@withContext runCatching {
@@ -197,16 +299,24 @@ class WeatherRepository(
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
                 "&timezone=auto"
             val forecastJson = httpGet(url)
-            val snap = parseForecastAndAqi(city, forecastJson, null)
+            val snap = parseForecastAndAqi(
+                cityName = city,
+                forecastJson = forecastJson,
+                aqiJson = null,
+                locationKey = locKey,
+                resolvedLat = units.secondaryLat,
+                resolvedLon = units.secondaryLon,
+                isGpsResolved = false
+            )
             prefs.saveSecondaryWeatherCache(snap)
             snap
         }.getOrElse { err ->
-            val failed = if (cached.cityName.equals(city, ignoreCase = true) && cached.hasData) {
+            val failed = if (cached.locationKey == locKey && cached.hasData) {
                 cached.copy(lastError = err.message ?: "Offline")
             } else {
-                WeatherSnapshot(cityName = city, lastError = err.message ?: "Offline")
+                WeatherSnapshot(cityName = city, updatedAtMs = 0L, lastError = err.message ?: "Offline", locationKey = locKey)
             }
-            if (failed.hasData) prefs.saveSecondaryWeatherCache(failed)
+            prefs.saveSecondaryWeatherCache(failed)
             failed
         }
     }
@@ -222,9 +332,7 @@ class WeatherRepository(
 
     @SuppressLint("MissingPermission")
     private suspend fun resolveBestLocation(): Location? {
-        val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!hasFine && !hasCoarse) return null
+        if (!hasLocationPermission()) return null
 
         val fused = runCatching {
             suspendCancellableCoroutine<Location?> { cont ->
@@ -236,11 +344,9 @@ class WeatherRepository(
         }.getOrNull()
         if (fused != null) return fused
 
-        // Fallback to standard LocationManager
         return runCatching {
             val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                ?: lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
         }.getOrNull()
     }
 
@@ -249,7 +355,7 @@ class WeatherRepository(
             requestMethod = "GET"
             connectTimeout = 8000
             readTimeout = 8000
-            setRequestProperty("User-Agent", "LiquidGlassWidgets/1.0")
+            setRequestProperty("User-Agent", ExternalApiInfo.USER_AGENT)
         }
         return try {
             val code = conn.responseCode

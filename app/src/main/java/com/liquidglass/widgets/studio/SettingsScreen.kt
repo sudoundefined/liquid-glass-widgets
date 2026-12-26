@@ -632,7 +632,7 @@ fun SettingsScreen(
                     )
                     PermissionActionRow("Location", "Auto-detect city for weather & AQI", hasLoc) {
                         runtimePermLauncher.launch(
-                            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
                         )
                     }
                     PermissionActionRow("Bluetooth Connect", "Read earbud & watch battery rings", hasBt) {
@@ -689,7 +689,12 @@ fun SettingsScreen(
                                     mgr.getAppWidgetIds(android.content.ComponentName(context, cls)).size
                                 }
                                 val wx = withContext(Dispatchers.IO) { prefs.getWeatherCache() }
+                                val wxStatus = wx.status()
                                 val ageMin = if (wx.hasData) ((System.currentTimeMillis() - wx.updatedAtMs) / 60_000L).coerceAtLeast(0L) else -1L
+                                val cur = withContext(Dispatchers.IO) { prefs.getCurrencyCache() }
+                                val curStatus = cur.status()
+                                val owned = com.liquidglass.widgets.core.data.WidgetOwnershipValidator.ownedWidgetIds(context)
+                                val pruned = withContext(Dispatchers.IO) { prefs.pruneOrphanOverrides(owned) }
                                 diagnosticsText = buildString {
                                     appendLine("Glasora Redacted Diagnostics Report")
                                     appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
@@ -697,17 +702,28 @@ fun SettingsScreen(
                                     appendLine("Package: ${context.packageName}")
                                     appendLine("Android API: ${android.os.Build.VERSION.SDK_INT} (target ${context.applicationInfo.targetSdkVersion})")
                                     appendLine("Registered widgets: ${WidgetRegistry.count}")
-                                    appendLine("Pinned instances: $pinnedTotal")
+                                    appendLine("Pinned instances: $pinnedTotal (pruned orphans: $pruned)")
                                     appendLine("Refresh interval: ${uiPrefs.refreshMinutes}m (batterySaver=${uiPrefs.batterySaver})")
                                     appendLine("Appearance: ${uiPrefs.appearance.name} (dynamicColor=${uiPrefs.dynamicColor})")
                                     appendLine("Glass material: ${glassConfig.glassMaterial.label} / ${glassConfig.finish.label}")
-                                    appendLine("Weather cache: ${if (wx.hasData) "present (${ageMin}m old)" else "empty"} | error=${wx.lastError ?: "none"}")
+                                    appendLine("Weather state: ${wxStatus.state.name} (${if (wx.hasData) "${ageMin}m old" else "empty"}) | gps=${wx.isGpsResolved} | keySet=${wx.locationKey.isNotBlank()} | error=${wx.lastError ?: "none"}")
+                                    appendLine("Currency state: ${curStatus.state.name} | source=${cur.source.ifBlank { "none" }} | error=${cur.lastError ?: "none"}")
                                     appendLine("2nd city configured: ${unitsConfig.secondaryCityName.isNotBlank()}")
-                                    appendLine("Permissions -> loc=${isPermissionGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)}, bt=${isPermissionGranted(context, Manifest.permission.BLUETOOTH_CONNECT)}, act=${isPermissionGranted(context, Manifest.permission.ACTIVITY_RECOGNITION)}, usage=${sys.hasUsageStatsPermission()}, dnd=${nm.isNotificationPolicyAccessGranted}, write=${Settings.System.canWrite(context)}")
+                                    appendLine("Bitmap cache: ${com.liquidglass.widgets.core.glass.GlassBitmapCache.sizeBytes() / 1024} KB / ${com.liquidglass.widgets.core.glass.GlassBitmapCache.MAX_CACHE_BYTES / 1024} KB")
+                                    appendLine("Permissions -> locCoarse=${isPermissionGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)}, bt=${isPermissionGranted(context, Manifest.permission.BLUETOOTH_CONNECT)}, act=${isPermissionGranted(context, Manifest.permission.ACTIVITY_RECOGNITION)}, usage=${sys.hasUsageStatsPermission()}, dnd=${nm.isNotificationPolicyAccessGranted}, write=${Settings.System.canWrite(context)}")
+                                    appendLine("Attribution -> ${com.liquidglass.widgets.core.data.ExternalApiInfo.WEATHER_ATTRIBUTION}; ${com.liquidglass.widgets.core.data.ExternalApiInfo.CURRENCY_ATTRIBUTION}; ${com.liquidglass.widgets.core.data.ExternalApiInfo.FONTS_ATTRIBUTION}")
                                 }.trim()
                                 showDiagnosticsDialog = true
                             }
                         }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "${com.liquidglass.widgets.core.data.ExternalApiInfo.WEATHER_ATTRIBUTION}\n" +
+                            "${com.liquidglass.widgets.core.data.ExternalApiInfo.CURRENCY_ATTRIBUTION}\n" +
+                            com.liquidglass.widgets.core.data.ExternalApiInfo.FONTS_ATTRIBUTION,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
                     )
                 }
             }

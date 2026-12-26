@@ -5,7 +5,7 @@ import android.content.Intent
 import android.service.quicksettings.TileService
 
 /**
- * Quick Settings tile to launch Liquid Glass Bedside Mode in one swipe.
+ * Quick Settings tile to launch Glasora Bedside Mode in one swipe.
  */
 class StandByTileService : TileService() {
     override fun onClick() {

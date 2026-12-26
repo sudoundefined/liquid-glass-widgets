@@ -8,7 +8,7 @@ import java.net.URL
 
 /**
  * Fetches live currency rates from Frankfurter (keyless) with open.er-api.com fallback
- * and 6-hour caching for minimal battery drain.
+ * and 6-hour caching for minimal battery drain. Zero fabricated offline rates.
  */
 class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
 
@@ -18,11 +18,11 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
         val supportedCurrencies = listOf("INR", "USD", "EUR", "GBP", "JPY", "AED", "SGD", "AUD", "CAD")
 
         fun parseFrankfurter(base: String, target: String, json: String): Double? = runCatching {
-            JSONObject(json).optJSONObject("rates")?.optDouble(target)?.takeIf { !it.isNaN() && it > 0.0 }
+            JSONObject(json).optJSONObject("rates")?.optDouble(target)?.takeIf { !it.isNaN() && !it.isInfinite() && it > 0.0 }
         }.getOrNull()
 
         fun parseOpenErApi(target: String, json: String): Double? = runCatching {
-            JSONObject(json).optJSONObject("rates")?.optDouble(target)?.takeIf { !it.isNaN() && it > 0.0 }
+            JSONObject(json).optJSONObject("rates")?.optDouble(target)?.takeIf { !it.isNaN() && !it.isInfinite() && it > 0.0 }
         }.getOrNull()
 
         fun isCacheFresh(updatedAtMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
@@ -32,11 +32,19 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
     suspend fun getRate(base: String, target: String, forceRefresh: Boolean = false): CurrencySnapshot =
         withContext(Dispatchers.IO) {
             val cached = prefs.getCurrencyCache()
-            if (!forceRefresh && cached.base == base && cached.target == target && isCacheFresh(cached.updatedAtMs)) {
+            val matchesPair = cached.base == base && cached.target == target
+            if (!forceRefresh && matchesPair && cached.hasData && isCacheFresh(cached.updatedAtMs)) {
                 return@withContext cached
             }
             if (base == target) {
-                return@withContext cached.copy(base = base, target = target, rate = 1.0, source = "Parity", updatedAtMs = System.currentTimeMillis())
+                val parity = CurrencySnapshot(
+                    base = base, target = target, rate = 1.0,
+                    amount = cached.amount, source = "Parity",
+                    updatedAtMs = System.currentTimeMillis(),
+                    lastError = null
+                )
+                prefs.saveCurrencyCache(parity)
+                return@withContext parity
             }
 
             // Primary: Frankfurter
@@ -49,7 +57,8 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
                 val snap = CurrencySnapshot(
                     base = base, target = target, rate = frankRate,
                     amount = cached.amount, source = "Frankfurter",
-                    updatedAtMs = System.currentTimeMillis()
+                    updatedAtMs = System.currentTimeMillis(),
+                    lastError = null
                 )
                 prefs.saveCurrencyCache(snap)
                 return@withContext snap
@@ -65,19 +74,29 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
                 val snap = CurrencySnapshot(
                     base = base, target = target, rate = erRate,
                     amount = cached.amount, source = "ExchangeRate-API",
-                    updatedAtMs = System.currentTimeMillis()
+                    updatedAtMs = System.currentTimeMillis(),
+                    lastError = null
                 )
                 prefs.saveCurrencyCache(snap)
                 return@withContext snap
             }
 
-            // Offline fallback seed
-            val fallbackRate = if (base == "INR" && target == "USD") 0.0119
-            else if (base == "USD" && target == "INR") 84.0
-            else if (cached.base == base && cached.target == target) cached.rate
-            else 1.0
-
-            cached.copy(base = base, target = target, rate = fallbackRate, source = "Offline Cache")
+            // Honest offline / error state: reuse cached rate ONLY for matching pair with real timestamp
+            val result = if (matchesPair && cached.hasData) {
+                cached.copy(lastError = "Offline — cached rate")
+            } else {
+                CurrencySnapshot(
+                    base = base,
+                    target = target,
+                    rate = null,
+                    amount = cached.amount,
+                    source = "",
+                    updatedAtMs = 0L,
+                    lastError = "Rate unavailable"
+                )
+            }
+            prefs.saveCurrencyCache(result)
+            result
         }
 
     private fun httpGet(urlStr: String): String {
@@ -85,7 +104,7 @@ class CurrencyRepository(private val prefs: GlassPreferencesRepository) {
             requestMethod = "GET"
             connectTimeout = 8000
             readTimeout = 8000
-            setRequestProperty("User-Agent", "LiquidGlassWidgets/1.0")
+            setRequestProperty("User-Agent", ExternalApiInfo.USER_AGENT)
         }
         return try {
             if (conn.responseCode !in 200..299) throw IllegalStateException("HTTP ${conn.responseCode}")

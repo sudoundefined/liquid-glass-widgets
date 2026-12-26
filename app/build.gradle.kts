@@ -13,8 +13,8 @@ android {
         applicationId = "com.liquidglass.widgets"
         minSdk = 34
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -22,14 +22,23 @@ android {
         }
     }
 
+    val releaseStorePath = System.getenv("RELEASE_STORE_FILE")
+    val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+    val hasValidReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+        file(releaseStorePath).isFile &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
     signingConfigs {
-        val storePath = System.getenv("RELEASE_STORE_FILE")
-        if (!storePath.isNullOrBlank()) {
+        if (hasValidReleaseSigning) {
             create("release") {
-                storeFile = file(storePath)
-                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
-                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -49,6 +58,19 @@ android {
             applicationIdSuffix = ""
             isDebuggable = true
             buildConfigField("boolean", "SHOW_DEV_TOOLS", "true")
+        }
+    }
+
+    gradle.taskGraph.whenReady {
+        val runsReleaseBuild = allTasks.any { task ->
+            val n = task.name.lowercase()
+            n.contains("assemblerelease") || n.contains("bundlerelease")
+        }
+        if (runsReleaseBuild && !hasValidReleaseSigning) {
+            throw GradleException(
+                "Release signing credentials are missing or RELEASE_STORE_FILE does not exist. " +
+                    "Set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD."
+            )
         }
     }
 
@@ -83,6 +105,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
 

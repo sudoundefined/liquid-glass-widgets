@@ -7,6 +7,8 @@ import android.os.Handler
 import android.os.Looper
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SyncWorkers
+import com.liquidglass.widgets.core.glass.GlassBitmapCache
+import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.widgets.system.QuickTogglesWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,8 +21,16 @@ class LiquidGlassApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        appScope.launch { SyncWorkers.scheduleAll(this@LiquidGlassApp) }
+        appScope.launch { SyncWorkers.scheduleAllAsync(this@LiquidGlassApp) }
         registerTorchCallback()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        GlassBitmapCache.trim(level)
+        if (level >= 40) {
+            ProceduralWallpaperGenerator.clearCache()
+        }
     }
 
     private fun registerTorchCallback() {

@@ -39,22 +39,34 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
             val d = devices.getOrNull(i)
             if (d != null && i < maxShown) {
                 rv.setViewVisibility(slotIds[i], View.VISIBLE)
-                val startCol = when {
-                    d.isCharging -> Color.parseColor("#B8F3DF")
-                    d.levelPct <= 20 -> Color.parseColor("#EF8A9E")
-                    d.levelPct <= 40 -> Color.parseColor("#FFD371")
-                    else -> palette.accentColor
-                }
-                val endCol = if (d.isCharging) Color.parseColor("#5AC8FA") else Color.parseColor("#6EE4B1")
-                val sub = if (d.isCharging) "CHG" else if (d.isPhone) "DEV" else "BT"
-                rv.setImageViewBitmap(
-                    ringIds[i],
-                    CanvasGaugeRenderer.renderRing(
-                        148, d.levelPct / 100f, "${d.levelPct}%", sub,
-                        startCol, endCol, palette, filledCore = true
+                val pct = d.levelPct
+                if (d.isAvailable && pct != null) {
+                    val startCol = when {
+                        d.isCharging -> Color.parseColor("#B8F3DF")
+                        pct <= 20 -> Color.parseColor("#EF8A9E")
+                        pct <= 40 -> Color.parseColor("#FFD371")
+                        else -> palette.accentColor
+                    }
+                    val endCol = if (d.isCharging) Color.parseColor("#5AC8FA") else Color.parseColor("#6EE4B1")
+                    val sub = if (d.isCharging) "CHG" else if (d.isPhone) "DEV" else "BT"
+                    rv.setImageViewBitmap(
+                        ringIds[i],
+                        CanvasGaugeRenderer.renderRing(
+                            148, pct / 100f, "$pct%", sub,
+                            startCol, endCol, palette, filledCore = true
+                        )
                     )
-                )
-                rv.setTextViewText(labelIds[i], if (d.isCharging) "ϟ ${d.name}" else d.name)
+                    rv.setTextViewText(labelIds[i], if (d.isCharging) "ϟ ${d.name}" else d.name)
+                } else {
+                    rv.setImageViewBitmap(
+                        ringIds[i],
+                        CanvasGaugeRenderer.renderRing(
+                            148, 0f, "—", "N/A",
+                            palette.trackColor, palette.trackColor, palette, filledCore = true
+                        )
+                    )
+                    rv.setTextViewText(labelIds[i], "${d.name} · —")
+                }
                 rv.setTextColor(labelIds[i], palette.secondaryText)
             } else {
                 rv.setViewVisibility(slotIds[i], View.GONE)

@@ -18,6 +18,7 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Environment
 import android.os.Process
 import android.os.StatFs
@@ -26,8 +27,17 @@ import androidx.core.content.ContextCompat
 import java.time.LocalDate
 import java.time.ZoneId
 
+enum class ToggleResult {
+    TOGGLED,
+    PERMISSION_REQUIRED,
+    BLOCKED_BY_SYSTEM,
+    FAILED
+}
+
 /**
- * Unified system metrics reader and Android 14-safe Quick Toggle controller.
+ * Unified system metrics reader and Android 14/15/16-safe Quick Toggle controller.
+ * Never returns fabricated battery, storage, or RAM figures, and never calls
+ * startActivity() from a BroadcastReceiver context.
  */
 class SystemStatsProvider(
     private val context: Context,
@@ -35,14 +45,20 @@ class SystemStatsProvider(
 ) {
 
     fun getPhoneBattery(): BatteryAccessory {
-        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val intent = runCatching {
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
         val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val pct = if (level >= 0 && scale > 0) (level * 100) / scale else 82
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
-        return BatteryAccessory(name = "Phone", levelPct = pct.coerceIn(0, 100), isCharging = charging, isPhone = true)
+        return if (level >= 0 && scale > 0) {
+            val pct = ((level * 100) / scale).coerceIn(0, 100)
+            BatteryAccessory(name = "Phone", levelPct = pct, isCharging = charging, isPhone = true, isAvailable = true)
+        } else {
+            BatteryAccessory(name = "Phone", levelPct = null, isCharging = charging, isPhone = true, isAvailable = false)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -55,7 +71,7 @@ class SystemStatsProvider(
         ) == PackageManager.PERMISSION_GRANTED
         if (!hasBt) {
             cachedMap.entries.take(3).forEach { (name, pct) ->
-                list.add(BatteryAccessory(name = name, levelPct = pct))
+                list.add(BatteryAccessory(name = name, levelPct = pct, isAvailable = true))
             }
             return list
         }
@@ -69,7 +85,7 @@ class SystemStatsProvider(
                 val pct = reflected ?: cached
                 if (pct != null && pct in 0..100 && list.size < 4) {
                     val shortName = (device.alias ?: device.name ?: "Audio").take(12)
-                    list.add(BatteryAccessory(name = shortName, levelPct = pct))
+                    list.add(BatteryAccessory(name = shortName, levelPct = pct, isAvailable = true))
                 }
             }
         }
@@ -86,17 +102,19 @@ class SystemStatsProvider(
         val stat = StatFs(Environment.getDataDirectory().path)
         val total = stat.totalBytes
         val avail = stat.availableBytes
-        StorageStats(usedBytes = (total - avail).coerceAtLeast(0L), totalBytes = total)
-    }.getOrDefault(StorageStats(usedBytes = 108L * 1024 * 1024 * 1024, totalBytes = 256L * 1024 * 1024 * 1024))
+        if (total <= 0L) StorageStats(usedBytes = null, totalBytes = null)
+        else StorageStats(usedBytes = (total - avail).coerceAtLeast(0L), totalBytes = total)
+    }.getOrDefault(StorageStats(usedBytes = null, totalBytes = null))
 
     fun getRamStats(): RamStats = runCatching {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val info = ActivityManager.MemoryInfo()
         am.getMemoryInfo(info)
-        val used = (info.totalMem - info.availMem).coerceAtLeast(0L)
-        RamStats(usedBytes = used, totalBytes = info.totalMem)
-    }.getOrDefault(RamStats(usedBytes = 5L * 1024 * 1024 * 1024, totalBytes = 12L * 1024 * 1024 * 1024))
+        if (info.totalMem <= 0L) RamStats(usedBytes = null, totalBytes = null)
+        else RamStats(usedBytes = (info.totalMem - info.availMem).coerceAtLeast(0L), totalBytes = info.totalMem)
+    }.getOrDefault(RamStats(usedBytes = null, totalBytes = null))
 
+    @Suppress("DEPRECATION")
     fun hasUsageStatsPermission(): Boolean = runCatching {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val mode = appOps.unsafeCheckOpNoThrow(
@@ -192,19 +210,33 @@ class SystemStatsProvider(
         }.getOrDefault(false)
     }
 
-    fun toggleDnd(): Boolean {
+    /**
+     * Android 14/15/16-safe DND toggle. Never calls startActivity() from a BroadcastReceiver.
+     * On API 35+, validates actual filter change because Modes/Zen rules can block legacy changes.
+     */
+    fun toggleDnd(): ToggleResult {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!nm.isNotificationPolicyAccessGranted) {
-            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return false
+            return ToggleResult.PERMISSION_REQUIRED
         }
-        val nextFilter = if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
+        val before = nm.currentInterruptionFilter
+        val target = if (before == NotificationManager.INTERRUPTION_FILTER_ALL) {
             NotificationManager.INTERRUPTION_FILTER_PRIORITY
         } else {
             NotificationManager.INTERRUPTION_FILTER_ALL
         }
-        nm.setInterruptionFilter(nextFilter)
-        return true
+        return try {
+            nm.setInterruptionFilter(target)
+            if (Build.VERSION.SDK_INT >= 35 && nm.currentInterruptionFilter == before) {
+                ToggleResult.BLOCKED_BY_SYSTEM
+            } else {
+                ToggleResult.TOGGLED
+            }
+        } catch (_: SecurityException) {
+            ToggleResult.PERMISSION_REQUIRED
+        } catch (_: Throwable) {
+            ToggleResult.FAILED
+        }
     }
 
     fun cycleRingerMode() {
@@ -218,16 +250,18 @@ class SystemStatsProvider(
         runCatching { am.ringerMode = next }
     }
 
-    fun toggleAutoRotate() {
+    /**
+     * Safe Auto-Rotate toggle that reports PERMISSION_REQUIRED instead of calling
+     * startActivity() from background receiver contexts.
+     */
+    fun toggleAutoRotate(): ToggleResult {
         if (!Settings.System.canWrite(context)) {
-            context.startActivity(
-                Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-                    .setData(android.net.Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            return
+            return ToggleResult.PERMISSION_REQUIRED
         }
-        val current = isAutoRotateEnabled()
-        Settings.System.putInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (current) 0 else 1)
+        return runCatching {
+            val current = isAutoRotateEnabled()
+            Settings.System.putInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (current) 0 else 1)
+            ToggleResult.TOGGLED
+        }.getOrDefault(ToggleResult.FAILED)
     }
 }

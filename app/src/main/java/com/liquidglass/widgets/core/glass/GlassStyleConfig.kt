@@ -233,7 +233,7 @@ object GlassPaletteResolver {
             "Cyan" -> Color.parseColor("#5AC8FA")
             "Indigo" -> Color.parseColor("#7863E4")
             "Wallpaper auto" -> wallPreset.orb1
-            else -> if (effectiveDark) Color.parseColor("#B8F3DF") else Color.parseColor("#156B5D")
+            else -> accent
         }
         val resolvedSecondary = when (config.accentKey) {
             "Wallpaper auto" -> wallPreset.orb3

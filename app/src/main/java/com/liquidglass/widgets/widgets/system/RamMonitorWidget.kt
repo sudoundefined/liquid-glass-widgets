@@ -28,16 +28,23 @@ class RamMonitorWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val stats = SystemStatsProvider(context, prefs).getRamStats()
-        val pct = (stats.usedFraction * 100f).toInt()
-        val start = if (pct >= 80) Color.parseColor("#FF453A") else Color.parseColor("#0A84FF")
-        val end = if (pct >= 80) Color.parseColor("#FF9F0A") else Color.parseColor("#30D158")
-
-        rv.setImageViewBitmap(
-            R.id.ram_ring,
-            CanvasGaugeRenderer.renderRing(172, stats.usedFraction, "$pct%", "RAM", start, end, palette, filledCore = true)
-        )
+        if (stats.isAvailable) {
+            val pct = (stats.usedFraction * 100f).toInt()
+            val start = if (pct >= 80) Color.parseColor("#FF453A") else Color.parseColor("#0A84FF")
+            val end = if (pct >= 80) Color.parseColor("#FF9F0A") else Color.parseColor("#30D158")
+            rv.setImageViewBitmap(
+                R.id.ram_ring,
+                CanvasGaugeRenderer.renderRing(172, stats.usedFraction, "$pct%", "RAM", start, end, palette, filledCore = true)
+            )
+            rv.setTextViewText(R.id.ram_detail, "${UnitConverter.formatCompactBytes(stats.availableBytes)} avail")
+        } else {
+            rv.setImageViewBitmap(
+                R.id.ram_ring,
+                CanvasGaugeRenderer.renderRing(172, 0f, "—", "RAM", palette.trackColor, palette.trackColor, palette, filledCore = true)
+            )
+            rv.setTextViewText(R.id.ram_detail, "Unavailable")
+        }
         applyHeaderStyle(rv, R.id.ram_title, "Memory", palette)
-        rv.setTextViewText(R.id.ram_detail, "${UnitConverter.formatCompactBytes(stats.availableBytes)} avail")
         rv.setTextColor(R.id.ram_detail, palette.primaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,

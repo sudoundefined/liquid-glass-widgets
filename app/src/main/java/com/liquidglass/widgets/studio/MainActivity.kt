@@ -1,7 +1,9 @@
 package com.liquidglass.widgets.studio
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -38,6 +40,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.liquidglass.widgets.core.data.AppAppearance
 import com.liquidglass.widgets.core.data.AppearanceSnapshot
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
@@ -47,6 +51,7 @@ import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.UnitsConfig
 import com.liquidglass.widgets.core.data.WeatherRepository
+import com.liquidglass.widgets.core.data.WidgetPinReceiver
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
@@ -155,12 +160,16 @@ private fun LiquidGlassAppRoot(
     val c = LocalStudioColors.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val glassConfig by prefs.glassConfigFlow.collectAsState(initial = GlassStyleConfig())
-    val unitsConfig by prefs.unitsConfigFlow.collectAsState(initial = UnitsConfig())
-    val savedPresets by prefs.savedPresetsFlow.collectAsState(initial = emptyList())
-    val previousSnapshot by prefs.previousSnapshotFlow.collectAsState(initial = null)
-    val redoSnapshot by prefs.redoSnapshotFlow.collectAsState(initial = null)
-    val appearancePrev by prefs.appearancePreviousFlow.collectAsState(initial = AppearanceSnapshot())
+    val glassConfig by prefs.glassConfigFlow.collectAsStateWithLifecycle(initialValue = GlassStyleConfig())
+    val unitsConfig by prefs.unitsConfigFlow.collectAsStateWithLifecycle(initialValue = UnitsConfig())
+    val savedPresets by prefs.savedPresetsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val appearancePrev by prefs.appearancePreviousFlow.collectAsStateWithLifecycle(initialValue = AppearanceSnapshot())
+    val studioVm: StudioViewModel = viewModel()
+    val studioState by studioVm.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(glassConfig) {
+        studioVm.syncPersistedBaseline(glassConfig)
+    }
 
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
@@ -191,17 +200,17 @@ private fun LiquidGlassAppRoot(
     }
 
     fun recordUndo() {
-        val snap = GlassPresetSnapshot.fromConfig(glassConfig)
-        scope.launch {
-            prefs.savePreviousSnapshot(snap)
-            prefs.saveRedoSnapshot(null)
-        }
+        studioVm.pushUndoCheckpoint()
     }
 
     fun applyGlassUpdate(updated: GlassStyleConfig, refreshWidgets: Boolean = false) {
-        scope.launch {
-            prefs.saveGlassConfig(updated)
-            if (refreshWidgets) SyncWorkers.refreshAllWidgets(context)
+        studioVm.updateDraft(updated, recordUndo = false)
+        if (refreshWidgets) {
+            scope.launch {
+                prefs.saveGlassConfig(updated)
+                studioVm.markApplied(updated)
+                SyncWorkers.refreshAllWidgets(context)
+            }
         }
     }
 
@@ -228,6 +237,7 @@ private fun LiquidGlassAppRoot(
         )
         scope.launch {
             prefs.saveGlassConfig(updatedGlass)
+            studioVm.markApplied(updatedGlass)
             prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = preset.collectionKey))
             SyncWorkers.refreshAllWidgets(context)
             showMessage("${preset.name} applied")
@@ -237,8 +247,21 @@ private fun LiquidGlassAppRoot(
     fun pinWidget(cls: Class<*>, widgetId: String? = null) {
         val mgr = AppWidgetManager.getInstance(context)
         if (mgr.isRequestPinAppWidgetSupported) {
+            val callbackIntent = Intent(context, WidgetPinReceiver::class.java).apply {
+                action = WidgetPinReceiver.ACTION_WIDGET_PINNED
+                if (!widgetId.isNullOrBlank()) {
+                    putExtra(WidgetPinReceiver.EXTRA_WIDGET_CATALOG_ID, widgetId)
+                }
+            }
+            val reqCode = (cls.name.hashCode() and 0x7FFF)
+            val successCallback = PendingIntent.getBroadcast(
+                context,
+                reqCode,
+                callbackIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             runCatching {
-                mgr.requestPinAppWidget(ComponentName(context, cls), null, null)
+                mgr.requestPinAppWidget(ComponentName(context, cls), null, successCallback)
             }.onSuccess { requested ->
                 if (requested) {
                     showMessage("Follow the launcher prompt to place this widget")
@@ -250,14 +273,6 @@ private fun LiquidGlassAppRoot(
             }
         } else {
             showMessage("Add from launcher widget picker")
-        }
-        // Only record widgets actually placed on the launcher
-        val actualIds = com.liquidglass.widgets.core.data.WidgetRegistry.catalog
-            .filter { mgr.getAppWidgetIds(ComponentName(context, it.providerClass)).isNotEmpty() }
-            .map { it.id }
-            .toSet()
-        if (actualIds != uiPrefs.addedWidgetIds) {
-            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(addedWidgetIds = actualIds)) }
         }
     }
 
@@ -455,76 +470,59 @@ private fun LiquidGlassAppRoot(
                     )
 
                     AppRoute.STUDIO -> GlassStudioScreen(
-                        glassConfig = glassConfig,
+                        glassConfig = studioState.draft,
                         uiPrefs = uiPrefs,
                         savedPresets = savedPresets,
                         activeTab = studioTab,
+                        isDirty = studioState.isDirty,
+                        onDiscard = {
+                            studioVm.discardDraft()
+                            showMessage("Draft discarded")
+                        },
                         onSelectTab = { studioTab = it },
                         onUpdateGlass = ::applyGlassUpdate,
                         onRecordUndo = ::recordUndo,
                         onUndo = {
-                            val prev = previousSnapshot
-                            if (prev != null) {
-                                val currentSnap = GlassPresetSnapshot.fromConfig(glassConfig)
-                                scope.launch {
-                                    prefs.saveRedoSnapshot(currentSnap)
-                                    prefs.saveGlassConfig(prev.applyTo(glassConfig))
-                                    prefs.savePreviousSnapshot(null)
-                                    SyncWorkers.refreshAllWidgets(context)
-                                    showMessage("Change undone")
-                                }
+                            if (studioVm.undo()) {
+                                showMessage("Change undone")
                             } else {
                                 showMessage("No changes to undo")
                             }
                         },
-                        hasRedo = redoSnapshot != null,
+                        hasRedo = studioState.canRedo,
                         onRedo = {
-                            val redo = redoSnapshot
-                            if (redo != null) {
-                                val currentSnap = GlassPresetSnapshot.fromConfig(glassConfig)
-                                scope.launch {
-                                    prefs.savePreviousSnapshot(currentSnap)
-                                    prefs.saveGlassConfig(redo.applyTo(glassConfig))
-                                    prefs.saveRedoSnapshot(null)
-                                    SyncWorkers.refreshAllWidgets(context)
-                                    showMessage("Change redone")
-                                }
+                            if (studioVm.redo()) {
+                                showMessage("Change redone")
                             } else {
                                 showMessage("Nothing to redo")
                             }
                         },
-                        previousSnapshot = previousSnapshot,
+                        previousSnapshot = studioState.previousSnapshot,
                         onReset = {
-                            recordUndo()
-                            val defaults = glassConfig.copy(
-                                opacity = 0.28f,
-                                blurRadiusPx = 26f,
-                                cornerRadiusDp = 24f,
-                                glassMaterial = GlassMaterial.ADAPTIVE,
-                                preset = GlassMaterial.ADAPTIVE.toLegacyPreset(),
-                                finish = SurfaceFinish.FROSTED,
-                                accentKey = "Dynamic",
-                                autoDayNight = false
-                            )
-                            applyGlassUpdate(defaults, refreshWidgets = true)
-                            showMessage("Reset to default glass settings")
+                            studioVm.resetDraftToDefaults()
+                            showMessage("Draft reset (tap Apply to update widgets)")
                         },
                         onApplyAll = {
-                            SyncWorkers.refreshAllWidgets(context)
-                            showMessage("All ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widgets updated")
+                            val toCommit = studioState.draft
+                            scope.launch {
+                                prefs.saveGlassConfig(toCommit)
+                                studioVm.markApplied(toCommit)
+                                SyncWorkers.refreshAllWidgets(context)
+                                showMessage("Applied to all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widgets")
+                            }
                         },
                         onApplyToWidget = {
-                            SyncWorkers.refreshAllWidgets(context)
-                            showMessage("All ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widgets updated")
+                            showInstalledSheet = true
                         },
                         onOpenSaveModal = { modalState = PresetModalState.Save },
                         onOpenImportModal = { modalState = PresetModalState.Import },
                         onOpenThemeManager = { navigateTo(AppRoute.THEMES) },
                         onApplyPreset = { preset ->
                             recordUndo()
-                            val updated = preset.state.applyTo(glassConfig)
+                            val updated = preset.state.applyTo(studioState.draft)
                             scope.launch {
                                 prefs.saveGlassConfig(updated)
+                                studioVm.markApplied(updated)
                                 prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = preset.state.theme))
                                 SyncWorkers.refreshAllWidgets(context)
                                 showMessage("Applied “${preset.name}”")

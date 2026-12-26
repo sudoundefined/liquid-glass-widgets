@@ -95,6 +95,8 @@ fun GlassStudioScreen(
     uiPrefs: StudioUiPrefs,
     savedPresets: List<SavedGlassPreset>,
     activeTab: StudioEditorTab,
+    isDirty: Boolean = false,
+    onDiscard: () -> Unit = {},
     onSelectTab: (StudioEditorTab) -> Unit,
     onUpdateGlass: (GlassStyleConfig, Boolean) -> Unit,
     onRecordUndo: () -> Unit,
@@ -134,22 +136,29 @@ fun GlassStudioScreen(
     val opacityPct = (glassConfig.opacity * 100f).toInt().coerceIn(10, 85)
     val blurDp = glassConfig.blurRadiusPx.toInt().coerceIn(0, 40)
     val roundingDp = glassConfig.cornerRadiusDp.toInt().coerceIn(8, 40)
+    val latestGlass = androidx.compose.runtime.rememberUpdatedState(glassConfig)
+    var programmaticScrollTarget by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
 
     LaunchedEffect(glassConfig.glassMaterial) {
         val targetIdx = materials.indexOf(glassConfig.glassMaterial).coerceAtLeast(0)
         if (pagerState.currentPage != targetIdx) {
-            if (reducedMotion) pagerState.scrollToPage(targetIdx)
-            else pagerState.animateScrollToPage(targetIdx)
+            programmaticScrollTarget = targetIdx
+            try {
+                if (reducedMotion) pagerState.scrollToPage(targetIdx)
+                else pagerState.animateScrollToPage(targetIdx)
+            } finally {
+                if (programmaticScrollTarget == targetIdx) programmaticScrollTarget = -1
+            }
         }
     }
 
     LaunchedEffect(pagerState.settledPage, showBeforeCompare) {
-        if (!showBeforeCompare) {
-            val mat = materials.getOrElse(pagerState.settledPage) { glassConfig.glassMaterial }
-            if (mat != glassConfig.glassMaterial) {
+        if (!showBeforeCompare && programmaticScrollTarget == -1) {
+            val mat = materials.getOrElse(pagerState.settledPage) { latestGlass.value.glassMaterial }
+            if (mat != latestGlass.value.glassMaterial) {
                 onRecordUndo()
                 onUpdateGlass(
-                    glassConfig.copy(
+                    latestGlass.value.copy(
                         glassMaterial = mat,
                         preset = mat.toLegacyPreset(),
                         opacity = mat.defaultOpacity(),
@@ -340,52 +349,81 @@ fun GlassStudioScreen(
 
             // Studio action toolbar
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isDirty) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Unsaved draft · live widgets unchanged",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.mint
+                            )
+                            StudioGhostButton(
+                                text = "Discard",
+                                minHeight = PrismaticSize.touchMinimum,
+                                cornerRadius = 13.dp,
+                                onClick = onDiscard
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StudioPrimaryButton(
-                            text = "Apply to all widgets",
-                            minHeight = 42.dp,
+                            text = if (isDirty) "Apply draft to all" else "Apply to all widgets",
+                            minHeight = PrismaticSize.touchMinimum,
                             cornerRadius = 13.dp,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             onClick = onApplyAll,
                             modifier = Modifier.weight(1f)
                         )
                         StudioGhostButton(
                             text = "↶",
-                            minHeight = 42.dp,
+                            minHeight = PrismaticSize.touchMinimum,
                             cornerRadius = 13.dp,
                             contentPadding = PaddingValues(0.dp),
                             onClick = onUndo,
-                            modifier = Modifier.width(40.dp)
+                            modifier = Modifier.width(PrismaticSize.touchMinimum)
                         )
                         StudioGhostButton(
                             text = "↷",
-                            minHeight = 42.dp,
+                            minHeight = PrismaticSize.touchMinimum,
                             cornerRadius = 13.dp,
                             contentPadding = PaddingValues(0.dp),
                             onClick = onRedo,
-                            modifier = Modifier.width(40.dp)
+                            modifier = Modifier.width(PrismaticSize.touchMinimum)
                         )
                         StudioGhostButton(
                             text = "↺",
-                            minHeight = 42.dp,
+                            minHeight = PrismaticSize.touchMinimum,
                             cornerRadius = 13.dp,
                             contentPadding = PaddingValues(0.dp),
                             onClick = onReset,
-                            modifier = Modifier.width(40.dp)
+                            modifier = Modifier.width(PrismaticSize.touchMinimum)
                         )
                     }
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         StudioGhostButton(
                             text = "+ Save preset",
-                            minHeight = 42.dp,
+                            minHeight = PrismaticSize.touchMinimum,
                             cornerRadius = 13.dp,
                             onClick = onOpenSaveModal,
-                            modifier = Modifier.fillMaxWidth(0.55f)
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioGhostButton(
+                            text = "Per widget",
+                            minHeight = PrismaticSize.touchMinimum,
+                            cornerRadius = 13.dp,
+                            onClick = onApplyToWidget,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }

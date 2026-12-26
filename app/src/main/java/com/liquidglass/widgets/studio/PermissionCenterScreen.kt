@@ -74,7 +74,7 @@ fun PermissionCenterScreen() {
                 granted = hasLoc,
                 onAction = {
                     runtimePermLauncher.launch(
-                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
                     )
                 }
             ),

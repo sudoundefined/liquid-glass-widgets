@@ -67,6 +67,10 @@ class WidgetConfigActivity : ComponentActivity() {
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
 
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+        if (!com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isOwnedWidget(applicationContext, widgetId)) {
+            finish()
+            return
+        }
         val prefs = GlassPreferencesRepository(applicationContext)
 
         setContent {
@@ -80,17 +84,13 @@ class WidgetConfigActivity : ComponentActivity() {
                     prefs = prefs,
                     onDone = {
                         val mgr = AppWidgetManager.getInstance(applicationContext)
-                        val provider = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                            mgr.getAppWidgetInfo(widgetId)?.provider
-                        } else null
-                        if (provider != null) {
+                        val provider = mgr.getAppWidgetInfo(widgetId)?.provider
+                        if (provider != null && provider.packageName == applicationContext.packageName) {
                             val refreshIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
                                 component = provider
                                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
                             }
                             applicationContext.sendBroadcast(refreshIntent)
-                        } else {
-                            SyncWorkers.refreshAllWidgets(applicationContext)
                         }
                         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                         finish()
@@ -115,11 +115,25 @@ private fun WidgetConfigScreen(
     var eventTitle by remember { mutableStateOf("") }
     var eventDaysAhead by remember { mutableStateOf("30") }
     var photoCaption by remember { mutableStateOf("Captured Moment") }
+    var task1 by remember { mutableStateOf("") }
+    var task2 by remember { mutableStateOf("") }
+    var task3 by remember { mutableStateOf("") }
+    var note1 by remember { mutableStateOf("") }
+    var note2 by remember { mutableStateOf("") }
+    var note3 by remember { mutableStateOf("") }
 
     LaunchedEffect(appWidgetId) {
-        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+        if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
             override = prefs.getWidgetOverride(appWidgetId)
             photoCaption = override.photoCaption
+            val curTasks = prefs.getTasksForWidget(appWidgetId)
+            task1 = curTasks.getOrNull(0)?.title.orEmpty()
+            task2 = curTasks.getOrNull(1)?.title.orEmpty()
+            task3 = curTasks.getOrNull(2)?.title.orEmpty()
+            val curNotes = prefs.getNotesForWidget(appWidgetId)
+            note1 = curNotes.getOrNull(0).orEmpty()
+            note2 = curNotes.getOrNull(1).orEmpty()
+            note3 = curNotes.getOrNull(2).orEmpty()
         }
     }
 
@@ -269,6 +283,47 @@ private fun WidgetConfigScreen(
                 }
             }
 
+            // Per-widget Surface Finish override
+            item {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Surface Finish Override", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                GlassPillChip("Global", override.finish == null, { override = override.copy(finish = null) })
+                            }
+                            items(com.liquidglass.widgets.core.glass.SurfaceFinish.entries) { f ->
+                                GlassPillChip(f.label, override.finish == f, { override = override.copy(finish = f) })
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Editable Tasks Checklist (per-instance)
+            item {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Tasks Checklist (This Widget)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        OutlinedTextField(value = task1, onValueChange = { task1 = it }, label = { Text("Task 1") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = task2, onValueChange = { task2 = it }, label = { Text("Task 2") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = task3, onValueChange = { task3 = it }, label = { Text("Task 3") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
+            // Editable Glass Notes (per-instance)
+            item {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Glass Notes Deck (This Widget)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        OutlinedTextField(value = note1, onValueChange = { note1 = it }, label = { Text("Note 1") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = note2, onValueChange = { note2 = it }, label = { Text("Note 2") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = note3, onValueChange = { note3 = it }, label = { Text("Note 3") }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
             item {
                 Spacer(Modifier.height(6.dp))
                 LiquidGlassCard(
@@ -277,7 +332,7 @@ private fun WidgetConfigScreen(
                     opacity = 0.34f,
                     onClick = {
                         scope.launch {
-                            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                            if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
                                 var updated = override.copy(photoCaption = photoCaption)
                                 if (eventTitle.isNotBlank()) {
                                     val days = eventDaysAhead.toLongOrNull()?.coerceAtLeast(1L) ?: 30L
@@ -289,6 +344,23 @@ private fun WidgetConfigScreen(
                                     updated = updated.copy(countdownId = id)
                                 }
                                 prefs.saveWidgetOverride(appWidgetId, updated)
+                                val existingTasks = prefs.getTasksForWidget(appWidgetId)
+                                val editedTasks = listOf(task1, task2, task3)
+                                    .mapIndexedNotNull { idx, title ->
+                                        val clean = title.trim()
+                                        if (clean.isEmpty()) null
+                                        else com.liquidglass.widgets.core.data.TaskItem(
+                                            title = clean,
+                                            done = existingTasks.getOrNull(idx)?.done ?: false
+                                        )
+                                    }
+                                if (editedTasks.isNotEmpty()) {
+                                    prefs.saveTasksForWidget(appWidgetId, editedTasks)
+                                }
+                                val editedNotes = listOf(note1, note2, note3).map { it.trim() }.filter { it.isNotEmpty() }
+                                if (editedNotes.isNotEmpty()) {
+                                    prefs.saveNotesForWidget(appWidgetId, editedNotes)
+                                }
                             }
                             if (quoteText.isNotBlank()) {
                                 prefs.addCustomQuote(quoteText, quoteAuthor)

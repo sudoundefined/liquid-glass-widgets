@@ -4,6 +4,7 @@ import android.content.Context
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.CurrencyRepository
+import com.liquidglass.widgets.core.data.DataState
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
@@ -32,11 +33,23 @@ class CurrencyUnitWidget : BaseGlassWidgetProvider() {
 
         if (ov.converterMode == UnitConversionMode.CURRENCY) {
             val snap = CurrencyRepository(prefs).getRate(units.baseCurrency, units.targetCurrency, forceRefresh = false)
-            val converted = snap.amount * snap.rate
+            val rate = snap.rate
+            val st = snap.status()
+            val badge = when (st.state) {
+                DataState.FRESH -> snap.source.ifBlank { "Live" }
+                DataState.STALE -> "${snap.source.ifBlank { "Cached" }} · Stale"
+                else -> st.shortBadge
+            }
             rv.setTextViewText(R.id.cu_mode, "Currency · ${snap.base} → ${snap.target}")
             rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%,.0f %s", snap.amount, snap.base))
-            rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%,.2f %s", converted, snap.target))
-            rv.setTextViewText(R.id.cu_meta, String.format(Locale.US, "1 %s = %.4f %s · %s", snap.base, snap.rate, snap.target, snap.source))
+            if (snap.hasData && rate != null) {
+                val converted = snap.amount * rate
+                rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%,.2f %s", converted, snap.target))
+                rv.setTextViewText(R.id.cu_meta, String.format(Locale.US, "1 %s = %.4f %s · %s", snap.base, rate, snap.target, badge))
+            } else {
+                rv.setTextViewText(R.id.cu_to, "— ${snap.target}")
+                rv.setTextViewText(R.id.cu_meta, snap.lastError ?: "Rate unavailable · tap swap to retry")
+            }
         } else {
             val sampleIn = when (ov.converterMode) {
                 UnitConversionMode.TEMP -> 25.0

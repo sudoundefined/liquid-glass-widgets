@@ -1,5 +1,8 @@
 package com.liquidglass.widgets.studio.components
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
@@ -7,13 +10,17 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 
 /**
- * Shared motion, reduced-motion, and keyboard stepping utilities informed by
+ * Shared motion, reactive reduced-motion, and keyboard stepping utilities informed by
  * 21ar/open-ui patterns:
  * - 1649654424 (Pool Widgets Size Swipe Interaction)
  * - 1463945321 (Cosmos Theme Switcher Interaction)
@@ -40,10 +47,6 @@ object MotionPolicy {
         return (current - 1).coerceAtLeast(0)
     }
 
-    /**
-     * Computes horizontal start offset (in dp) for a sliding pill indicator inside
-     * a fixed segmented control track with equal-width segments.
-     */
     fun segmentedIndicatorOffsetDp(
         index: Int,
         count: Int,
@@ -67,12 +70,10 @@ object MotionPolicy {
         return ((trackInnerWidthDp - totalGaps) / count).coerceAtLeast(0f)
     }
 
-    /** Critically-damped spring (zero overshoot) or instant snap when reduced motion is active. */
     fun dpSettleSpec(reducedMotion: Boolean): AnimationSpec<Dp> =
         if (reducedMotion) snap()
         else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = PILL_SPRING_STIFFNESS)
 
-    /** Smooth color crossfade or instant snap when reduced motion is active. */
     fun colorCrossfadeSpec(
         reducedMotion: Boolean,
         durationMs: Int = STANDARD_CROSSFADE_MS
@@ -81,17 +82,37 @@ object MotionPolicy {
         else tween(durationMillis = durationMs)
 }
 
+/**
+ * Reactively observes Settings.Global.ANIMATOR_DURATION_SCALE so toggling reduced motion
+ * in Developer Options or Accessibility updates animations immediately without restarting.
+ */
 @Composable
 fun rememberReducedMotion(): Boolean {
     val context = LocalContext.current
-    return remember(context) {
-        val scale = runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            )
-        }.getOrDefault(1f)
-        MotionPolicy.isReducedMotion(scale)
+    fun readScale(): Float = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+    }.getOrDefault(1f)
+
+    var reduced by remember(context) { mutableStateOf(MotionPolicy.isReducedMotion(readScale())) }
+
+    DisposableEffect(context) {
+        val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduced = MotionPolicy.isReducedMotion(readScale())
+            }
+        }
+        runCatching {
+            if (uri != null) context.contentResolver.registerContentObserver(uri, false, observer)
+        }
+        reduced = MotionPolicy.isReducedMotion(readScale())
+        onDispose {
+            runCatching { context.contentResolver.unregisterContentObserver(observer) }
+        }
     }
+    return reduced
 }
