@@ -1,8 +1,8 @@
-# Glasora: Glass Widgets (Android) — Build & Project Summary (v1.3.3 candidate)
+# Glasora: Glass Widgets (Android) — Build & Project Summary (v1.4.0 candidate)
 
 **Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
-**Last verified baseline:** **`main`** @ **`17561e0`** (PR #12 merged; post-merge CI [#51943758288](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51943758288) PASS)
-**Candidate version:** `1.3.3` (`versionCode = 7`, Android CI pending) · **Package ID:** `com.liquidglass.widgets`
+**Last verified build:** **`main`** @ **`91918590`** (PR #14 merged; [CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981) PASS)
+**Candidate version:** `1.4.0` (`versionCode = 8`, Android CI pending) · **Package ID:** `com.liquidglass.widgets`
 **SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**  
 **Published QA Release:** [`v1.3.1-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) — [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) (`66,950,888` B, SHA-256 `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4`)  
 **Historical v1.3.1 Build CI:** [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) — **PASS** (`71/71` unit tests, `194` lint warnings / `0` errors / `0` info, `35` merged providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified)
@@ -12,9 +12,9 @@
 
 ---
 
-## v1.3.3 verification
+## v1.4.0 verification
 
-[RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) documents candidate changes and gates. Prior v1.3.2 verified CI: 80 Android unit tests, 194 lint warnings, zero errors, 35 providers; new Android build and emulator matrix are pending. Historical tables below remain historical.
+[V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) documents the implementation and acceptance gates. v1.4.0 Android build and device results are pending. [CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981): 86 Android unit tests, 7 Python tests, 194 lint warnings / 0 errors, 35 providers and static 16 KB checks passed. The manual bound-host matrix [#51946215659](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51946215659) passed API 34/35/36 on the earlier PR #13 head, not the latest main. All three emulators used 4 KB runtime pages. Historical tables below remain historical.
 
 ## 1. Repository & Branch Status
 

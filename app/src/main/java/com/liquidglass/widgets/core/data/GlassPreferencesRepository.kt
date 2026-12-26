@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.CalculatorState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
@@ -88,34 +89,32 @@ class GlassPreferencesRepository(private val context: Context) {
         val CUSTOM_MESH_SPECS = stringPreferencesKey("custom_mesh_specs_v1")
     }
 
-    val glassConfigFlow: Flow<GlassStyleConfig> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.GLASS_CONFIG], GlassStyleConfig())
+    val glassConfigFlow: Flow<GlassStyleConfig> = context.glassDataStore.data.map { it[Keys.GLASS_CONFIG] }.distinctUntilChanged().map { raw ->
+        decode(raw, GlassStyleConfig())
     }
 
-    val unitsConfigFlow: Flow<UnitsConfig> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.UNITS_CONFIG], defaultUnitsForLocale())
+    val unitsConfigFlow: Flow<UnitsConfig> = context.glassDataStore.data.map { it[Keys.UNITS_CONFIG] }.distinctUntilChanged().map { raw ->
+        decode(raw, defaultUnitsForLocale())
     }
 
-    val uiPrefsFlow: Flow<StudioUiPrefs> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
+    val uiPrefsFlow: Flow<StudioUiPrefs> = context.glassDataStore.data.map { it[Keys.UI_PREFS] }.distinctUntilChanged().map { raw ->
+        decode(raw, StudioUiPrefs())
     }
 
-    val savedPresetsFlow: Flow<List<SavedGlassPreset>> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.SAVED_PRESETS], emptyList())
+    val savedPresetsFlow: Flow<List<SavedGlassPreset>> = context.glassDataStore.data.map { it[Keys.SAVED_PRESETS] }.distinctUntilChanged().map { raw ->
+        decode(raw, emptyList())
     }
 
-    val previousSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { prefs ->
-        val raw = prefs[Keys.PREVIOUS_GLASS_SNAPSHOT]
+    val previousSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { it[Keys.PREVIOUS_GLASS_SNAPSHOT] }.distinctUntilChanged().map { raw ->
         if (raw.isNullOrBlank()) null else runCatching { json.decodeFromString<GlassPresetSnapshot>(raw) }.getOrNull()
     }
 
-    val redoSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { prefs ->
-        val raw = prefs[Keys.REDO_GLASS_SNAPSHOT]
+    val redoSnapshotFlow: Flow<GlassPresetSnapshot?> = context.glassDataStore.data.map { it[Keys.REDO_GLASS_SNAPSHOT] }.distinctUntilChanged().map { raw ->
         if (raw.isNullOrBlank()) null else runCatching { json.decodeFromString<GlassPresetSnapshot>(raw) }.getOrNull()
     }
 
-    val appearancePreviousFlow: Flow<AppearanceSnapshot> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.APPEARANCE_PREVIOUS], AppearanceSnapshot())
+    val appearancePreviousFlow: Flow<AppearanceSnapshot> = context.glassDataStore.data.map { it[Keys.APPEARANCE_PREVIOUS] }.distinctUntilChanged().map { raw ->
+        decode(raw, AppearanceSnapshot())
     }
 
     suspend fun getGlassConfig(): GlassStyleConfig = glassConfigFlow.first()
@@ -360,7 +359,10 @@ class GlassPreferencesRepository(private val context: Context) {
         resolveEffectiveGlassConfig(appWidgetId, widgetTypeId).config
 
     suspend fun resolveEffectiveGlassConfig(appWidgetId: Int, widgetTypeId: String? = null): ResolvedGlassStyle {
-        val prefs = context.glassDataStore.data.first()
+        return resolveGlassStyle(context.glassDataStore.data.first(), appWidgetId, widgetTypeId)
+    }
+
+    private fun resolveGlassStyle(prefs: Preferences, appWidgetId: Int, widgetTypeId: String?): ResolvedGlassStyle {
         val global = decode(prefs[Keys.GLASS_CONFIG], GlassStyleConfig())
         val instanceOver = if (WidgetOwnershipValidator.isValidId(appWidgetId)) {
             decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
@@ -373,6 +375,62 @@ class GlassPreferencesRepository(private val context: Context) {
             typeDefault = typeOver,
             globalTheme = global
         )
+    }
+
+    suspend fun getRenderStyle(appWidgetId: Int, widgetTypeId: String?): Pair<GlassStyleConfig, com.liquidglass.widgets.core.glass.MeshWallpaperSpec?> {
+        val prefs = context.glassDataStore.data.first()
+        val style = resolveGlassStyle(prefs, appWidgetId, widgetTypeId).config
+        val mesh = style.customMeshSpecId?.let { id ->
+            decode<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>>(prefs[Keys.CUSTOM_MESH_SPECS], emptyList())
+                .firstOrNull { it.id == id }
+        }
+        return style to mesh
+    }
+
+    /** Read the appearance and optional personal content from one immutable snapshot. */
+    suspend fun exportWidgetProfile(id: Int, typeId: String, includeContent: Boolean): PortableWidgetProfile {
+        val entry = WidgetRegistry.catalog.first { it.id == typeId }
+        require(WidgetOwnershipValidator.isOwnedWidget(context, id, entry.providerClass)) { "Widget is no longer available" }
+        val prefs = context.glassDataStore.data.first()
+        val current = decode(prefs[Keys.widgetOverride(id)], WidgetConfigOverride())
+        val content = if (!includeContent) null else PortableWidgetContent(
+            label = current.customLabel,
+            tasks = if (typeId == "tasks") decode(prefs[Keys.widgetTasks(id)], decode(prefs[Keys.TASKS],
+                listOf(TaskItem("Plan today's priorities"), TaskItem("Drink water"), TaskItem("Review quick notes")))) else null,
+            notes = if (typeId == "notes") decode(prefs[Keys.widgetNotes(id)], decode(prefs[Keys.NOTES],
+                listOf("Keep your home screen calm and focused.", "Tap Glasora Stack to cycle live cards.",
+                    "Use Glasora Studio to tune blur & opacity."))) else null,
+            stackSlides = if (typeId == "smart_stack") decode(prefs[Keys.widgetSmartStack(id)],
+                decode(prefs[Keys.SMART_STACK], SmartStackConfig())).slides else null
+        )
+        return PortableWidgetProfileCodec.validate(PortableWidgetProfile(
+            PortableWidgetProfileCodec.SCHEMA, PortableWidgetProfileCodec.VERSION, typeId,
+            PortableGlassAppearance.fromStyle(resolveGlassStyle(prefs, id, typeId).config),
+            current.textScalePct, content
+        ))
+    }
+
+    /** No global writes and no restoration into an unmatched or unowned provider. */
+    suspend fun importWidgetProfile(id: Int, profile: PortableWidgetProfile, includeContent: Boolean) {
+        PortableWidgetProfileCodec.validate(profile)
+        val entry = WidgetRegistry.catalog.first { it.id == profile.widgetTypeId }
+        require(WidgetOwnershipValidator.isOwnedWidget(context, id, entry.providerClass)) { "Target widget does not match profile" }
+        context.glassDataStore.edit { prefs ->
+            require(WidgetOwnershipValidator.isOwnedWidget(context, id, entry.providerClass)) { "Target widget was removed" }
+            val key = Keys.widgetOverride(id)
+            val current = decode(prefs[key], WidgetConfigOverride())
+            prefs[key] = json.encodeToString(profile.applyTo(current, includeContent))
+            if (includeContent) profile.content?.let { content ->
+                content.tasks?.let { prefs[Keys.widgetTasks(id)] = json.encodeToString(it) }
+                content.notes?.let {
+                    prefs[Keys.widgetNotes(id)] = json.encodeToString(it)
+                    prefs[Keys.widgetNoteIndex(id)] = 0
+                }
+                content.stackSlides?.let {
+                    prefs[Keys.widgetSmartStack(id)] = json.encodeToString(SmartStackConfig(slides = it))
+                }
+            }
+        }
     }
 
     suspend fun getWeatherCache(): WeatherSnapshot {
@@ -533,8 +591,8 @@ class GlassPreferencesRepository(private val context: Context) {
         return decode(prefs[Keys.BT_BATTERY_MAP], emptyMap())
     }
 
-    val smartStackFlow: Flow<SmartStackConfig> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.SMART_STACK], SmartStackConfig())
+    val smartStackFlow: Flow<SmartStackConfig> = context.glassDataStore.data.map { it[Keys.SMART_STACK] }.distinctUntilChanged().map { raw ->
+        decode(raw, SmartStackConfig())
     }
 
     suspend fun getSmartStackConfig(): SmartStackConfig = smartStackFlow.first()
@@ -721,9 +779,9 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.widgetPomodoro(appWidgetId)] = json.encodeToString(state) }
     }
 
-    val composerSlotsFlow: Flow<List<ComposerSlot>> = context.glassDataStore.data.map { prefs ->
+    val composerSlotsFlow: Flow<List<ComposerSlot>> = context.glassDataStore.data.map { it[Keys.COMPOSER_SLOTS] }.distinctUntilChanged().map { raw ->
         decode(
-            prefs[Keys.COMPOSER_SLOTS],
+            raw,
             listOf(
                 ComposerSlot("slot_1", "digital_pill", 4, 1),
                 ComposerSlot("slot_2", "current_weather", 2, 2),
@@ -905,8 +963,8 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.widgetWeatherCache(appWidgetId)] = json.encodeToString(snapshot) }
     }
 
-    val customCollectionsFlow: Flow<List<GlasoraCollection>> = context.glassDataStore.data.map { prefs ->
-        decode(prefs[Keys.CUSTOM_COLLECTIONS], emptyList())
+    val customCollectionsFlow: Flow<List<GlasoraCollection>> = context.glassDataStore.data.map { it[Keys.CUSTOM_COLLECTIONS] }.distinctUntilChanged().map { raw ->
+        decode(raw, emptyList())
     }
 
     suspend fun getCustomCollections(): List<GlasoraCollection> = customCollectionsFlow.first()
@@ -916,10 +974,11 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.CUSTOM_COLLECTIONS] = json.encodeToString(safe) }
     }
 
-    val customTemplatesV2Flow: Flow<List<CustomCardTemplateV2>> = context.glassDataStore.data.map { prefs ->
-        val list = decode<List<CustomCardTemplateV2>>(prefs[Keys.CUSTOM_TEMPLATES_V2], emptyList())
+    val customTemplatesV2Flow: Flow<List<CustomCardTemplateV2>> = context.glassDataStore.data.map { it[Keys.CUSTOM_TEMPLATES_V2] to it[Keys.CUSTOM_WIDGET_TEMPLATE] }
+        .distinctUntilChanged().map { (templates, legacy) ->
+        val list = decode<List<CustomCardTemplateV2>>(templates, emptyList())
         if (list.isNotEmpty()) list
-        else listOf(decode(prefs[Keys.CUSTOM_WIDGET_TEMPLATE], CustomWidgetTemplate()).toDeclarativeV2("tpl_default"))
+        else listOf(decode(legacy, CustomWidgetTemplate()).toDeclarativeV2("tpl_default"))
     }
 
     suspend fun getCustomTemplatesV2(): List<CustomCardTemplateV2> = customTemplatesV2Flow.first()
@@ -944,8 +1003,8 @@ class GlassPreferencesRepository(private val context: Context) {
     }
 
     val customMeshSpecsFlow: Flow<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>> =
-        context.glassDataStore.data.map { prefs ->
-            decode(prefs[Keys.CUSTOM_MESH_SPECS], emptyList())
+        context.glassDataStore.data.map { it[Keys.CUSTOM_MESH_SPECS] }.distinctUntilChanged().map { raw ->
+            decode(raw, emptyList())
         }
 
     suspend fun getCustomMeshSpecs(): List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec> =

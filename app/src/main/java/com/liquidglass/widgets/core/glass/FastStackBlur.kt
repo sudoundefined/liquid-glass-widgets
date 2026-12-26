@@ -10,6 +10,7 @@ import kotlin.math.min
 object FastStackBlur {
 
     fun blurPixels(pixels: IntArray, width: Int, height: Int, radius: Int): IntArray {
+        require(width >= 0 && height >= 0 && width.toLong() * height == pixels.size.toLong()) { "Pixel dimensions do not match input" }
         val r = radius.coerceIn(0, 64)
         if (r < 1 || width < 2 || height < 2) return pixels
 
@@ -19,9 +20,8 @@ object FastStackBlur {
         val wh = width * height
         val div = r + r + 1
 
-        val red = IntArray(wh)
-        val green = IntArray(wh)
-        val blue = IntArray(wh)
+        // Intermediate RGB fits in one Int per pixel, not three IntArrays.
+        val horizontal = IntArray(wh)
         var rsum: Int
         var gsum: Int
         var bsum: Int
@@ -35,7 +35,9 @@ object FastStackBlur {
         val vmin = IntArray(max(width, height))
         var divsum = (div + 1) shr 1
         divsum *= divsum
-        val dv = IntArray(256 * divsum) { it / divsum }
+        // Very large radii would allocate a multi-megabyte division table.
+        val dv = if (r <= 20) IntArray(256 * divsum) { it / divsum } else null
+        fun divide(sum: Int): Int = dv?.get(sum) ?: (sum / divsum)
 
         val stack = Array(div) { IntArray(3) }
         var stackpointer: Int
@@ -74,9 +76,7 @@ object FastStackBlur {
             stackpointer = r
             x = 0
             while (x < width) {
-                red[yi] = dv[rsum]
-                green[yi] = dv[gsum]
-                blue[yi] = dv[bsum]
+                horizontal[yi] = (divide(rsum) shl 16) or (divide(gsum) shl 8) or divide(bsum)
 
                 rsum -= routsum; gsum -= goutsum; bsum -= boutsum
                 stackstart = stackpointer - r + div
@@ -112,11 +112,12 @@ object FastStackBlur {
             for (i in -r..r) {
                 yi = max(0, yp) + x
                 sir = stack[i + r]
-                sir[0] = red[yi]; sir[1] = green[yi]; sir[2] = blue[yi]
+                val rgb = horizontal[yi]
+                sir[0] = (rgb ushr 16) and 255; sir[1] = (rgb ushr 8) and 255; sir[2] = rgb and 255
                 rbs = r1 - kotlin.math.abs(i)
-                rsum += red[yi] * rbs
-                gsum += green[yi] * rbs
-                bsum += blue[yi] * rbs
+                rsum += sir[0] * rbs
+                gsum += sir[1] * rbs
+                bsum += sir[2] * rbs
                 if (i > 0) {
                     rinsum += sir[0]; ginsum += sir[1]; binsum += sir[2]
                 } else {
@@ -128,7 +129,7 @@ object FastStackBlur {
             stackpointer = r
             y = 0
             while (y < height) {
-                pix[yi] = (pix[yi] and -0x1000000) or (dv[rsum] shl 16) or (dv[gsum] shl 8) or dv[bsum]
+                pix[yi] = (pix[yi] and -0x1000000) or (divide(rsum) shl 16) or (divide(gsum) shl 8) or divide(bsum)
 
                 rsum -= routsum; gsum -= goutsum; bsum -= boutsum
                 stackstart = stackpointer - r + div
@@ -137,7 +138,8 @@ object FastStackBlur {
 
                 if (x == 0) vmin[y] = min(y + r1, hm) * width
                 p = x + vmin[y]
-                sir[0] = red[p]; sir[1] = green[p]; sir[2] = blue[p]
+                val rgb = horizontal[p]
+                sir[0] = (rgb ushr 16) and 255; sir[1] = (rgb ushr 8) and 255; sir[2] = rgb and 255
 
                 rinsum += sir[0]; ginsum += sir[1]; binsum += sir[2]
                 rsum += rinsum; gsum += ginsum; bsum += binsum

@@ -33,7 +33,8 @@ object LiquidGlassRenderer {
         splitCrease: Boolean = false,
         cornerRadiusOverrideDp: Float? = null,
         blurBackdropOverride: Bitmap? = null,
-        meshSpec: MeshWallpaperSpec? = null
+        meshSpec: MeshWallpaperSpec? = null,
+        resolvedPalette: GlassPalette? = null
     ): Bitmap? = try {
         renderCard(
             context = context,
@@ -43,11 +44,12 @@ object LiquidGlassRenderer {
             splitCrease = splitCrease,
             cornerRadiusOverrideDp = cornerRadiusOverrideDp,
             blurBackdropOverride = blurBackdropOverride,
-            meshSpec = meshSpec
+            meshSpec = meshSpec,
+            resolvedPalette = resolvedPalette
         )
     } catch (_: OutOfMemoryError) {
         null
-    } catch (_: Throwable) {
+    } catch (_: Exception) {
         null
     }
 
@@ -59,7 +61,8 @@ object LiquidGlassRenderer {
         splitCrease: Boolean = false,
         cornerRadiusOverrideDp: Float? = null,
         blurBackdropOverride: Bitmap? = null,
-        meshSpec: MeshWallpaperSpec? = null
+        meshSpec: MeshWallpaperSpec? = null,
+        resolvedPalette: GlassPalette? = null
     ): Bitmap {
         val density = context.resources.displayMetrics.density
         val dims = BitmapBudget.computeSafeSize(widthDp, heightDp, density)
@@ -68,10 +71,12 @@ object LiquidGlassRenderer {
         } else {
             config
         }
-        val palette = GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = meshSpec)
-        val effScale = dims.width.toFloat() / widthDp.coerceAtLeast(1f)
-        val cornerPx = ((cornerRadiusOverrideDp ?: effectiveConfig.cornerRadiusDp) * effScale)
-            .coerceAtMost(minOf(dims.width, dims.height) * 0.48f)
+        val palette = resolvedPalette ?: GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = meshSpec)
+        val safeWidth = widthDp.takeIf { it.isFinite() }?.coerceIn(72f, 460f) ?: 160f
+        val effScale = dims.width.toFloat() / safeWidth
+        val cornerDp = (cornerRadiusOverrideDp ?: effectiveConfig.cornerRadiusDp)
+            .takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 24f
+        val cornerPx = (cornerDp * effScale).coerceAtMost(minOf(dims.width, dims.height) * 0.48f)
 
         // User-selected content is decoded again so revoking URI access cannot expose a cached photo.
         val cacheKey = if (blurBackdropOverride == null && effectiveConfig.wallpaperUri.isNullOrBlank()) {
@@ -82,37 +87,36 @@ object LiquidGlassRenderer {
                 config = effectiveConfig,
                 isDark = palette.isDark,
                 splitCrease = splitCrease,
-                accentColor = palette.accentColor
+                accentColor = palette.accentColor,
+                densityScale = effScale,
+                palette = palette
             )
         } else null
 
-        if (cacheKey != null) {
-            GlassBitmapCache.get(cacheKey)?.let { return it }
+        // If the wallpaper grant was revoked or a backdrop was explicitly supplied,
+        // render fresh. Never store user photo pixels in this process cache.
+        val render = {
+            val backdrop = blurBackdropOverride ?: if (effectiveConfig.wallpaperBlurEnabled) {
+                loadBlurredBackdrop(context, effectiveConfig, dims.width, dims.height, meshSpec)
+            } else null
+            try {
+                renderCardBitmap(
+                    width = dims.width,
+                    height = dims.height,
+                    cornerRadiusPx = cornerPx,
+                    palette = palette,
+                    config = effectiveConfig,
+                    densityScale = effScale,
+                    splitCrease = splitCrease,
+                    blurredBackdrop = backdrop
+                )
+            } finally {
+                if (backdrop != null && blurBackdropOverride == null && !backdrop.isRecycled) {
+                    backdrop.recycle()
+                }
+            }
         }
-
-        val backdrop = blurBackdropOverride ?: if (effectiveConfig.wallpaperBlurEnabled) {
-            loadBlurredBackdrop(context, effectiveConfig, dims.width, dims.height, meshSpec)
-        } else {
-            null
-        }
-
-        val rendered = renderCardBitmap(
-            width = dims.width,
-            height = dims.height,
-            cornerRadiusPx = cornerPx,
-            palette = palette,
-            config = effectiveConfig,
-            densityScale = effScale,
-            splitCrease = splitCrease,
-            blurredBackdrop = backdrop
-        )
-        if (backdrop != null && blurBackdropOverride == null && !backdrop.isRecycled) {
-            backdrop.recycle()
-        }
-        if (cacheKey != null) {
-            GlassBitmapCache.put(cacheKey, rendered)
-        }
-        return rendered
+        return if (cacheKey != null) GlassBitmapCache.getOrRender(cacheKey, render) else render()
     }
 
     fun renderCardBitmap(
@@ -375,39 +379,51 @@ object LiquidGlassRenderer {
         targetH: Int,
         meshSpec: MeshWallpaperSpec? = null
     ): Bitmap? {
-        return runCatching {
-            var ownsRaw = false
-            val raw: Bitmap = when {
+        var ownedRaw: Bitmap? = null
+        var small: Bitmap? = null
+        var result: Bitmap? = null
+        return try {
+            val raw = when {
                 meshSpec != null ->
                     ProceduralWallpaperGenerator.generateMesh(meshSpec, 540, 1170)
                 !config.proceduralWallpaperId.isNullOrBlank() ->
                     ProceduralWallpaperGenerator.generate(config.proceduralWallpaperId, 540, 1170)
-                !config.wallpaperUri.isNullOrBlank() -> {
-                    val decoded = SafeImageDecoder.decodeBounded(context, config.wallpaperUri, 1024) ?: return null
-                    ownsRaw = true
-                    decoded
-                }
+                !config.wallpaperUri.isNullOrBlank() ->
+                    (SafeImageDecoder.decodeBounded(context, config.wallpaperUri, 1024) ?: return null)
+                        .also { ownedRaw = it }
                 else -> return null
             }
-
             val r = config.cropRect.clamped()
-            val cropX = (r.left * raw.width).toInt().coerceIn(0, (raw.width - 2).coerceAtLeast(0))
-            val cropY = (r.top * raw.height).toInt().coerceIn(0, (raw.height - 2).coerceAtLeast(0))
-            val cropW = (r.width * raw.width).toInt().coerceIn(1, (raw.width - cropX).coerceAtLeast(1))
-            val cropH = (r.height * raw.height).toInt().coerceIn(1, (raw.height - cropY).coerceAtLeast(1))
-            val cropped = Bitmap.createBitmap(raw, cropX, cropY, cropW, cropH)
-
-            // Downscale for fast, smooth StackBlur then upscale gently onto card rect
+            val cropX = (r.left * raw.width).toInt().coerceIn(0, raw.width - 1)
+            val cropY = (r.top * raw.height).toInt().coerceIn(0, raw.height - 1)
+            val cropW = (r.width * raw.width).toInt().coerceIn(1, raw.width - cropX)
+            val cropH = (r.height * raw.height).toInt().coerceIn(1, raw.height - cropY)
             val smallW = (targetW / 3).coerceIn(64, 240)
             val smallH = (targetH / 3).coerceIn(48, 240)
-            val small = Bitmap.createScaledBitmap(cropped, smallW, smallH, true)
-            if (cropped !== raw && cropped !== small && !cropped.isRecycled) cropped.recycle()
-            if (ownsRaw && raw !== small && !raw.isRecycled) raw.recycle()
+            // Draw the source region directly into the small blur buffer.
+            // No full-size intermediate cropped bitmap is allocated.
+            val buffer = Bitmap.createBitmap(smallW, smallH, Bitmap.Config.ARGB_8888)
+            small = buffer
+            Canvas(buffer).drawBitmap(
+                raw,
+                Rect(cropX, cropY, cropX + cropW, cropY + cropH),
+                Rect(0, 0, smallW, smallH),
+                Paint(Paint.FILTER_BITMAP_FLAG)
+            )
             val blurRadius = (config.blurRadiusPx / 3f).toInt().coerceIn(2, 20)
-            FastStackBlur.blurBitmap(small, blurRadius)
-        }.getOrNull()
+            FastStackBlur.blurBitmap(buffer, blurRadius).also { result = it }
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: Exception) {
+            null
+        } finally {
+            // Raw procedural bitmaps belong to their cache. Only recycle private allocations.
+            small?.takeIf { it !== result && !it.isRecycled }?.recycle()
+            ownedRaw?.takeIf { !it.isRecycled }?.recycle()
+        }
     }
 
+    @Synchronized
     private fun getOrCreateGrainTile(): Bitmap {
         cachedGrainTile?.let { if (!it.isRecycled) return it }
         val size = 64

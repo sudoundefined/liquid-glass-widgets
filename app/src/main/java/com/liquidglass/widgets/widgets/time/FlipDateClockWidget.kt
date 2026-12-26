@@ -48,7 +48,9 @@ class FlipDateClockWidget : BaseGlassWidgetProvider() {
                 heightDp = heightDp,
                 config = config,
                 splitCrease = true,
-                cornerRadiusOverrideDp = 22f
+                cornerRadiusOverrideDp = 22f,
+                meshSpec = prefs.getMeshSpecById(config.customMeshSpecId),
+                resolvedPalette = palette
             )
             if (tileBmp != null) {
                 rv.setImageViewBitmap(R.id.flip_left_bg, tileBmp)

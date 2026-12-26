@@ -151,8 +151,7 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
         if (!com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isOwnedWidget(context, appWidgetId, javaClass)) return
         val prefs = GlassPreferencesRepository(context)
         val typeId = widgetTypeId()
-        val config = prefs.getEffectiveGlassConfig(appWidgetId, typeId)
-        val activeMesh = prefs.getMeshSpecById(config.customMeshSpecId)
+        val (config, activeMesh) = prefs.getRenderStyle(appWidgetId, typeId)
         val effectiveConfig = if (activeMesh != null) {
             config.copy(customMeshSignature = activeMesh.contentSignature())
         } else {
@@ -240,7 +239,8 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
             config = config,
             splitCrease = splitCrease,
             cornerRadiusOverrideDp = cornerOverrideDp,
-            meshSpec = activeMesh
+            meshSpec = activeMesh,
+            resolvedPalette = palette
         )
         if (bmp != null) {
             rv.setImageViewBitmap(viewId, bmp)

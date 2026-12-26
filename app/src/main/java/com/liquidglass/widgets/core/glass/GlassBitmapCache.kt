@@ -4,47 +4,78 @@ import android.graphics.Bitmap
 import android.util.LruCache
 
 /**
- * Shared bounded LRU cache for rendered glass card bitmaps and blurred backdrops.
- * Respects ComponentCallbacks2.onTrimMemory so widget refreshes never cause OOM spikes.
+ * Shared bounded cache for rendered cards. Entries are borrowed, never recycled
+ * by eviction: RemoteViews may still reference them. Structured keys retain
+ * exact optical inputs; striped locks avoid duplicate concurrent same-key renders
+ * without holding the LRU monitor during Canvas work.
  */
 object GlassBitmapCache {
+    const val MAX_CACHE_BYTES: Int = 12 * 1024 * 1024
 
-    const val MAX_CACHE_BYTES: Int = 12 * 1024 * 1024 // 12 MB aggregate budget
+    data class CardKey(
+        val width: Int,
+        val height: Int,
+        val cornerRadiusPx: Float,
+        val config: GlassStyleConfig,
+        val isDark: Boolean,
+        val splitCrease: Boolean,
+        val accentColor: Int,
+        val densityScale: Float,
+        val palette: GlassPalette?
+    )
 
-    private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
-        override fun sizeOf(key: String, value: Bitmap): Int =
+    private val cache = object : LruCache<CardKey, Bitmap>(MAX_CACHE_BYTES) {
+        override fun sizeOf(key: CardKey, value: Bitmap): Int =
             if (value.isRecycled) 1 else value.allocationByteCount.coerceAtLeast(1)
     }
+    private val renderLocks = Array(16) { Any() }
+    private var generation = 0L
 
     @Synchronized
-    fun get(key: String): Bitmap? {
+    fun get(key: CardKey): Bitmap? {
         val bmp = cache.get(key) ?: return null
-        return if (bmp.isRecycled) {
+        if (bmp.isRecycled) {
             cache.remove(key)
-            null
-        } else {
-            bmp
+            return null
+        }
+        return bmp
+    }
+
+    /**
+     * No URI-backed cards are eligible. A trim/clear occurring during a render
+     * invalidates the in-flight insertion, but not the bitmap returned to the caller.
+     */
+    fun getOrRender(key: CardKey, render: () -> Bitmap): Bitmap {
+        require(key.config.wallpaperUri.isNullOrBlank()) { "Photo-backed bitmaps must not be cached" }
+        get(key)?.let { return it }
+        val lock = renderLocks[Math.floorMod(key.hashCode(), renderLocks.size)]
+        return synchronized(lock) {
+            get(key)?.let { return@synchronized it }
+            val started = synchronized(this) { generation }
+            val bitmap = render()
+            synchronized(this) {
+                if (started == generation && !bitmap.isRecycled &&
+                    bitmap.allocationByteCount <= MAX_CACHE_BYTES / 4
+                ) {
+                    cache.put(key, bitmap)
+                }
+            }
+            bitmap
         }
     }
 
     @Synchronized
-    fun put(key: String, bitmap: Bitmap) {
-        if (bitmap.isRecycled) return
-        if (bitmap.allocationByteCount > MAX_CACHE_BYTES / 4) return
-        cache.put(key, bitmap)
-    }
-
-    @Synchronized
     fun trim(level: Int) {
-        when {
-            level >= 60 -> cache.evictAll() // TRIM_MEMORY_MODERATE / RUNNING_CRITICAL
-            level >= 40 -> cache.trimToSize(MAX_CACHE_BYTES / 4) // TRIM_MEMORY_BACKGROUND
-            level >= 20 -> cache.trimToSize(MAX_CACHE_BYTES / 2) // TRIM_MEMORY_UI_HIDDEN
+        val target = BitmapCacheTrimPolicy.targetBytes(level, MAX_CACHE_BYTES)
+        if (target < MAX_CACHE_BYTES) {
+            generation++
+            cache.trimToSize(target)
         }
     }
 
     @Synchronized
     fun clear() {
+        generation++
         cache.evictAll()
     }
 
@@ -57,31 +88,9 @@ object GlassBitmapCache {
         config: GlassStyleConfig,
         isDark: Boolean,
         splitCrease: Boolean,
-        accentColor: Int
-    ): String = buildString(96) {
-        append(width).append('x').append(height)
-        append(':').append(cornerRadiusPx.toInt())
-        append(':').append(config.glassMaterial.name)
-        append(':').append(config.preset.name)
-        append(':').append(config.finish.name)
-        append(':').append((config.opacity * 100).toInt())
-        append(':').append(config.blurRadiusPx.toInt())
-        append(':').append((config.specularIntensity * 100).toInt())
-        append(':').append((config.tintStrength * 100).toInt())
-        append(':').append(if (config.grainEnabled) 1 else 0)
-        append(':').append(if (config.wallpaperBlurEnabled) 1 else 0)
-        append(':').append(config.proceduralWallpaperId.orEmpty())
-        append(':').append(config.wallpaperUri.orEmpty())
-        append(':').append(config.cropRect.left.toBits())
-        append(':').append(config.cropRect.top.toBits())
-        append(':').append(config.cropRect.width.toBits())
-        append(':').append(config.cropRect.height.toBits())
-        append(':').append(if (config.smartContrastEnabled) 1 else 0)
-        append(':').append(if (config.highContrastGlass) 1 else 0)
-        append(':').append(config.customMeshSpecId.orEmpty())
-        append(':').append(config.customMeshSignature.orEmpty())
-        append(':').append(if (isDark) 'D' else 'L')
-        append(':').append(if (splitCrease) 'S' else 'N')
-        append(':').append(accentColor)
-    }
+        accentColor: Int,
+        densityScale: Float = 2f,
+        palette: GlassPalette? = null
+    ): CardKey = CardKey(width, height, cornerRadiusPx, config, isDark, splitCrease,
+        accentColor, densityScale, palette)
 }

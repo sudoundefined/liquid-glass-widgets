@@ -3,15 +3,19 @@
 > *Your screen, in a new light.*  
 > A premium, privacy-first Android home-screen personalization studio.
 
-Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.3.3` release-readiness candidate / `versionCode = 7`; last verified baseline: `main` at `17561e0`, `v1.3.2`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
+Formerly developed under the working title *Liquid Glass*, **Glasora** (`v1.4.0` architecture/performance candidate / `versionCode = 8`; last verified build: `main` at `91918590`, `v1.3.3`) is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
 
 - **Latest Published QA Download (`v1.3.1`):** [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) *(debug-signed sideload only; `v1.3.2-qa1` tag awaits `QA_KEYSTORE_B64` & `QA_CERT_SHA256` secrets)*
 - **Brand Guidelines:** [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) *(pre-release trademark & Play Store name availability check pending)*
 - **Full Summaries:** [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) · [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## Release-readiness candidate (v1.3.3)
+## Architecture and performance candidate (v1.4.0)
 
-See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) for CI gates, stable QA signing, real widget-host testing, and remaining manual QA. No v1.3.3 build or release is claimed until CI evidence exists.
+Portable per-instance profiles (appearance by default; optional supported personal content), exact optical cache keys, lower blur allocation, and preference-flow deduplication. See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md). Android build and device verification are pending for v1.4.0.
+
+Previous verified build: [CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981): 86 Android unit tests, 7 Python tests, 194 lint warnings / 0 errors, 35 providers and static 16 KB checks passed. The manual bound-host matrix [#51946215659](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51946215659) passed API 34/35/36 on the earlier PR #13 head, not the latest main. All three emulators used 4 KB runtime pages.
+
+See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) for the unchanged release gates.
 
 ## Highlights (v1.3.1 and later)
 

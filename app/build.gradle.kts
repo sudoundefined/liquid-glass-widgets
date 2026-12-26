@@ -13,8 +13,8 @@ android {
         applicationId = "com.liquidglass.widgets"
         minSdk = 34
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.3.3"
+        versionCode = 8
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "com.liquidglass.widgets.qa.WidgetHostSmokeInstrumentation"
         vectorDrawables {

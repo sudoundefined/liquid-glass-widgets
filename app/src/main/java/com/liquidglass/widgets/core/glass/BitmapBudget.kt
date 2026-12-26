@@ -4,8 +4,8 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Guarantees every bitmap passed to RemoteViews fits well inside Android's
- * Binder IPC transaction and launcher bitmap memory limits.
+ * Caps individual widget surfaces. Aggregate RemoteViews/launcher memory and
+ * Binder behavior still require device testing.
  */
 object BitmapBudget {
     const val MAX_WIDGET_DIMENSION_PX = 820
@@ -14,9 +14,9 @@ object BitmapBudget {
     data class Dimensions(val width: Int, val height: Int)
 
     fun computeSafeSize(requestedWidthDp: Float, requestedHeightDp: Float, density: Float): Dimensions {
-        val safeDpW = requestedWidthDp.coerceIn(72f, 460f)
-        val safeDpH = requestedHeightDp.coerceIn(60f, 460f)
-        val scale = density.coerceIn(1.5f, 2.75f)
+        val safeDpW = (requestedWidthDp.takeIf { it.isFinite() } ?: 160f).coerceIn(72f, 460f)
+        val safeDpH = (requestedHeightDp.takeIf { it.isFinite() } ?: 110f).coerceIn(60f, 460f)
+        val scale = (density.takeIf { it.isFinite() } ?: 2f).coerceIn(1.5f, 2.75f)
         var pxW = (safeDpW * scale).toInt()
         var pxH = (safeDpH * scale).toInt()
 

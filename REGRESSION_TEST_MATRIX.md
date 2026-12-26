@@ -6,6 +6,10 @@
 
 ---
 
+## v1.4.0 candidate regression additions (not yet executed)
+
+`V140RegressionTest`: six tests cover profile opt-in content and preservation, external backdrop stripping, malformed/oversized/unknown profile rejection, exact cache keys and trim, finite bitmap dimensions, and packed blur equivalence against a naive separable reference. CI must execute every test. Manual profile export/import (including rotation, cancellation, mismatch, removed target and existing content preservation), actual pixel contrast, and render/memory/battery benchmarks are required separately.
+
 ## 1. Automated Unit & Robolectric Regression Suite
 
 | Test Class | Area Covered | Key Assertions |

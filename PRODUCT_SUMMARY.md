@@ -1,9 +1,9 @@
-# Glasora — Product Summary (v1.3.3 candidate)
+# Glasora — Product Summary (v1.4.0 candidate)
 
 > **Tagline:** *Your screen, in a new light.*  
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
 > **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **Candidate:** `1.3.3` (`versionCode = 7`, Android CI pending) · **Verified baseline:** `main` @ `17561e0` (PR #12 merged)
+> **Package ID:** `com.liquidglass.widgets` · **Candidate:** `1.4.0` (`versionCode = 8`, Android CI pending) · **Verified build:** `main` @ `91918590` (PR #14 merged)
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -21,9 +21,11 @@
 
 ---
 
-## v1.3.3 release-readiness candidate
+## v1.4.0 architecture/performance candidate
 
-The catalog is frozen at 35. This iteration focuses on the QA signing, actual bound widget test, historical upgrade, and contrast estimate accuracy. See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md); no new release or Android verification is claimed yet.
+The catalog remains frozen at 35. Portable per-instance profiles, renderer allocation and cache improvements, and preference-flow optimization are ready for CI. See [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md).
+
+**Prior v1.3.3 evidence:** [CI #51951608981](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51951608981): 86 Android unit tests, 7 Python tests, 194 lint warnings / 0 errors, 35 providers and static 16 KB checks passed. The manual bound-host matrix [#51946215659](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51946215659) passed API 34/35/36 on the earlier PR #13 head, not the latest main. All three emulators used 4 KB runtime pages.
 
 ## 0b. `v1.3.2` Stabilization (PR #12 merged — not yet tagged)
 
