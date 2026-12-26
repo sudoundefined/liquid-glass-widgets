@@ -1,6 +1,23 @@
 # Glasora — Changelog
 
-## `v1.2.0-rc1-qa` — Release Candidate Hardening (2026-12-26, `stabilize/v1.2.0` @ `59887da`)
+## `v1.3.0-qa1` — Advanced Personalization & Product Experience (2026-12-26, `feat/v1.3-personalization` @ `9675326`)
+
+### Added
+- **My Widgets 2.0 (`MyWidgetsScreen.kt`):** Full-screen instance manager with custom names, search, category filters, 4-tier inheritance pill, `DataState`/permission badges, refresh timestamps, Refresh All, Duplicate & pin, Reset, and honest launcher guidance.
+- **4-Tier Multi-Instance Architecture (`ConfigHierarchy.kt`):** `INSTANCE_OVERRIDE` → `WIDGET_TYPE_DEFAULT` → `GLOBAL_THEME` → `APP_DEFAULT`; DataStore retained (no Room). Extended `WidgetConfigActivity` with custom widget name, weather city label, Smart Contrast override, and Custom Card V2 selector.
+- **Glasora Smart Contrast (`SmartContrastEngine.kt`):** WCAG 2.1 luminance & adaptive scrim solver targeting `4.5:1` AA / `7.0:1` AAA, LRU-cached, unified Studio + native renderer pass, zero extra wallpaper permissions.
+- **Glasora Collections (`GlasoraCollections.kt`, `CollectionsScreen.kt`):** 6 original curated setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`), preview, apply appearance, guided pinning, save/duplicate/rename/delete custom, versioned JSON import/export (`CollectionValidator`).
+- **Custom Builder 2.0 (`CustomBuilderSchema.kt`, `CustomBuilderScreen.kt`):** Strictly validated declarative multi-template block editor (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`), H/V layout, alignment, padding, typography, material, safe tap actions, `content://` photo URI allowlist, legacy V1 migration, per-instance template selection.
+- **Glass Studio Pro:** Smart Contrast & High-Contrast Glass toggles, live WCAG ratio badge, curated optical presets, `Per widget` routed to My Widgets 2.0.
+- **Interactive Mesh Wallpaper Studio (`MeshWallpaperSpec.kt`, `WallpaperStudioScreen.kt`):** Draggable mesh gradient anchor nodes, intensity/softness sliders, zero-permission Photo Picker color extraction, off-main-thread bounded rendering, SAF PNG export, saved meshes, coordinated theme generation.
+- **Reports & Tests:** Added `V13FeaturesTest.kt` (**`60/60` unit tests passing**), `V1_2_REGRESSION_REPORT.md`, `V1_3_IMPLEMENTATION_REPORT.md`, `PERFORMANCE_REPORT.md`, `SECURITY_REVIEW.md`, and `WIDGET_PARITY_REPORT.md`.
+
+### Fixed & Improved
+- **`ADAPTIVE` dark base & `Dynamic` accent (`GlassStyleConfig.kt`):** Used dark sapphire base for `ADAPTIVE` dark glass so dark wallpapers stay light-ink polarity; preserved Material You `Dynamic` accent color in light palettes.
+- **Canonical Frankfurter host (`CurrencyRepository.kt`):** Migrated `api.frankfurter.app` → `api.frankfurter.dev/v1/latest` and bumped `User-Agent: Glasora/1.3.0`.
+- **Verification:** CI `#51908815104` (`60/60` tests, `198` lint warnings / `0` new / `0` errors, `0` compiler warnings, `66,817,863` B / `+0.72%` APK) and Emulator QA `#51908814608` (**API 34, 35, 36 ALL PASS**, `35/35` receivers, `0` fatals, `0` ANRs).
+
+## `v1.2.0-rc1-qa` — Release Candidate Hardening (2026-12-26, merged to `main` @ `c535263`)
 
 ### Fixed
 - **Step Counter reboot preservation (`StepRepository.kt`):** Preserves same-day pre-reboot step counts when `storedBaseline == -1L` instead of wiping to `0L` (new calendar days still reset cleanly to `0L`).

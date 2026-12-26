@@ -1,11 +1,26 @@
 # Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
 
 **Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.2.0`, `versionCode = 3`, API 34–36, **`35` widgets frozen**)  
+**Canonical Production App:** `LiquidGlassWidgets/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.3.0`, `versionCode = 4`, API 34–36, **`35` widgets frozen**)  
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved intact)  
-**Baseline:** `main` @ `78fb725` (`v1.1.0`) → Stabilization branch `stabilize/v1.2.0` @ `59887da` (`v1.2.0-rc1-qa`, **not yet merged to `main`**; see [RELEASE_READINESS.md](RELEASE_READINESS.md))
+**Baseline:** `main` @ `c535263` (`v1.2.0`) → Feature branch `feat/v1.3-personalization` @ `9675326` (`v1.3.0-qa1`, **not yet merged to `main`**; see [V1_3_IMPLEMENTATION_REPORT.md](V1_3_IMPLEMENTATION_REPORT.md))
 
-## Stabilization Milestone (`v1.2.0`, `stabilize/v1.2.0`)
+## Advanced Personalization Milestone (`v1.3.0`, `feat/v1.3-personalization`)
+
+| Phase | Deliverable | Current Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| `V1.3-P0` | Independent `v1.2` regression audit | **PASS** | `V1_2_REGRESSION_REPORT.md` (verified `main` @ `c535263`, CI `#51906075046`). |
+| `V1.3-P1` | My Widgets 2.0 | **PASS (CI + Emu)** | `MyWidgetsScreen.kt` (search, category filter, inheritance pill, badges, Duplicate & pin, Reset, honest launcher note). |
+| `V1.3-P2` | 4-Tier Multi-Instance Architecture | **PASS (Unit + CI)** | `ConfigHierarchy.kt` + extended `WidgetConfigOverride` & `WidgetConfigActivity` (DataStore retained, no Room). |
+| `V1.3-P3` | Glasora Smart Contrast | **PASS (192-combo matrix)** | `SmartContrastEngine.kt` + `ADAPTIVE` dark base & `Dynamic` accent fix (`V13FeaturesTest` + `V12StabilizationTest`). |
+| `V1.3-P4` | Glasora Collections (6 curated + JSON) | **PASS (Unit + CI)** | `GlasoraCollections.kt` + `CollectionsScreen.kt` (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`). |
+| `V1.3-P5` | Custom Builder 2.0 | **PASS (Unit + CI)** | `CustomBuilderSchema.kt` + `CustomBuilderScreen.kt` + per-instance `CustomBuilderWidget` V2. |
+| `V1.3-P6` | Glass Studio Pro controls | **PASS (CI + Emu)** | Smart Contrast/High-Contrast toggles, live WCAG ratio badge, curated optical presets, draft-only sliders. |
+| `V1.3-P7` | Interactive Mesh Wallpaper Studio | **PASS (CI + Emu)** | `MeshWallpaperSpec.kt` + `WallpaperStudioScreen.kt` (draggable nodes, Photo Picker color extract, SAF PNG export). |
+| `V1.3-P8/9` | UI polish, Frankfurter v2, Perf & Security | **PASS (`+0.72%` APK)** | `PERFORMANCE_REPORT.md`, `SECURITY_REVIEW.md`, `WIDGET_PARITY_REPORT.md`; `0` new perms/workers/lint warnings. |
+| `V1.3-P10` | Tests, CI & API 34/35/36 QA | **PASS (`60/60`)** | CI `#51908815104` + Emulator `#51908814608` (`35/35` receivers, `0` fatals, `0` ANRs). |
+
+## Stabilization Milestone (`v1.2.0`, merged to `main` @ `c535263`)
 
 | ID | Priority | Work Item | Current Status | Evidence / Notes |
 | :--- | :---: | :--- | :--- | :--- |
