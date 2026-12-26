@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -83,11 +84,17 @@ object MotionPolicy {
 }
 
 /**
+ * Shared reduced-motion state provided once by [com.liquidglass.widgets.studio.LiquidGlassStudioTheme]
+ * so scrolling lists and repeated controls do not register per-item ContentObservers or run binder IPC.
+ */
+val LocalReducedMotion = staticCompositionLocalOf<Boolean?> { null }
+
+/**
  * Reactively observes Settings.Global.ANIMATOR_DURATION_SCALE so toggling reduced motion
  * in Developer Options or Accessibility updates animations immediately without restarting.
  */
 @Composable
-fun rememberReducedMotion(): Boolean {
+fun rememberObservedReducedMotion(): Boolean {
     val context = LocalContext.current
     fun readScale(): Float = runCatching {
         Settings.Global.getFloat(
@@ -115,4 +122,9 @@ fun rememberReducedMotion(): Boolean {
         }
     }
     return reduced
+}
+
+@Composable
+fun rememberReducedMotion(): Boolean {
+    return LocalReducedMotion.current ?: rememberObservedReducedMotion()
 }

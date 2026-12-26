@@ -128,7 +128,7 @@ fun WallpaperGalleryScreen(
 
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(filterOptions) { option ->
+                    items(filterOptions, key = { it }) { option ->
                         StudioChip(
                             label = option,
                             selected = filter == option,
@@ -156,7 +156,7 @@ fun WallpaperGalleryScreen(
                     )
                 }
             } else {
-                items(paired) { pair ->
+                items(paired, key = { pair -> pair.joinToString("_") { it.id } }) { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)

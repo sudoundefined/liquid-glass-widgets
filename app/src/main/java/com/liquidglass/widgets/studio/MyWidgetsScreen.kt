@@ -201,7 +201,7 @@ fun MyWidgetsScreen(
 
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(WidgetCategory.entries) { cat ->
+                    items(WidgetCategory.entries, key = { it.name }) { cat ->
                         val count = if (cat == WidgetCategory.ALL) instances.size else instances.count { it.entry.category == cat }
                         StudioChip(
                             label = if (count > 0) "${cat.label} ($count)" else cat.label,
