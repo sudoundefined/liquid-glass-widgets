@@ -121,11 +121,17 @@ private fun WidgetConfigScreen(
     var note1 by remember { mutableStateOf("") }
     var note2 by remember { mutableStateOf("") }
     var note3 by remember { mutableStateOf("") }
+    var customLabel by remember { mutableStateOf("") }
+    var instanceCity by remember { mutableStateOf("") }
+    var templatesV2 by remember { mutableStateOf<List<com.liquidglass.widgets.core.data.CustomCardTemplateV2>>(emptyList()) }
 
     LaunchedEffect(appWidgetId) {
         if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
             override = prefs.getWidgetOverride(appWidgetId)
             photoCaption = override.photoCaption
+            customLabel = override.customLabel.orEmpty()
+            instanceCity = override.instanceCityName.orEmpty()
+            templatesV2 = prefs.getCustomTemplatesV2()
             val curTasks = prefs.getTasksForWidget(appWidgetId)
             task1 = curTasks.getOrNull(0)?.title.orEmpty()
             task2 = curTasks.getOrNull(1)?.title.orEmpty()
@@ -324,6 +330,46 @@ private fun WidgetConfigScreen(
                 }
             }
 
+            // Editable Custom Name & Per-Instance Options (v1.3)
+            item {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Widget Name & Instance Options", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        OutlinedTextField(
+                            value = customLabel,
+                            onValueChange = { customLabel = it.take(32) },
+                            label = { Text("Custom widget name (My Widgets)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = instanceCity,
+                            onValueChange = { instanceCity = it.take(40) },
+                            label = { Text("Weather city label (optional override)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text("Smart Contrast Override", fontSize = 12.sp, color = GlassColors.InkSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassPillChip("Global", override.smartContrastOverride == null, { override = override.copy(smartContrastOverride = null) })
+                            GlassPillChip("On", override.smartContrastOverride == true, { override = override.copy(smartContrastOverride = true) })
+                            GlassPillChip("Off", override.smartContrastOverride == false, { override = override.copy(smartContrastOverride = false) })
+                        }
+                        if (templatesV2.isNotEmpty()) {
+                            Text("Custom Card Template", fontSize = 12.sp, color = GlassColors.InkSecondary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item {
+                                    GlassPillChip("Default", override.customTemplateId == null, { override = override.copy(customTemplateId = null) })
+                                }
+                                items(templatesV2) { tpl ->
+                                    GlassPillChip(tpl.name, override.customTemplateId == tpl.id, { override = override.copy(customTemplateId = tpl.id) })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 Spacer(Modifier.height(6.dp))
                 LiquidGlassCard(
@@ -333,7 +379,12 @@ private fun WidgetConfigScreen(
                     onClick = {
                         scope.launch {
                             if (com.liquidglass.widgets.core.data.WidgetOwnershipValidator.isValidId(appWidgetId)) {
-                                var updated = override.copy(photoCaption = photoCaption)
+                                var updated = override.copy(
+                                    photoCaption = photoCaption,
+                                    customLabel = customLabel.trim().ifEmpty { null },
+                                    instanceCityName = instanceCity.trim().ifEmpty { null },
+                                    lastRefreshedMs = System.currentTimeMillis()
+                                )
                                 if (eventTitle.isNotBlank()) {
                                     val days = eventDaysAhead.toLongOrNull()?.coerceAtLeast(1L) ?: 30L
                                     val now = System.currentTimeMillis()

@@ -71,6 +71,9 @@ private enum class AppRoute {
     SMART_STACK,
     COMPOSER,
     CUSTOM_BUILDER,
+    MY_WIDGETS,
+    COLLECTIONS,
+    WALLPAPER_STUDIO,
     GLASORA_PRO,
     STUDIO,
     WALLPAPERS,
@@ -280,7 +283,7 @@ private fun LiquidGlassAppRoot(
         route = when (route) {
             AppRoute.SETTINGS -> settingsBackRoute
             AppRoute.WIDGET_DETAIL -> detailBackRoute
-            AppRoute.THEMES -> AppRoute.WALLPAPERS
+            AppRoute.THEMES, AppRoute.WALLPAPER_STUDIO -> AppRoute.WALLPAPERS
             else -> AppRoute.HOME
         }
     }
@@ -374,15 +377,60 @@ private fun LiquidGlassAppRoot(
                         },
                         onPinWidget = { cls -> pinWidget(cls) },
                         onOpenDetail = ::openWidgetDetail,
-                        onOpenInstalled = { showInstalledSheet = true },
+                        onOpenInstalled = { navigateTo(AppRoute.MY_WIDGETS) },
                         onOpenSmartStack = { navigateTo(AppRoute.SMART_STACK) },
                         onOpenComposer = { navigateTo(AppRoute.COMPOSER) },
                         onOpenCustomBuilder = { navigateTo(AppRoute.CUSTOM_BUILDER) },
                         onOpenPro = { navigateTo(AppRoute.GLASORA_PRO) },
+                        onOpenCollections = { navigateTo(AppRoute.COLLECTIONS) },
+                        onOpenWallpaperStudio = { navigateTo(AppRoute.WALLPAPER_STUDIO) },
                         onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
                         onOpenStudio = { navigateTo(AppRoute.STUDIO) },
                         onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
                         onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                    )
+
+                    AppRoute.MY_WIDGETS -> MyWidgetsScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onBack = { route = AppRoute.HOME },
+                        onOpenLibrary = { navigateTo(AppRoute.WIDGETS) },
+                        onPinWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
+                    )
+
+                    AppRoute.COLLECTIONS -> CollectionsScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onApplyCollectionAppearance = { col ->
+                            val updated = col.toGlassStyleConfig(studioState.draft)
+                            scope.launch {
+                                prefs.saveGlassConfig(updated)
+                                studioVm.markApplied(updated)
+                                prefs.saveUiPrefs(uiPrefs.copy(appliedThemeKey = col.wallpaperKey))
+                                SyncWorkers.refreshAllWidgets(context)
+                            }
+                        },
+                        onPinWidget = { entry -> pinWidget(entry.providerClass, entry.id) },
+                        onBack = { route = AppRoute.HOME },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
+                    )
+
+                    AppRoute.WALLPAPER_STUDIO -> WallpaperStudioScreen(
+                        prefs = prefs,
+                        glassConfig = glassConfig,
+                        onApplyCoordinatedTheme = { updated ->
+                            scope.launch {
+                                prefs.saveGlassConfig(updated)
+                                studioVm.markApplied(updated)
+                                SyncWorkers.refreshAllWidgets(context)
+                            }
+                        },
+                        onBack = { route = AppRoute.WALLPAPERS },
+                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                        onToast = ::showMessage
                     )
 
                     AppRoute.CUSTOM_BUILDER -> CustomBuilderScreen(
@@ -512,7 +560,7 @@ private fun LiquidGlassAppRoot(
                             }
                         },
                         onApplyToWidget = {
-                            showInstalledSheet = true
+                            navigateTo(AppRoute.MY_WIDGETS)
                         },
                         onOpenSaveModal = { modalState = PresetModalState.Save },
                         onOpenImportModal = { modalState = PresetModalState.Import },
@@ -557,6 +605,7 @@ private fun LiquidGlassAppRoot(
                             scope.launch { prefs.saveUiPrefs(uiPrefs.copy(favoriteWallpaperKeys = next)) }
                         },
                         onOpenThemes = { navigateTo(AppRoute.THEMES) },
+                        onOpenWallpaperStudio = { navigateTo(AppRoute.WALLPAPER_STUDIO) },
                         onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
                     )
 

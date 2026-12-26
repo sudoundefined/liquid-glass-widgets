@@ -43,7 +43,8 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_custom_builder)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
-        val template = prefs.getCustomWidgetTemplate()
+        val templateV2 = prefs.getCustomTemplateForWidget(appWidgetId)
+        val template = templateV2.toLegacyV1()
         val ov = prefs.getWidgetOverride(appWidgetId)
         val units = prefs.getUnitsConfig()
 
