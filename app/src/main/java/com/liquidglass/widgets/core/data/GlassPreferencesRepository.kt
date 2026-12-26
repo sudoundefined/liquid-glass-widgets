@@ -559,6 +559,10 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.widgetTasks(appWidgetId)] = json.encodeToString(tasks) }
     }
 
+    suspend fun clearTasksForWidget(appWidgetId: Int) {
+        saveTasksForWidget(appWidgetId, emptyList())
+    }
+
     suspend fun getNotes(): List<String> {
         val prefs = context.glassDataStore.data.first()
         return decode(
@@ -593,7 +597,11 @@ class GlassPreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveNotes(notes: List<String>) {
-        context.glassDataStore.edit { it[Keys.NOTES] = json.encodeToString(notes.ifEmpty { listOf("") }) }
+        val cleaned = notes.map { it.trim() }.filter { it.isNotEmpty() }
+        context.glassDataStore.edit {
+            it[Keys.NOTES] = json.encodeToString(cleaned)
+            it[Keys.NOTE_INDEX] = 0
+        }
     }
 
     suspend fun saveNotesForWidget(appWidgetId: Int, notes: List<String>) {
@@ -601,11 +609,15 @@ class GlassPreferencesRepository(private val context: Context) {
             saveNotes(notes)
             return
         }
-        val cleaned = notes.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Add a note in Configure") }
+        val cleaned = notes.map { it.trim() }.filter { it.isNotEmpty() }
         context.glassDataStore.edit {
             it[Keys.widgetNotes(appWidgetId)] = json.encodeToString(cleaned)
             it[Keys.widgetNoteIndex(appWidgetId)] = 0
         }
+    }
+
+    suspend fun clearNotesForWidget(appWidgetId: Int) {
+        saveNotesForWidget(appWidgetId, emptyList())
     }
 
     suspend fun cycleNoteNext(appWidgetId: Int = -1) {
@@ -620,7 +632,11 @@ class GlassPreferencesRepository(private val context: Context) {
                     "Use Glasora Studio to tune blur & opacity."
                 )
             )
-            val notes = decode(prefs[notesKey], globalNotes).ifEmpty { listOf("") }
+            val notes = decode(prefs[notesKey], globalNotes)
+            if (notes.isEmpty()) {
+                prefs[idxKey] = 0
+                return@edit
+            }
             val currentIdx = prefs[idxKey] ?: prefs[Keys.NOTE_INDEX] ?: 0
             prefs[idxKey] = Math.floorMod(currentIdx + 1, notes.size)
         }

@@ -44,9 +44,11 @@ class WeatherSyncWorker(
         val wxIds = runCatching {
             mgr.getAppWidgetIds(ComponentName(applicationContext, CurrentWeatherWidget::class.java))
         }.getOrDefault(IntArray(0))
-        val instances = wxIds.mapNotNull { id ->
-            val ov = prefs.getWidgetOverride(id)
-            if (!ov.instanceCityName.isNullOrBlank()) id to ov else null
+        val instances: List<Pair<Int, WidgetConfigOverride>> = buildList {
+            for (id in wxIds) {
+                val ov = prefs.getWidgetOverride(id)
+                if (!ov.instanceCityName.isNullOrBlank()) add(id to ov)
+            }
         }
         if (instances.isNotEmpty()) {
             repo.syncDeduplicatedInstanceCities(instances, globalSnapshot = snap)
