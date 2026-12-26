@@ -3,19 +3,33 @@ package com.liquidglass.widgets.widgets.custom
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
-import com.liquidglass.widgets.core.data.CustomWidgetMetric
+import com.liquidglass.widgets.core.data.BlockAlignment
+import com.liquidglass.widgets.core.data.BlockLayoutOrientation
+import com.liquidglass.widgets.core.data.CountdownEvent
+import com.liquidglass.widgets.core.data.CustomBlock
+import com.liquidglass.widgets.core.data.CustomBlockType
+import com.liquidglass.widgets.core.data.CustomBuilderValidator
 import com.liquidglass.widgets.core.data.CustomWidgetTapAction
+import com.liquidglass.widgets.core.data.DataState
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
-import com.liquidglass.widgets.core.glass.AppleStyleIconSet
 import com.liquidglass.widgets.core.glass.GlassPalette
+import com.liquidglass.widgets.core.glass.GlassPaletteResolver
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
+import com.liquidglass.widgets.core.glass.LiquidGlassRenderer
+import com.liquidglass.widgets.core.glass.SafeImageDecoder
 import com.liquidglass.widgets.core.util.UnitConverter
 import com.liquidglass.widgets.studio.MainActivity
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -23,12 +37,58 @@ import com.liquidglass.widgets.widgets.WidgetActionReceiver
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.ceil
 
 /**
- * Native Custom Widget Builder card (LG-022): renders real device data or user text
- * using the persisted CustomWidgetTemplate and per-widget text scale override.
+ * Native Custom Builder 2.0 renderer (v1.3.1):
+ * Renders strictly validated declarative CustomCardTemplateV2 blocks directly into RemoteViews
+ * without lossy legacy v1 conversion. Supports H/V layouts, alignment, padding, spacing,
+ * material & accent overrides, bounded content:// photos, ProgressBar, live TextClock,
+ * battery, honest cached weather, countdown, and safe tap actions.
  */
 class CustomBuilderWidget : BaseGlassWidgetProvider() {
+
+    companion object {
+        fun resolveIconGlyph(iconKey: String): String = when (iconKey.lowercase(Locale.US)) {
+            "sun" -> "☀"
+            "moon" -> "☾"
+            "star" -> "★"
+            "heart" -> "♥"
+            "bolt", "zap" -> "⚡"
+            "clock" -> "◷"
+            "check" -> "✓"
+            "target", "focus" -> "◎"
+            "wave" -> "≈"
+            "leaf" -> "❧"
+            else -> "✦"
+        }
+
+        fun resolveCountdownLabel(
+            events: List<CountdownEvent>,
+            selectedId: String?,
+            nowMs: Long = System.currentTimeMillis()
+        ): String {
+            val ev = events.firstOrNull { it.id == selectedId } ?: events.firstOrNull()
+                ?: return "No countdown set"
+            val diffMs = ev.targetEpochMs - nowMs
+            val days = if (diffMs <= 0L) 0L else ceil(diffMs.toDouble() / 86_400_000.0).toLong()
+            return if (days == 0L) "${ev.title} · Today" else "${ev.title} · ${days}d left"
+        }
+
+        fun mapGravity(alignment: BlockAlignment, orientation: BlockLayoutOrientation): Int =
+            when (orientation) {
+                BlockLayoutOrientation.VERTICAL -> when (alignment) {
+                    BlockAlignment.START -> Gravity.START or Gravity.CENTER_VERTICAL
+                    BlockAlignment.CENTER -> Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL
+                    BlockAlignment.END -> Gravity.END or Gravity.CENTER_VERTICAL
+                }
+                BlockLayoutOrientation.HORIZONTAL -> when (alignment) {
+                    BlockAlignment.START -> Gravity.START or Gravity.CENTER_VERTICAL
+                    BlockAlignment.CENTER -> Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL
+                    BlockAlignment.END -> Gravity.END or Gravity.CENTER_VERTICAL
+                }
+            }
+    }
 
     override suspend fun buildRemoteViews(
         context: Context,
@@ -41,74 +101,73 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
         isWide: Boolean
     ): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_custom_builder)
-        applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
-
-        val templateV2 = prefs.getCustomTemplateForWidget(appWidgetId)
-        val template = templateV2.toLegacyV1()
+        val template = CustomBuilderValidator.sanitize(prefs.getCustomTemplateForWidget(appWidgetId))
         val ov = prefs.getWidgetOverride(appWidgetId)
         val units = prefs.getUnitsConfig()
 
-        rv.setViewVisibility(R.id.cb_kicker, if (template.showKicker) View.VISIBLE else View.GONE)
-        rv.setTextViewText(R.id.cb_kicker, template.title.ifBlank { "CUSTOM CARD" }.uppercase(Locale.US))
-        rv.setTextColor(R.id.cb_kicker, palette.accentColor)
-        rv.setTextViewTextSize(R.id.cb_kicker, TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
-
-        var computedSubtitle = template.subtitle
-        if (template.metric == CustomWidgetMetric.CLOCK) {
-            rv.setViewVisibility(R.id.cb_clock, View.VISIBLE)
-            rv.setViewVisibility(R.id.cb_value, View.GONE)
-            rv.setTextColor(R.id.cb_clock, palette.primaryText)
-            rv.setTextViewTextSize(R.id.cb_clock, TypedValue.COMPLEX_UNIT_SP, scaledSp(32f, ov.textScalePct))
+        // Apply per-template material & accent override if declared
+        val effectiveConfig = config.copy(
+            glassMaterial = template.materialOverride ?: config.glassMaterial,
+            preset = template.materialOverride?.toLegacyPreset() ?: config.preset,
+            accentKey = template.accentKey.ifBlank { config.accentKey }
+        )
+        val activeMesh = prefs.getMeshSpecById(effectiveConfig.customMeshSpecId)
+        val effectivePalette = if (template.materialOverride != null || template.accentKey != config.accentKey) {
+            GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
         } else {
-            rv.setViewVisibility(R.id.cb_clock, View.GONE)
-            rv.setViewVisibility(R.id.cb_value, View.VISIBLE)
-            rv.setTextColor(R.id.cb_value, palette.primaryText)
-            rv.setTextViewTextSize(R.id.cb_value, TypedValue.COMPLEX_UNIT_SP, scaledSp(24f, ov.textScalePct))
-            val valueText = when (template.metric) {
-                CustomWidgetMetric.CLOCK -> ""
-                CustomWidgetMetric.DATE -> LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
-                CustomWidgetMetric.BATTERY -> {
-                    val b = SystemStatsProvider(context, prefs).getPhoneBattery()
-                    val pct = b.levelPct
-                    if (b.isAvailable && pct != null) {
-                        if (computedSubtitle.isBlank()) computedSubtitle = if (b.isCharging) "Charging" else "Battery"
-                        "$pct%"
-                    } else {
-                        if (computedSubtitle.isBlank()) computedSubtitle = "Battery unavailable"
-                        "—"
-                    }
-                }
-                CustomWidgetMetric.WEATHER -> {
-                    val wx = prefs.getWeatherCache()
-                    val st = wx.status()
-                    when (st.state) {
-                        com.liquidglass.widgets.core.data.DataState.FRESH,
-                        com.liquidglass.widgets.core.data.DataState.STALE -> {
-                            val suffix = if (st.state == com.liquidglass.widgets.core.data.DataState.STALE) " · Stale" else ""
-                            if (computedSubtitle.isBlank()) {
-                                computedSubtitle = "${wx.cityName} · ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}$suffix"
-                            }
-                            UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)
-                        }
-                        else -> {
-                            computedSubtitle = st.message ?: st.shortBadge
-                            "—"
-                        }
-                    }
-                }
-                CustomWidgetMetric.NOTE -> {
-                    val notes = prefs.getNotesForWidget(appWidgetId)
-                    val idx = Math.floorMod(prefs.getNoteIndex(appWidgetId), notes.size.coerceAtLeast(1))
-                    notes.getOrNull(idx).orEmpty().ifBlank { "No saved note" }
-                }
-                CustomWidgetMetric.CUSTOM_TEXT -> template.customValue.ifBlank { "Glasora" }
-            }
-            rv.setTextViewText(R.id.cb_value, valueText)
+            palette
         }
+        applyGlassBackground(
+            context = context,
+            rv = rv,
+            widthDp = widthDp,
+            heightDp = heightDp,
+            config = effectiveConfig,
+            resolvedPalette = effectivePalette,
+            meshSpec = activeMesh
+        )
 
-        rv.setTextViewText(R.id.cb_subtitle, computedSubtitle)
-        rv.setTextColor(R.id.cb_subtitle, palette.secondaryText)
-        rv.setTextViewTextSize(R.id.cb_subtitle, TypedValue.COMPLEX_UNIT_SP, scaledSp(12f, ov.textScalePct))
+        val density = context.resources.displayMetrics.density
+        val padPx = (template.paddingDp * density).toInt().coerceIn(8, 56)
+        val spacePx = (template.spacingDp * density).toInt().coerceIn(2, 32)
+        val isHorizontal = template.orientation == BlockLayoutOrientation.HORIZONTAL
+
+        val activeContainerId = if (isHorizontal) R.id.cb_root_horizontal else R.id.cb_root_vertical
+        val hiddenContainerId = if (isHorizontal) R.id.cb_root_vertical else R.id.cb_root_horizontal
+        rv.setViewVisibility(activeContainerId, View.VISIBLE)
+        rv.setViewVisibility(hiddenContainerId, View.GONE)
+        rv.removeAllViews(activeContainerId)
+        rv.removeAllViews(hiddenContainerId)
+
+        rv.setViewPadding(activeContainerId, padPx, padPx, padPx, padPx)
+        rv.setInt(activeContainerId, "setGravity", mapGravity(template.alignment, template.orientation))
+
+        val sys by lazy { SystemStatsProvider(context, prefs) }
+        val wx = if (template.blocks.any { it.type == CustomBlockType.WEATHER }) {
+            prefs.getInstanceWeatherCache(appWidgetId) ?: prefs.getWeatherCache()
+        } else null
+        val countdowns = if (template.blocks.any { it.type == CustomBlockType.COUNTDOWN }) {
+            prefs.getCountdowns()
+        } else emptyList()
+
+        template.blocks.forEachIndexed { index, block ->
+            val blockRv = buildBlockView(
+                context = context,
+                block = block,
+                photoUri = template.photoUri,
+                palette = effectivePalette,
+                textScalePct = ov.textScalePct,
+                isHorizontal = isHorizontal,
+                spacingPx = if (index == 0) 0 else spacePx,
+                useFahrenheit = units.useFahrenheit,
+                sys = sys,
+                weather = wx,
+                countdowns = countdowns,
+                countdownId = ov.countdownId,
+                density = density
+            )
+            rv.addView(activeContainerId, blockRv)
+        }
 
         val clickPi = when (template.tapAction) {
             CustomWidgetTapAction.REFRESH -> actionPendingIntent(
@@ -133,5 +192,169 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
         }
         rv.setOnClickPendingIntent(R.id.widget_root, clickPi)
         return rv
+    }
+
+    private fun buildBlockView(
+        context: Context,
+        block: CustomBlock,
+        photoUri: String?,
+        palette: GlassPalette,
+        textScalePct: Int,
+        isHorizontal: Boolean,
+        spacingPx: Int,
+        useFahrenheit: Boolean,
+        sys: SystemStatsProvider,
+        weather: com.liquidglass.widgets.core.data.WeatherSnapshot?,
+        countdowns: List<CountdownEvent>,
+        countdownId: String?,
+        density: Float
+    ): RemoteViews {
+        val padStart = if (isHorizontal) spacingPx else 0
+        val padTop = if (isHorizontal) 0 else spacingPx
+
+        return when (block.type) {
+            CustomBlockType.TIME -> RemoteViews(context.packageName, R.layout.widget_custom_block_time).apply {
+                setTextColor(R.id.cb_blk_clock, palette.primaryText)
+                setTextViewTextSize(R.id.cb_blk_clock, TypedValue.COMPLEX_UNIT_SP, scaledSp(block.sizeSp.toFloat(), textScalePct))
+                setViewPadding(R.id.cb_blk_clock, padStart, padTop, 0, 0)
+            }
+
+            CustomBlockType.PROGRESS -> RemoteViews(context.packageName, R.layout.widget_custom_block_progress).apply {
+                val pct = block.progressPct.coerceIn(0, 100)
+                setProgressBar(R.id.cb_blk_progress, 100, pct, false)
+                setColorStateList(R.id.cb_blk_progress, "setProgressTintList", ColorStateList.valueOf(palette.accentColor))
+                setColorStateList(R.id.cb_blk_progress, "setProgressBackgroundTintList", ColorStateList.valueOf(palette.trackColor))
+                setViewPadding(R.id.cb_blk_progress, padStart, padTop, 0, 0)
+            }
+
+            CustomBlockType.IMAGE -> {
+                val maxPx = (140 * density).toInt().coerceIn(96, 360)
+                val decoded = SafeImageDecoder.decodeBounded(context, photoUri, maxPx)
+                if (decoded != null) {
+                    val framed = LiquidGlassRenderer.renderFramedPhoto(
+                        source = decoded,
+                        targetW = (84 * density).toInt().coerceIn(64, 220),
+                        targetH = (56 * density).toInt().coerceIn(44, 150),
+                        cornerRadiusPx = 10f * density,
+                        palette = palette,
+                        densityScale = density
+                    )
+                    if (!decoded.isRecycled) decoded.recycle()
+                    RemoteViews(context.packageName, R.layout.widget_custom_block_image).apply {
+                        setImageViewBitmap(R.id.cb_blk_image, framed)
+                        setViewPadding(R.id.cb_blk_image, padStart, padTop, 0, 0)
+                    }
+                } else {
+                    buildTextBlock(
+                        context = context,
+                        text = if (photoUri == null) "▣ No photo" else "▣ Photo unavailable",
+                        sizeSp = scaledSp(11f, textScalePct),
+                        bold = false,
+                        color = palette.tertiaryText,
+                        padStart = padStart,
+                        padTop = padTop
+                    )
+                }
+            }
+
+            CustomBlockType.TEXT -> buildTextBlock(
+                context = context,
+                text = block.text.ifBlank { "Glasora" },
+                sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
+                bold = block.bold,
+                color = if (block.sizeSp <= 11) palette.accentColor else palette.primaryText,
+                padStart = padStart,
+                padTop = padTop
+            )
+
+            CustomBlockType.DATE -> buildTextBlock(
+                context = context,
+                text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())),
+                sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
+                bold = block.bold,
+                color = palette.primaryText,
+                padStart = padStart,
+                padTop = padTop
+            )
+
+            CustomBlockType.ICON -> buildTextBlock(
+                context = context,
+                text = resolveIconGlyph(block.iconKey),
+                sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
+                bold = block.bold,
+                color = palette.accentColor,
+                padStart = padStart,
+                padTop = padTop
+            )
+
+            CustomBlockType.BATTERY -> {
+                val b = sys.getPhoneBattery()
+                val label = if (b.isAvailable && b.levelPct != null) {
+                    "${b.levelPct}%${if (b.isCharging) " ⚡" else ""}"
+                } else {
+                    "— Battery"
+                }
+                buildTextBlock(
+                    context = context,
+                    text = label,
+                    sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
+                    bold = block.bold,
+                    color = palette.primaryText,
+                    padStart = padStart,
+                    padTop = padTop
+                )
+            }
+
+            CustomBlockType.WEATHER -> {
+                val label = if (weather != null) {
+                    when (weather.status().state) {
+                        DataState.FRESH -> UnitConverter.formatTemp(weather.currentTempC, useFahrenheit)
+                        DataState.STALE -> "${UnitConverter.formatTemp(weather.currentTempC, useFahrenheit)} · Stale"
+                        else -> "— Weather"
+                    }
+                } else "— Weather"
+                buildTextBlock(
+                    context = context,
+                    text = label,
+                    sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
+                    bold = block.bold,
+                    color = palette.primaryText,
+                    padStart = padStart,
+                    padTop = padTop
+                )
+            }
+
+            CustomBlockType.COUNTDOWN -> buildTextBlock(
+                context = context,
+                text = resolveCountdownLabel(countdowns, countdownId),
+                sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
+                bold = block.bold,
+                color = palette.secondaryText,
+                padStart = padStart,
+                padTop = padTop
+            )
+        }
+    }
+
+    private fun buildTextBlock(
+        context: Context,
+        text: String,
+        sizeSp: Float,
+        bold: Boolean,
+        color: Int,
+        padStart: Int,
+        padTop: Int
+    ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_custom_block_text).apply {
+        val content: CharSequence = if (bold) {
+            SpannableString(text).apply {
+                setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else {
+            text
+        }
+        setTextViewText(R.id.cb_blk_text, content)
+        setTextColor(R.id.cb_blk_text, color)
+        setTextViewTextSize(R.id.cb_blk_text, TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        setViewPadding(R.id.cb_blk_text, padStart, padTop, 0, 0)
     }
 }
