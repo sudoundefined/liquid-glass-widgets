@@ -1,73 +1,130 @@
-# Glascend: Glass Widgets (Android 14+)
+<p align="center">
+  <img src="brand/glascend/preview/glascend-preview.png" alt="Glascend: Glass Widgets" width="100%" />
+</p>
 
-> **Branding PR #17 (CI & upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
+# Glascend: Glass Widgets
 
-> *Elevate your everyday.*
-> A premium, privacy-first Android home-screen personalization studio.
+> **Elevate your everyday.**
+> A premium, privacy-first Android 14+ home-screen personalization studio.
 
-Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free native Android 14+ (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) widget ecosystem with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, **Prismatic UI Kit** (Manrope + Roboto Flex), and a **Material 3 Expressive Companion Studio**.
+Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free native Android widget ecosystem (`minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`) with **35 native Kotlin `AppWidgetProvider` widgets** (zero WebViews), powered by a **Hybrid Optical Glass Engine**, the **Prismatic UI Kit** (*Manrope* + *Roboto Flex*), and a **Material 3 Expressive** companion studio.
 
-- **Verified `v1.4.1` Branding Candidate (PR #17 @ `0e0b7c7`):** [Matrix + Upgrade Run `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) — **`96/96` Android tests**, **`14/14` Python tests**, **`201` lint warnings / `0` errors**, **`35` providers**, **`16 KB` ZIP/ELF OK**, **API 34/35/36 `BOUND_WIDGET_HOST=PASS`** & **`HISTORICAL_UPGRADE=PASS`** (`v1.4.0` code `8` → `v1.4.1` code `9`, same stable QA cert `589a65cb…a7dc`). Named CI artifact: **`Glascend-v1.4.1-qa1`** (`18066576792`, `67,689,172` B, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`).
-- **Latest Published QA Pre-release (`v1.4.0-qa1`):** [**Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) *(stable QA-signed sideload only, cert `589a65cb…a7dc`; `v1.4.1-qa1` tag awaits PR #17 merge & approval)*
-- **Brand Guidelines:** [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) *(pre-release trademark & Play Store name availability check pending)*
-- **Full Summaries:** [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) · [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) · [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) · [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
+---
 
-## Architecture and performance (`v1.4.0`, PR #15 merged @ `1926ade`)
+## Latest QA Release (`v1.4.1-qa1`)
 
-Portable per-instance profiles (appearance by default; optional supported personal content), exact striped render cache keys, lower blur allocations, and preference-flow deduplication. See [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) and [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md).
+| Field | Value |
+| :--- | :--- |
+| **Direct APK Download** | [**Glascend-v1.4.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.1-qa1/Glascend-v1.4.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.1-qa1) |
+| **Version & Commit** | `v1.4.1` (`versionCode = 9`) · `main` @ [`5cbeaae`](https://github.com/sudoundefined/liquid-glass-widgets/commit/5cbeaaee5041722a875d6e45da8f8fa8f3729810) (PR #17 merged) |
+| **Package ID & SDK** | `com.liquidglass.widgets` · `minSdk 34` (Android 14+) · `targetSdk 36` (Android 16) |
+| **File Size** | `67,689,172` bytes |
+| **APK SHA-256** | `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c` |
+| **Signing Certificate** | Stable QA certificate `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc` (**QA sideload only; not for Google Play**) |
+| **Upgrade Compatibility** | Installs directly over [`Glasora-v1.4.0-qa1.apk`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) while retaining app data and placed widgets |
 
-- **Verified (post-merge `main` @ `1926ade`):** [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) — **`94/94` Android unit tests**, **`194` lint warnings / `0` errors**, **`35` providers**, **`zipalign -c -P 16 4 and native ELF: OK`**, artifact **`Glasora-v1.4.0-qa1`** (`17919245834`, `67,180,264` B, SHA-256 `b891ac4bc8d44f9a28e3d273de1483c9dc012f6b16a1e9179a9ec17628133ec7`, ephemeral debug cert).
-- **Verified (matrix @ `7342e23`):** [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`workflow_dispatch`, `run_emulator=true`) — **`7/7` Python tests**, API 34/35/36 **`BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resizes, `1` duplicate clock, `0` fatals, `0` ANRs, `PAGE_SIZE=4096`). Named artifact: **`Glasora-v1.4.0-qa1`** (`17917871083`, `67,180,264` B, SHA-256 `142d638a5d4d7227987d687b7356523ff8f10e8ee65dc462e823a8e6ade9c1c3`, ephemeral debug cert).
-- **Still pending:** Stable QA signing secrets / release tag, historical upgrade test (`NOT_RUN`), production `.aab`, screenshot pixel-contrast review, benchmarks, and physical-device / Play Store prerequisites.
+> **Previous stable QA baseline:** [`v1.4.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) (`versionCode = 8`, `c6d5a7c`, SHA-256 `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555`).
+> **Brand notice:** *Glascend* trademark clearance and live Play Store title verification are pending prior to public store launch (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)).
 
-See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md) for the unchanged release gates.
+---
 
-## Highlights (v1.3.1 and later)
+## Verified CI & QA Status (`v1.4.1`)
 
-- **Native Custom Builder 2.0 (`CustomBuilderWidget.kt`):** Declarative multi-template block renderer (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`) with H/V layouts, alignment, padding, spacing, typography, material/accent overrides, safe `content://` photos, and tap actions directly in `RemoteViews`.
-- **Independent Multi-City Weather:** Verified Open-Meteo city geocoding search, isolated per-instance caches, and deduplicated `WeatherSyncWorker` sync — never substitutes global weather under a different city label.
-- **My Widgets 2.0 & Safe Duplicate-Pin:** Instance manager with custom names, search, category filters, 4-tier inheritance pill (`INSTANCE_OVERRIDE` → `WIDGET_TYPE_DEFAULT` → `GLOBAL_THEME` → `APP_DEFAULT`), separated `Req`/`Fetch`/`Render` timestamps, and pin-success-only cloning (`WidgetPinReceiver.kt`).
-- **Glascend Smart Contrast & Mesh Wallpaper Studio:** WCAG 2.1 adaptive scrim solver measuring primary, secondary, and accent contrast (honest `Unmeasured · Off` when disabled); interactive draggable mesh nodes with content-signature cache invalidation, Photo Picker color extraction, and SAF PNG export.
-- **Glascend Collections (6 Curated Setups + JSON):** `Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, and `Arctic` with separate **Apply glass theme** and **Set system wallpaper** actions.
-- **Hardened & Honest Architecture:** `SafeImageDecoder` (`content://`-only, bounds pre-decode, dynamic `inSampleSize`), atomic **Backup `v3`** (`256 KB` cap, `v1`–`v3` compatible), intentional **Clear all** empty states for Tasks & Notes, post-reboot step counter `carryOverSteps` fix, dynamic `BuildConfig.VERSION_NAME` `User-Agent`, zero `ACCESS_FINE_LOCATION`, zero `QUERY_ALL_PACKAGES`, and zero WebViews.
+| Gate | Result | Evidence |
+| :--- | :---: | :--- |
+| **Android Unit Tests** | **96/96 PASS** | `0` failures, `0` errors ([Matrix `#52336819097`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52336819097)) |
+| **Python Verification Tests** | **14/14 PASS** | `7/7` `test_glascend_brand.py` + `7/7` `test_verify_qa_apk.py` |
+| **Android Lint** | **0 Errors** | `201` warnings (`SmallSp` 65, `HardcodedText` 57, `UnusedResources` 45, `NestedWeights` 11, `GradleDependency` 10, `ModifierParameter` 9, `IconXmlAndPng` 2, `DiscouragedApi` 1, `ObsoleteSdkInt` 1) |
+| **Merged Widget Providers** | **35 / 35** | Exact match against [widget-parity-manifest.json](registry/widget-parity-manifest.json) |
+| **16 KB Page-Size (Static)** | **PASS** | `zipalign -c -P 16 4` and `scripts/verify_elf_16k.py` OK |
+| **API 34 / 35 / 36 Emulators** | **ALL PASS** | `BOUND_WIDGET_HOST=PASS` (`35` bindings, `35` resize updates, `1` duplicate clock), `0` fatals, `0` ANRs, `5/5` PNGs per API |
+| **Historical Upgrade (`8 → 9`)** | **PASS** | `HISTORICAL_UPGRADE=PASS` (`v1.4.0-qa1` `#51980426184` → `v1.4.1-qa1`, same stable QA signer, private-data probe retained on API 34/35/36) |
+| **QA Pre-release Workflow** | **PASS** | [Run `#52338379335`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52338379335) — `QA_MATRIX_GATE=PASS` + `Publish QA prerelease APK` |
+| **Production `.aab` (Play Store)** | **GATED** | Awaits offline production upload keystore (`RELEASE_*` secrets) & owner approval |
+
+---
+
+## What's New
+
+### `v1.4.1` — Glascend Branding & Compatibility (`5cbeaae`, PR #17)
+- Rebranded user-facing identity to **Glascend** / **Glascend: Glass Widgets** (*Elevate your everyday.*).
+- Added faceted-prism adaptive, round, monochrome, and 24dp Quick Settings tile icons across all 6 densities (`ldpi`–`xxxhdpi`), Midnight `#101827` native & Compose splash screens, `play_store/glascend-play-store-512.png`, and `brand/glascend/` vector/PNG masters.
+- Updated onboarding, Smart Stack, default starter strings, diagnostics, `User-Agent`, Pro labels, Play Store listing copy, and documentation.
+- Preserved `com.liquidglass.widgets`, all 35 widget provider classes, DataStore compatibility, `glasora-widget-profile` schema, `glasora://pin/` URI, `glasora_pro_annual` / `glasora_pro_lifetime` SKU IDs, and permissions.
+
+### `v1.4.0` — Architecture, Performance & Portable Profiles (`1926ade` / `c6d5a7c`, PR #15 & #16)
+- **Portable Widget Profiles v1:** Strict versioned JSON export/import scoped to a single matching owned widget (appearance default, opt-in tasks/notes/Stack slides; excludes IDs, photos, coordinates, and live state) with `PendingProfileDraftStore` surviving config changes and process death.
+- **Render Cache & Blur Optimization:** Exact structured cache keys, striped locks coalescing concurrent renders, trim-aware generation guards, packed-RGB blur pass reducing intermediate buffer allocations, and reference-based memory-trim handling.
+- **State & Testing:** Deduplicated preference flows before JSON decode, single-snapshot style/mesh resolution, `RenderedPixelContrastTest`, and `scripts/measure_device_baseline.sh`.
+
+### `v1.3.x` Highlights
+- **Native Custom Builder 2.0 (`CustomBuilderWidget.kt`):** Declarative 9-block `RemoteViews` renderer (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`) with safe `content://` photos and tap actions.
+- **Independent Multi-City Weather:** Verified Open-Meteo city geocoding, isolated per-instance caches, and deduplicated `WeatherSyncWorker` fetching.
+- **My Widgets 2.0 & Safe Duplicate-Pin:** Custom names, search, category filters, 4-tier inheritance pill (`INSTANCE_OVERRIDE` → `WIDGET_TYPE_DEFAULT` → `GLOBAL_THEME` → `APP_DEFAULT`), separated `Req`/`Fetch`/`Render` timestamps, and pin-success-only cloning (`WidgetPinReceiver.kt`).
+- **Glascend Smart Contrast & Mesh Wallpaper Studio:** Adaptive WCAG scrim solver, draggable mesh nodes with signature-based cache invalidation, Photo Picker color extraction, and SAF PNG export.
+- **Glascend Collections:** 6 curated setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`) with separate **Apply glass theme** and **Set system wallpaper** actions.
+- **Privacy & Hardening:** `ACCESS_FINE_LOCATION` removed (`ACCESS_COARSE_LOCATION` optional only), zero `QUERY_ALL_PACKAGES`, zero WebViews, zero ad/analytics SDKs, `SafeImageDecoder`, atomic **Backup `v3`** (`256 KB` cap, `v1`–`v3` compatible), intentional empty states for Tasks & Notes, and post-reboot step counter `carryOverSteps` fix.
+
+---
 
 ## Product Naming
 
-- **Glascend** — Main app & widget pack (`com.liquidglass.widgets`)
-- **Glascend Studio** — Non-destructive optical material, blur, opacity, rim, Compare & 20-step Undo/Redo customizer
-- **Glascend Compose** — Simulated 4-column home-screen layout planner
-- **Glascend Stack** — Rotating multi-slide smart widget (independent per instance)
-- **Glascend Themes** — Saved themes, presets, QR sharing & wallpaper-matched palettes
-- **Glascend Bedside** — Landscape dim night clock & Quick Settings tile
-- **Glascend Pro** — Reserved future tier naming (disabled pending Play Console SKUs & commercial licensing; zero fake unlocks)
+| Name | Role |
+| :--- | :--- |
+| **Glascend** | Main app & 35-widget native pack (`com.liquidglass.widgets`) |
+| **Glascend Studio** | Non-destructive optical material, blur, opacity, rim, Compare & 20-step Undo/Redo editor |
+| **Glascend Compose** | Simulated 4-column home-screen layout planner |
+| **Glascend Stack** | Rotating multi-slide smart widget (independent per instance) |
+| **Glascend Themes** | Saved themes, presets, QR sharing & wallpaper-matched palettes |
+| **Glascend Bedside** | Landscape dimmed night clock & Quick Settings tile |
+| **Glascend Pro** | Reserved future tier naming (disabled pending Play Billing & commercial licensing) |
 
-## Build & Verify (Kotlin / Compose — API 36)
-
-OFL variable fonts (**Manrope** and **Roboto Flex**) and licenses are bundled directly inside `app/src/main/res/font/` and `app/src/main/assets/licenses/`.
-
-```bash
-gradle testDebugUnitTest lintDebug assembleDebug
-```
-
-Install the debug QA build on an Android 14+ device:
-
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-> **Signing note:** Production `.aab` builds (`bundleRelease`) require `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` secrets and fail loudly if missing. Optional `QA_STORE_*` env vars enable a stable sideload QA upgrade certificate for `debug` builds without weakening the production signing gate.
+---
 
 ## Widget Lineup (35 Native Providers — Frozen)
 
 - **Time & Date (4):** Analog Clock, Digital Pill Clock, World Clock (`<TextClock>` live zones), Flip Clock & Minimal Date
-- **Weather (7):** Current Weather (verified multi-city + dedup), Hourly Forecast (6h), 5-Day Forecast, UV & Air Quality, Sun & Moon Arc, Rain Radar, City Compare
+- **Weather (7):** Current Weather (multi-city + dedup), Hourly Forecast (6h), 5-Day Forecast, UV & Air Quality, Sun & Moon Arc, Rain Radar, City Compare
 - **System & Battery (5):** Battery Rings, Storage Gauge, RAM Monitor, Quick Toggles (API 35+ safe DND), Network Status
 - **Health & Lifestyle (6):** Step Counter (`TYPE_STEP_COUNTER` + reboot `carryOverSteps`), Water & Habit Tracker, Glass Photo Frame (`SafeImageDecoder`), Daily Quotes, Event Countdown, 4–7–8 Breathing
 - **Smart Utility (5):** Interactive Glass Calculator, Screen Time, Data Usage, Currency & Unit Converter (Frankfurter v2 / `open.er-api.com`), Shortcuts Dock
-- **Productivity, Media, Smart & Custom (8):** Glascend Stack, Tasks Checklist (Clear all + empty state), Glass Notes (Clear all + empty state), Pomodoro Timer, Agenda Shortcut, Expense Ring, Media Player, Custom Card (native Builder 2.0)
+- **Productivity, Media, Smart & Custom (8):** Glascend Stack, Tasks Checklist, Glass Notes, Pomodoro Timer, Agenda Shortcut, Expense Ring, Media Player, Custom Card (native Builder 2.0)
+
+---
+
+## Build & Verify
+
+Requires **JDK 17**, **Android SDK 36**, **Gradle 8.8**, and **Python 3**. OFL variable fonts (*Manrope* & *Roboto Flex*) and licenses are bundled under `app/src/main/res/font/` and `app/src/main/assets/licenses/`.
+
+```bash
+# Python branding, manifest & QA verification tests
+python3 -m unittest discover -s scripts/tests -v
+
+# Android unit tests, lint & debug APK
+gradle --no-daemon testDebugUnitTest lintDebug assembleDebug
+
+# Install QA APK on a connected Android 14+ device
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Signing Model
+- **Stable QA (`QA_*` secrets):** Configured in GitHub Actions strictly for sideloading and cross-version QA upgrades (`debug` / `v*-qa*` tags). Tag releases require a passing exact-commit API 34/35/36 `workflow_dispatch` matrix (`scripts/require_qa_matrix.sh`).
+- **Production (`RELEASE_*` secrets):** `bundleRelease` fails loudly if offline upload keystore credentials (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) are absent. Debug/QA keys are never used for Google Play.
+
+---
+
+## Remaining Limitations & Pre-Launch Gates
+
+- **Visual & physical-device QA pending:** Real Pixel / One UI / Nova launcher testing (adaptive icon masks, themed icons, cached label refresh, Quick Settings tile, splash timing, TalkBack, `1.3×`/`2.0×` font scale, live reduced motion, sensors, reboot, and `PAGE_SIZE=16384` runtime). Emulator PNG screenshots are archived on CI run `#52336819097`.
+- **Performance & pixel contrast benchmarks pending:** Real-device latency (`p50`/`p95`), `dumpsys meminfo` PSS, battery drain, and rendered pixel contrast measurements via `scripts/measure_device_baseline.sh`.
+- **Play Store & legal prerequisites:** *Glascend* trademark / Play Store title clearance, replacement support email & publicly hosted HTTPS privacy policy, Open-Meteo commercial licensing decision, Google Play Billing SDK integration, Data Safety / Health apps forms, real-device screenshots, `1024 × 500` feature graphic, and offline production upload keystore (`RELEASE_*`).
+- **Deferred lint cleanup:** `201` warnings (`0` errors), including dormant legacy `ic_launcher_*` resources (`+6` `UnusedResources`) and `IconXmlAndPng` (`2`).
+
+---
 
 ## Documentation Map
 
-- **Active Reports:** [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) · [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) · [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) · [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md) · [UPDATED_WIDGET_PARITY_REPORT.md](UPDATED_WIDGET_PARITY_REPORT.md) · [REGRESSION_TEST_REPORT.md](REGRESSION_TEST_REPORT.md) · [REGRESSION_TEST_MATRIX.md](REGRESSION_TEST_MATRIX.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [SECURITY_REVIEW.md](SECURITY_REVIEW.md) · [SECURITY_PRIVACY_AUDIT.md](SECURITY_PRIVACY_AUDIT.md) · [LINT_TRIAGE.md](LINT_TRIAGE.md) · [PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md) · [PLAY_STORE_CHECKLIST.md](PLAY_STORE_CHECKLIST.md)
-- **Play Store Assets:** [play_store/PLAY_STORE_LISTING.md](play_store/PLAY_STORE_LISTING.md) · [play_store/PRIVACY_POLICY.md](play_store/PRIVACY_POLICY.md) · `play_store/glascend-play-store-512.png`
+- **Brand & Store:** [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) · [PLAY_STORE_CHECKLIST.md](PLAY_STORE_CHECKLIST.md) · [play_store/PLAY_STORE_LISTING.md](play_store/PLAY_STORE_LISTING.md) · [play_store/PRIVACY_POLICY.md](play_store/PRIVACY_POLICY.md) · `play_store/glascend-play-store-512.png` · `brand/glascend/`
+- **Project & Release:** [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) · [PRODUCT_SUMMARY.md](PRODUCT_SUMMARY.md) · [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) · [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md)
+- **Engineering & QA:** [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md) · [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) · [STABILIZATION_HANDOFF.md](STABILIZATION_HANDOFF.md) · [V1_3_1_COMPLETION_REPORT.md](V1_3_1_COMPLETION_REPORT.md) · [UPDATED_WIDGET_PARITY_REPORT.md](UPDATED_WIDGET_PARITY_REPORT.md) · [PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md) · [REGRESSION_TEST_MATRIX.md](REGRESSION_TEST_MATRIX.md) · [REGRESSION_TEST_REPORT.md](REGRESSION_TEST_REPORT.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [SECURITY_REVIEW.md](SECURITY_REVIEW.md) · [SECURITY_PRIVACY_AUDIT.md](SECURITY_PRIVACY_AUDIT.md) · [LINT_TRIAGE.md](LINT_TRIAGE.md)
 - **Historical Archive:** [`docs/archive/`](docs/archive/)
