@@ -1,9 +1,9 @@
-# Glascend `v1.4.1 candidate` — Google Play Store Launch Checklist
+# Glascend `v1.4.1` — Google Play Store Launch Checklist
 
-> **Branding candidate (not yet built or published):** Glascend: Glass Widgets · *Elevate your everyday.* · proposed v1.4.1 (versionCode 9), based on main @ c6d5a7c (PR #16). [Brand guidelines](BRAND_GUIDELINES.md). All older build records, APK names, versioned claims and links below remain historical.
+> **Branding PR #17 (CI & upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 **Working Brand:** Glascend (`Glascend: Glass Widgets`) — **pending owner approval & trademark clearance**
-**Package ID:** `com.liquidglass.widgets` · **Candidate Version:** `1.4.1` (`versionCode = 9`, based on `main` @ `c6d5a7c`) · **Target SDK:** `36` (Android 16) · **16 KB ZIP/ELF:** prior v1.4.0 pass; candidate pending
+**Package ID:** `com.liquidglass.widgets` · **Candidate Version:** `1.4.1` (`versionCode = 9`, PR #17 @ `0e0b7c7`) · **Target SDK:** `36` (Android 16) · **16 KB ZIP/ELF:** **PASS ([CI `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260))**
 
 ---
 

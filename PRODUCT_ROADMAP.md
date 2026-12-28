@@ -1,11 +1,21 @@
 # Glascend (formerly Glasora) — Product Management Roadmap (Updated 2026-12-28)
 
-> **Branding candidate (not yet built or published):** Glascend: Glass Widgets · *Elevate your everyday.* · proposed v1.4.1 (versionCode 9), based on main @ c6d5a7c (PR #16). [Brand guidelines](BRAND_GUIDELINES.md). All older build records, APK names, versioned claims and links below remain historical.
+> **Branding PR #17 (CI & upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 **Brand Identity:** **Glascend** (`Glascend: Glass Widgets`) · *"Elevate your everyday."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)
-**Canonical Production App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.1` candidate, `versionCode = 9`, based on `main` @ `c6d5a7c`, API 34–36, **`35` widgets frozen**)
-**Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)  
-**Progression:** `v1.3.1` (`8c3b826`, `versionCode = 5`) → `v1.3.2` (`17561e0`, `versionCode = 6`) → `v1.3.3` (`9191859`, `versionCode = 7`) → **`v1.4.0` (`1926ade`, `versionCode = 8`, PR #15 merged)**
+**Canonical Production App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.1` PR #17 @ `0e0b7c7`, `versionCode = 9`, API 34–36, **`35` widgets frozen**)
+**Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)
+**Progression:** `v1.3.1` (`8c3b826`, `5`) → `v1.3.2` (`17561e0`, `6`) → `v1.3.3` (`9191859`, `7`) → `v1.4.0` (`c6d5a7c`, `8`, `v1.4.0-qa1` published) → **`v1.4.1` (PR #17 @ `0e0b7c7`, `9`, CI + upgrade verified)**
+
+## `v1.4.1` — Glascend branding (PR #17 @ `0e0b7c7`, pending review/merge)
+
+| Priority | Item | Current Status |
+|---|---|---|
+| P0 | Branding patch & static checks | **PASS** — `84` paths, `14/14` Python tests, `0` new permissions, `0` legacy user-facing literals. |
+| P0 | CI build, tests, lint, 16 KB | **PASS (`#52333632260`)** — `96/96` Android tests, `201` lint warnings / `0` errors, `35` providers, `16 KB` ZIP/ELF OK. |
+| P0 | Stable QA signing & historical upgrade | **PASS (`#52333632260`)** — `QA_CERT_SHA256 = 589a65cb…a7dc`, **`HISTORICAL_UPGRADE=PASS`** (`v1.4.0` code `8` → `v1.4.1` code `9`) on API 34, 35, and 36. |
+| P0 | Production signing & store launch | **BLOCKED (Owner)** — `RELEASE_*` upload keystore, trademark clearance, HTTPS privacy policy, Open-Meteo license, Play Billing. |
+| P1 | Visual & physical-device QA | **PENDING** — inspect CI screenshots (`18065597934`/`18065793858`/`18067525401`), Pixel/One UI/Nova masks, themed icons, TalkBack, font scaling, 16 KB runtime. |
 
 ## v1.4.0 — Architecture and performance (PR #15 merged @ `1926ade`)
 
