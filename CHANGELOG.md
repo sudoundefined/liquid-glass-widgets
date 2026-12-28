@@ -1,4 +1,10 @@
-# Glasora — Changelog
+# Glascend — Changelog
+
+## v1.4.1 — Glascend branding (candidate, build verification pending)
+
+- New public name, tagline, supplied faceted-prism launcher/themed/store identity, splash, tile, widget labels, diagnostics and store copy.
+- Same package, provider classes, permissions, preferences, profile schema, product IDs and signing gates. No new dependencies.
+- Based on main @ c6d5a7c (PR #16); no APK, runtime or release verification implied.
 
 ## `v1.4.0` — Architecture & performance (2026-12-26, PR #15 merged @ `1926ade`)
 

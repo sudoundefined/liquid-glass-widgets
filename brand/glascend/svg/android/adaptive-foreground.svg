@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108"><title>Glascend</title><defs><linearGradient id="upperLeft" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#DEFBFF"/><stop offset=".38" stop-color="#6DCDEB"/><stop offset=".73" stop-color="#5299E7"/><stop offset="1" stop-color="#9B9DF7"/></linearGradient>
+<linearGradient id="lowerLeft" x1="0" y1=".3" x2="1" y2=".9"><stop stop-color="#3BA9F1"/><stop offset=".38" stop-color="#1554B7"/><stop offset=".78" stop-color="#0043B5"/><stop offset="1" stop-color="#0ACBFD"/></linearGradient>
+<linearGradient id="upperRight" x1=".1" y1=".05" x2=".87" y2=".9"><stop stop-color="#1E5899"/><stop offset=".38" stop-color="#659DDC"/><stop offset=".61" stop-color="#A7A1F4"/><stop offset=".78" stop-color="#D2DBFF"/><stop offset="1" stop-color="#4887D7"/></linearGradient>
+<linearGradient id="front" x1=".15" y1=".9" x2=".86" y2=".13"><stop stop-color="#36BDF0"/><stop offset=".36" stop-color="#365CC3"/><stop offset=".72" stop-color="#8671F4"/><stop offset="1" stop-color="#C4B3FF"/></linearGradient>
+<linearGradient id="edge" x1=".08" y1="0" x2=".93" y2="1"><stop stop-color="#F6FFFF"/><stop offset=".28" stop-color="#ABF9FF"/><stop offset=".68" stop-color="#6CC7FF"/><stop offset="1" stop-color="#DBCBFF"/></linearGradient>
+<linearGradient id="edge2" x1="0" y1="0" x2=".95" y2="1"><stop stop-color="#ECFDFF"/><stop offset=".42" stop-color="#BFC8FF"/><stop offset="1" stop-color="#40C3FF"/></linearGradient>
+<linearGradient id="facetShine" x1=".4" y1="0" x2=".6" y2="1"><stop stop-color="#F0FCFF" stop-opacity=".48"/><stop offset="1" stop-color="#D9F5FF" stop-opacity="0"/></linearGradient>
+<radialGradient id="bg" cx=".62" cy=".42" r=".84"><stop stop-color="#182D55"/><stop offset=".57" stop-color="#101D3D"/><stop offset="1" stop-color="#080F24"/></radialGradient>
+<clipPath id="prismClip"><path d="M50 0 L100 102 L38.5 150 L45 102 L63 94 L50.5 70 L21.8 123.5 L38.5 150 L0 102 Z"/></clipPath></defs><g transform="translate(30 23) scale(0.48000000 0.41333333)"><g clip-path="url(#prismClip)">
+<path d="M50 0 L50.5 70 L0 102 Z" fill="url(#upperLeft)"/>
+<path d="M0 102 L50.5 70 L21.8 123.5 L38.5 150 Z" fill="url(#lowerLeft)"/>
+<path d="M50 0 L89 79 L63 94 L50.5 70 Z" fill="url(#upperRight)"/>
+<path d="M89 79 L100 102 L38.5 150 L45 102 Z" fill="url(#front)"/>
+<path d="M50 0 L0 102 L4.1 100.3 L50 6 Z" fill="#C4FAFF" opacity=".78"/>
+<path d="M50 0 L100 102 L96.8 100.6 L50 5.2 Z" fill="#D8F3FF" opacity=".75"/>
+<path d="M0 102 L38.5 150 L35.4 141.7 L3.1 101.4 Z" fill="#43D3FF" opacity=".7"/>
+<path d="M89 79 L100 102 L38.5 150 L41.3 143.7 L96.3 101.3 Z" fill="#C4D5FF" opacity=".49"/>
+<path d="M45 102 L89 79 L85.8 83.8 L46.8 104.8 L38.5 150 Z" fill="url(#edge2)" opacity=".88"/>
+<path d="M50 0 L50.5 70 L53.5 64 L52 9 Z" fill="url(#facetShine)"/>
+<path d="M0 102 L50.5 70 L48.4 73.6 L4 103 Z" fill="#7CCBFF" opacity=".24"/>
+<path d="M50 0 L100 102 L38.5 150 L45 102 L63 94 L50.5 70 L21.8 123.5 L38.5 150 L0 102 Z" stroke="url(#edge)" stroke-width="1.35" stroke-linejoin="round" fill="none"/>
+</g></g></svg>

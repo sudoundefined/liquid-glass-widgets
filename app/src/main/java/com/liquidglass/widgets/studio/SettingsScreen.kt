@@ -561,7 +561,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Tip: Add the “Glasora Bedside” tile in Quick Settings for one-swipe launch.",
+                        text = "Tip: Add the “Glascend Bedside” tile in Quick Settings for one-swipe launch.",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.sub
                     )
@@ -587,7 +587,7 @@ fun SettingsScreen(
                             text = "Export JSON",
                             minHeight = 42.dp,
                             cornerRadius = 14.dp,
-                            onClick = { exportBackupLauncher.launch("liquid-glass-preferences.json") },
+                            onClick = { exportBackupLauncher.launch("glascend-preferences.json") },
                             modifier = Modifier.weight(1f)
                         )
                         StudioGhostButton(
@@ -695,7 +695,7 @@ fun SettingsScreen(
                                 val owned = com.liquidglass.widgets.core.data.WidgetOwnershipValidator.ownedWidgetIds(context)
                                 val pruned = withContext(Dispatchers.IO) { prefs.pruneOrphanOverrides(owned) }
                                 diagnosticsText = buildString {
-                                    appendLine("Glasora Redacted Diagnostics Report")
+                                    appendLine("Glascend Redacted Diagnostics Report")
                                     appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                                     appendLine("Build: ${BuildConfig.BUILD_TYPE} (channel=${if (BuildConfig.APPLICATION_ID.endsWith(".nightly")) "nightly" else "stable"})")
                                     appendLine("Package: ${context.packageName}")

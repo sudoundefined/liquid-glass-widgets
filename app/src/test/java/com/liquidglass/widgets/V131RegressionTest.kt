@@ -505,8 +505,8 @@ class V131RegressionTest {
     fun dynamicUserAgentMatchesBuildConfigVersion() {
         val ua = com.liquidglass.widgets.core.data.ExternalApiInfo.USER_AGENT
         assertTrue(
-            "Expected User-Agent to start with Glasora/${BuildConfig.VERSION_NAME}, got $ua",
-            ua.startsWith("Glasora/${BuildConfig.VERSION_NAME} ")
+            "Expected User-Agent to start with Glascend/${BuildConfig.VERSION_NAME}, got $ua",
+            ua.startsWith("Glascend/${BuildConfig.VERSION_NAME} ")
         )
     }
 

@@ -64,7 +64,7 @@ object ProCatalog {
             includedInFree = true
         ),
         ProFeatureComparison(
-            title = "Glasora Studio & Prismatic themes",
+            title = "Glascend Studio & Prismatic themes",
             subtitle = "8 glass materials, 4 finishes, Undo/Redo, Compare & live wallpaper blur",
             includedInFree = true
         ),

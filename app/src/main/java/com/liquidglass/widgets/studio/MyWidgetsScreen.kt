@@ -226,7 +226,7 @@ fun MyWidgetsScreen(
                             withContext(Dispatchers.IO) {
                                 PortableWidgetProfileCodec.encode(prefs.exportWidgetProfile(profileTargetId, profileTargetType, exportContent))
                             }
-                            exportLauncher.launch("glasora-$profileTargetType.json")
+                            exportLauncher.launch("glascend-$profileTargetType.json")
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {

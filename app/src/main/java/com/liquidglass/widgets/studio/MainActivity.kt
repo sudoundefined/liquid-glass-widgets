@@ -131,14 +131,14 @@ private fun GlasoraSplash() {
     androidx.compose.foundation.layout.Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PrismaticColors.Dark.background),
+            .background(androidx.compose.ui.graphics.Color(0xFF101827)),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
     ) {
         androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(id = com.liquidglass.widgets.R.drawable.ic_launcher_foreground_art),
-            contentDescription = com.liquidglass.widgets.core.GlasoraBrand.APP_NAME,
-            modifier = Modifier.size(96.dp)
+            painter = androidx.compose.ui.res.painterResource(id = com.liquidglass.widgets.R.drawable.ic_glascend_foreground),
+            contentDescription = null,
+            modifier = Modifier.size(120.dp)
         )
         androidx.compose.material3.Text(
             text = com.liquidglass.widgets.core.GlasoraBrand.APP_NAME,

@@ -1,9 +1,11 @@
-# Glasora — Product Summary (v1.4.0)
+# Glascend — Product Summary (v1.4.1 candidate)
 
-> **Tagline:** *Your screen, in a new light.*  
+> **Branding candidate (not yet built or published):** Glascend: Glass Widgets · *Elevate your everyday.* · proposed v1.4.1 (versionCode 9), based on main @ c6d5a7c (PR #16). [Brand guidelines](BRAND_GUIDELINES.md). All older build records, APK names, versioned claims and links below remain historical.
+
+> **Tagline:** *Elevate your everyday.*
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.  
-> **Play Store Title (planned):** `Glasora: Glass Widgets`  
-> **Package ID:** `com.liquidglass.widgets` · **`v1.4.0` (PR #15 merged):** `versionCode = 8` · **Verified `main`:** `1926ade` ([CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472))
+> **Play Store Title (planned):** `Glascend: Glass Widgets`
+> **Package ID:** `com.liquidglass.widgets` · **Historical `v1.4.0` (PR #15 merged):** `versionCode = 8` · **Historical verified commit:** `1926ade` ([CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472))
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -54,8 +56,8 @@ The catalog remains frozen at 35. Portable per-instance profiles, exact striped 
 
 - **My Widgets 2.0 (`MyWidgetsScreen.kt`):** Full-screen instance manager with custom names, search, category filters, 4-tier inheritance pill, `DataState`/permission badges, refresh timestamps, **Refresh all**, **Duplicate & pin**, **Reset**, and honest launcher guidance.
 - **4-Tier Multi-Instance Architecture (`ConfigHierarchy.kt`):** `INSTANCE_OVERRIDE` → `WIDGET_TYPE_DEFAULT` → `GLOBAL_THEME` → `APP_DEFAULT`; DataStore retained (no unnecessary Room). Extended `WidgetConfigActivity` with custom label, weather city label, Smart Contrast override, and Custom Card V2 template selector.
-- **Glasora Smart Contrast (`SmartContrastEngine.kt`):** WCAG 2.1 luminance & adaptive scrim solver targeting `4.5:1` AA / `7.0:1` AAA (`192`-combo unit matrix passed), LRU-cached, zero extra permissions; fixed `ADAPTIVE` dark sapphire base and preserved `Dynamic` Material You accent in light palettes.
-- **Glasora Collections (`GlasoraCollections.kt`, `CollectionsScreen.kt`):** 6 original setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`), preview, apply appearance, guided pinning, save/duplicate/rename/delete custom, versioned JSON import/export.
+- **Glascend Smart Contrast (`SmartContrastEngine.kt`):** WCAG 2.1 luminance & adaptive scrim solver targeting `4.5:1` AA / `7.0:1` AAA (`192`-combo unit matrix passed), LRU-cached, zero extra permissions; fixed `ADAPTIVE` dark sapphire base and preserved `Dynamic` Material You accent in light palettes.
+- **Glascend Collections (`GlasoraCollections.kt`, `CollectionsScreen.kt`):** 6 original setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`), preview, apply appearance, guided pinning, save/duplicate/rename/delete custom, versioned JSON import/export.
 - **Custom Builder 2.0 (`CustomBuilderSchema.kt`, `CustomBuilderScreen.kt`):** Declarative multi-template block editor (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`), H/V layout, alignment, padding, typography, safe tap actions, strict `content://` photo URI allowlist, legacy V1 migration.
 - **Glass Studio Pro:** Smart Contrast & High-Contrast Glass toggles, live WCAG ratio badge, curated optical presets, non-destructive draft + 20-step Undo/Redo.
 - **Wallpaper Studio (`MeshWallpaperSpec.kt`, `WallpaperStudioScreen.kt`):** Interactive draggable mesh anchor node canvas, intensity/softness sliders, zero-permission Photo Picker local color extraction, off-main-thread bounded rendering, SAF PNG export, coordinated theme matching.
@@ -70,7 +72,7 @@ The catalog remains frozen at 35. Portable per-instance profiles, exact striped 
 - **Safe Background Networking & Ownership:** Removed `runBlocking` and HTTP requests from `BroadcastReceiver`; taps enqueue expedited WorkManager jobs. `WidgetOwnershipValidator` verifies `appWidgetId` ownership before configuring or updating widgets.
 - **Atomic Backup v2:** Hardened `BackupValidator` (`SUPPORTED_VERSION = 2`, reads `1..2`, `128 KB` / `100` preset caps, strict bounds & unique IDs) and `PresetValidator` (`8 KB` cap) with single-transaction atomic DataStore restore.
 - **Android 15+ DND & Auto-Rotate:** Safe `ToggleResult` handling verifying `SecurityException` and actual `currentInterruptionFilter` change, with zero `startActivity()` calls from receiver context.
-- **Per-Instance Lifecycle & Caching:** Non-exported `WidgetPinReceiver` callback, orphan override pruning, `GlassBitmapCache` (`12 MB` LRU + `onTrimMemory`), and independent per-instance state for Tasks, Notes, Pomodoro (`elapsedRealtime` + completion worker), and Glasora Stack.
+- **Per-Instance Lifecycle & Caching:** Non-exported `WidgetPinReceiver` callback, orphan override pruning, `GlassBitmapCache` (`12 MB` LRU + `onTrimMemory`), and independent per-instance state for Tasks, Notes, Pomodoro (`elapsedRealtime` + completion worker), and Glascend Stack.
 - **Live World Clock & SmartStack Glyph:** Native `<TextClock>` with `setTimeZone()` and accurate half-hour UTC offsets (`UTC+05:30`); dedicated quote glyph in SmartStack.
 - **Non-Destructive Studio & Accessibility:** Scoped `StudioViewModel` with in-memory draft + **20-step Undo/Redo** + Discard, guarded bidirectional pager sync, `Dynamic` Material You accent fix, reactive `ContentObserver` reduced motion, `collectAsStateWithLifecycle()`, and `48dp` touch targets.
 
@@ -78,7 +80,7 @@ The catalog remains frozen at 35. Portable per-instance profiles, exact striped 
 
 ## 2. Core App Navigation & Screens
 
-Glasora uses **4 primary bottom-navigation tabs** (`Home`, `Widgets`, `Studio`, `Wallpapers`) plus dedicated sub-screens and overlays:
+Glascend uses **4 primary bottom-navigation tabs** (`Home`, `Widgets`, `Studio`, `Wallpapers`) plus dedicated sub-screens and overlays:
 
 | Screen / Route | Source | Functionality |
 | :--- | :--- | :--- |
@@ -87,16 +89,16 @@ Glasora uses **4 primary bottom-navigation tabs** (`Home`, `Widgets`, `Studio`, 
 | **Home Dashboard** | `HomePreviewScreen.kt` | Swipeable **4-widget Featured Carousel**, **Active theme card** with `System`/`Dark`/`Light` sliding-pill switcher, **Quick tools** grid, and **Recommended** widgets with `48dp` touch targets. |
 | **Widget Library** | `WidgetLibraryScreen.kt` | Visual 2-column catalog of all **35 registered native widgets** with search, favorites, category chips, dynamic count, and quick pin. |
 | **Widget Detail** | `WidgetDetailScreen.kt` | Swipeable multi-size carousel (`2×2`/`4×1`/`4×2`/`4×4`) inside a fixed `262dp` stage, material/backdrop chips, keyboard stepping, and pin CTA. |
-| **Glasora Studio** | `GlassStudioScreen.kt` · `StudioViewModel.kt` | Non-destructive draft editor with **20-step Undo/Redo**, Discard banner, swipeable 8-material carousel, Before/After Compare, **Apply to all widgets**, **Per widget**, and 5 tabs (`Material`, `Optics`, `Layout`, `Blur`, `Presets`). |
+| **Glascend Studio** | `GlassStudioScreen.kt` · `StudioViewModel.kt` | Non-destructive draft editor with **20-step Undo/Redo**, Discard banner, swipeable 8-material carousel, Before/After Compare, **Apply to all widgets**, **Per widget**, and 5 tabs (`Material`, `Optics`, `Layout`, `Blur`, `Presets`). |
 | **Wallpapers** | `WallpaperGalleryScreen.kt` | Procedural mesh/aurora gallery with palette previews, favorites, **Set home**, and **Apply** matching theme. |
-| **Glasora Themes** | `ThemeManagerScreen.kt` | Curated themes & saved custom presets with apply, save, rename, duplicate, delete, and QR/code sharing. |
-| **Glasora Compose** | `ComposerScreen.kt` | Simulated 4-column layout planner clearly labeled as a planning canvas, with per-card Resize, Remove, and Pin. |
-| **Glasora Stack** | `SmartStackScreen.kt` | Configures rotating slides (`‹ Prev` / `Next ›`), order, save, and pin (`SmartStackWidget`). |
+| **Glascend Themes** | `ThemeManagerScreen.kt` | Curated themes & saved custom presets with apply, save, rename, duplicate, delete, and QR/code sharing. |
+| **Glascend Compose** | `ComposerScreen.kt` | Simulated 4-column layout planner clearly labeled as a planning canvas, with per-card Resize, Remove, and Pin. |
+| **Glascend Stack** | `SmartStackScreen.kt` | Configures rotating slides (`‹ Prev` / `Next ›`), order, save, and pin (`SmartStackWidget`). |
 | **My Widgets 2.0** | `MyWidgetsScreen.kt` | Instance manager for placed widgets with custom names, search, category filters, inheritance badge, split `Req/Fetch/Render` timestamps, **Refresh all**, genuine **Duplicate & pin**, **Reset**, and honest launcher guidance. |
-| **Glasora Collections** | `CollectionsScreen.kt` · `GlasoraCollections.kt` | 6 original setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`), save/duplicate/rename/delete custom, JSON import/export, separate **Apply glass theme** vs **Set system wallpaper**, and guided pinning. |
+| **Glascend Collections** | `CollectionsScreen.kt` · `GlasoraCollections.kt` | 6 original setups (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`), save/duplicate/rename/delete custom, JSON import/export, separate **Apply glass theme** vs **Set system wallpaper**, and guided pinning. |
 | **Wallpaper Studio** | `WallpaperStudioScreen.kt` · `MeshWallpaperSpec.kt` | Interactive draggable mesh anchor nodes, intensity/softness sliders, Photo Picker local color extraction, SAF PNG export, saved meshes, and coordinated glass theme matching. |
 | **Custom Builder 2.0** | `CustomBuilderScreen.kt` · `CustomBuilderSchema.kt` | Multi-template declarative block editor (`TEXT`, `DATE`, `TIME`, `ICON`, `IMAGE`, `PROGRESS`, `BATTERY`, `WEATHER`, `COUNTDOWN`) with H/V layout, alignment, padding, spacing, typography, safe `content://` photos, tap actions, and save/pin. |
-| **Glasora Pro** | `GlasoraProScreen.kt` · `ProEntitlement.kt` | Play-policy-compliant tier overview (`FREE` vs planned `PRO` SKUs). Zero ads, zero fake payment bypasses, zero paywalls on existing widgets. |
+| **Glascend Pro** | `GlasoraProScreen.kt` · `ProEntitlement.kt` | Play-policy-compliant tier overview (`FREE` vs planned `PRO` SKUs). Zero ads, zero fake payment bypasses, zero paywalls on existing widgets. |
 | **Installed Widgets Sheet** | `InstalledWidgetsSheet.kt` | Quick sheet listing placed home-screen instances across all 35 providers, supporting per-widget Studio style application. |
 | **Per-Widget Configurator** | `WidgetConfigActivity.kt` | Validates `appWidgetId` ownership; configures **Glass Preset & Surface Finish overrides**, **Text Scale** (`90%/100%/110%`), **custom widget name**, **verified Open-Meteo city geocoding**, **Smart Contrast override**, **Custom Card V2 template**, **editable Tasks & Notes with Clear all**, Flip/Minimal Date mode, Converter mode, Photo Frame album, Custom Quote, and Countdown Event. |
 | **Permission Center** | `PermissionCenterScreen.kt` | Optional permission dashboard: **Approximate Location** (`ACCESS_COARSE_LOCATION` only), **Bluetooth Connect**, **Activity Recognition**, **Usage Access**, **Do Not Disturb Policy**, and **Modify System Settings**. |
@@ -159,7 +161,7 @@ All **35 widgets** are native Android `AppWidgetProvider` (`RemoteViews`) implem
 ### Productivity, Smart & Custom (8)
 | Widget | Sizes | Description | Data / Permissions |
 | :--- | :--- | :--- | :--- |
-| **Glasora Stack** | `4×2` | Rotating stack (per-instance state, quote glyph, `DataState`) | Multi-source · Zero perms |
+| **Glascend Stack** | `4×2` | Rotating stack (per-instance state, quote glyph, `DataState`) | Multi-source · Zero perms |
 | **Tasks Checklist** | `2×2 / 4×2` | Interactive per-instance 3-item checklist with Clear all & honest empty state | Local · Zero perms |
 | **Glass Notes** | `2×2 / 4×2` | Editable per-instance 3-note deck with Clear all & honest empty state | Local · Zero perms |
 | **Pomodoro Focus** | `4×2` | Per-instance timer (`elapsedRealtime` + completion worker) | Local · Zero perms |
@@ -197,7 +199,7 @@ All **35 widgets** are native Android `AppWidgetProvider` (`RemoteViews`) implem
   1. Configure release upload keystore secrets (`RELEASE_STORE_*`, and optionally `QA_STORE_*` for stable sideload QA upgrades) and generate/verify a signed API 36 `.aab` (`bundleRelease`).
   2. Review Open-Meteo commercial licensing before monetizing.
   3. Physical-device & multi-launcher QA (launcher duplicate-pin callback, drag-resize, multi-instance placement, TalkBack traversal, OEM battery/DND, reboot/timezone changes, and release R8 Macrobenchmark / Perfetto traces).
-  4. Trademark & Play Store name check for *Glasora*, hosted HTTPS Privacy Policy URL, store graphics, Play Billing SKUs, and 12-tester × 14-day closed testing.
+  4. Trademark & Play Store name check for *Glascend*, hosted HTTPS Privacy Policy URL, store graphics, Play Billing SKUs, and 12-tester × 14-day closed testing.
   5. Optional lint hygiene pass on the remaining **`194`** warnings (`0` errors, `0` info).
 
 ---

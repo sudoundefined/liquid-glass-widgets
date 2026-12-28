@@ -1,8 +1,10 @@
-# Glasora: Glass Widgets (Android) — Build & Project Summary (v1.4.0)
+# Glascend: Glass Widgets (Android) — Build & Project Summary (v1.4.1 candidate)
 
-**Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
-**Last verified `main`:** **`1926ade`** (PR #15 merged; [CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) PASS)
-**Version:** `v1.4.0` · `versionCode = 8` · **Package ID:** `com.liquidglass.widgets`
+> **Branding candidate (not yet built or published):** Glascend: Glass Widgets · *Elevate your everyday.* · proposed v1.4.1 (versionCode 9), based on main @ c6d5a7c (PR #16). [Brand guidelines](BRAND_GUIDELINES.md). All older build records, APK names, versioned claims and links below remain historical.
+
+**Brand:** **Glascend** (*Elevate your everyday.*) — formerly *Glasora* and *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)
+**Historical verified build:** **`1926ade`** (PR #15 merged; [CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) PASS)
+**Historical version:** `v1.4.0` · `versionCode = 8` · **Package ID:** `com.liquidglass.widgets`
 **SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**  
 **Published QA Release:** [`v1.3.1-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) — [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) (`66,950,888` B, SHA-256 `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4`)  
 **Historical v1.3.1 Build CI:** [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) — **PASS** (`71/71` unit tests, `194` lint warnings / `0` errors / `0` info, `35` merged providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified)
@@ -64,7 +66,7 @@
 - **Post-merge `v1.3.1` hygiene & fixes:** Fixed post-reboot same-day step increments via `StepRepository.carryOverSteps` (`Keys.STEP_CARRY_OVER`), switched `ExternalApiInfo.USER_AGENT` to dynamic `BuildConfig.VERSION_NAME`, archived 5 superseded milestone reports into [`docs/archive/`](docs/archive/), and removed obsolete `scripts/download_inter_fonts.sh`.
 
 ### `v1.3.0` — Advanced Personalization (merged in PR #9)
-- My Widgets 2.0, 4-tier `ConfigHierarchyResolver`, `SmartContrastEngine` (`192`-combo WCAG matrix), 6 curated Glasora Collections + JSON validator, Custom Builder 2.0 editor & schema, Glass Studio Pro controls & presets, interactive Mesh Wallpaper Studio, and canonical Frankfurter v2 (`api.frankfurter.dev`).
+- My Widgets 2.0, 4-tier `ConfigHierarchyResolver`, `SmartContrastEngine` (`192`-combo WCAG matrix), 6 curated Glascend Collections + JSON validator, Custom Builder 2.0 editor & schema, Glass Studio Pro controls & presets, interactive Mesh Wallpaper Studio, and canonical Frankfurter v2 (`api.frankfurter.dev`).
 
 ### `v1.2.0` — Stabilization & RC1 (merged in PR #8)
 - Honest `DataState` (zero fabricated values), `ACCESS_FINE_LOCATION` removed (`ACCESS_COARSE_LOCATION` only), safe WorkManager background networking, `WidgetOwnershipValidator`, atomic Backup v2, Android 15+ safe DND/rotate toggles, `GlassBitmapCache` (`12 MB` LRU + `onTrimMemory`), live World Clock `<TextClock>`, `StudioViewModel` (non-destructive draft + 20-step Undo/Redo), reactive reduced motion, `48dp` touch targets, minimal `<queries>` intents, and reboot-safe step baseline (`-1L`).
@@ -99,7 +101,7 @@
 
 1. **Production upload keystore & AAB:** Configure `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` secrets (and optionally `QA_STORE_*` for stable sideload QA upgrades) and tag a non-`-qa` release to generate a signed API 36 `.aab`.
 2. **Physical-device & multi-launcher QA:** Interactive launcher `requestPinAppWidget` duplicate-pin callbacks, manual drag-resizing (Pixel, One UI, Nova), TalkBack traversal, live Bluetooth/step sensors, system wallpaper visual inspection, real reboot persistence, and R8-shrunk Macrobenchmark / Perfetto traces.
-3. **External / Store Readiness:** *Glasora* trademark & Play Store name availability check, Open-Meteo commercial licensing decision, hosted HTTPS Privacy Policy URL + support email, store graphics/screenshots, Play Billing SKUs, and 12-tester × 14-day closed testing.
+3. **External / Store Readiness:** *Glascend* trademark & Play Store name availability check, Open-Meteo commercial licensing decision, hosted HTTPS Privacy Policy URL + support email, store graphics/screenshots, Play Billing SKUs, and 12-tester × 14-day closed testing.
 4. **Optional Lint Hygiene:** Address remaining `194` warnings (`SmallSp`, `HardcodedText`, `UnusedResources`, etc.) in a follow-up cleanup pass.
 
 ---

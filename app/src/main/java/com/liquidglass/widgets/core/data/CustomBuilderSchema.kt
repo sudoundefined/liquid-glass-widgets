@@ -126,7 +126,7 @@ object CustomBuilderValidator {
                 progressPct = b.progressPct.coerceIn(0, 100),
                 sizeSp = b.sizeSp.coerceIn(10, 38)
             )
-        }.ifEmpty { listOf(CustomBlock("b1", CustomBlockType.TEXT, text = "Glasora", sizeSp = 18)) }
+        }.ifEmpty { listOf(CustomBlock("b1", CustomBlockType.TEXT, text = "Glascend", sizeSp = 18)) }
 
         // Only allow local content:// Photo Picker URIs, never arbitrary http/file/intent URIs
         val safePhoto = template.photoUri?.takeIf { it.startsWith("content://") }

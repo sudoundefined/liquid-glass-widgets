@@ -260,7 +260,7 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
 
             CustomBlockType.TEXT -> buildTextBlock(
                 context = context,
-                text = block.text.ifBlank { "Glasora" },
+                text = block.text.ifBlank { "Glascend" },
                 sizeSp = scaledSp(block.sizeSp.toFloat(), textScalePct),
                 bold = block.bold,
                 color = if (block.sizeSp <= 11) palette.accentColor else palette.primaryText,
