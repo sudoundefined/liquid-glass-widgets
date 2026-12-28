@@ -104,7 +104,7 @@ fun SmartStackScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) { primaryInk, secondaryInk ->
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("GLASORA STACK · ${activeIdx + 1}/${enabledSlides.size}", style = MaterialTheme.typography.labelLarge, color = secondaryInk)
+                                Text("GLASCEND STACK · ${activeIdx + 1}/${enabledSlides.size}", style = MaterialTheme.typography.labelLarge, color = secondaryInk)
                                 Text(activeSlide.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.headlineSmall, color = primaryInk)
                                 Text(enabledSlides.indices.joinToString(" ") { if (it == activeIdx) "●" else "○" }, style = MaterialTheme.typography.bodySmall, color = secondaryInk)
                             }
@@ -216,7 +216,7 @@ fun SmartStackScreen(
 
             item {
                 StudioPrimaryButton(
-                    text = "Pin Glasora Stack to home screen",
+                    text = "Pin Glascend Stack to home screen",
                     onClick = onPinStack,
                     modifier = Modifier.fillMaxWidth()
                 )

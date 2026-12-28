@@ -1,21 +1,21 @@
-# Privacy Policy — Glasora: Glass Widgets *(Working Brand — Pending Owner Approval)*
+# Privacy Policy — Glascend: Glass Widgets *(Working Brand — Pending Owner Approval)*
 
-**Effective Date:** December 26, 2026  
-**Working App Name:** Glasora (`Glasora: Glass Widgets` — pending final trademark & owner approval)  
+**Draft updated:** December 28, 2026 (not yet effective)
+**Working App Name:** Glascend (`Glascend: Glass Widgets` — pending final trademark & owner approval)
 **Package ID:** `com.liquidglass.widgets`  
-**Version:** `1.4.0` (`versionCode = 8`)  
+**Version:** `1.4.1` candidate (`versionCode = 9`)
 **Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
 
 ## 1. Summary
 
-Glasora is a privacy-first, ad-free Android 14+ home-screen personalization studio and widget pack.
+Glascend is a privacy-first, ad-free Android 14+ home-screen personalization studio and widget pack.
 
 - **No account required.**
 - **No ads, ad SDKs, or behavioral tracking.**
 - **No developer-operated servers or cloud analytics.**
 - **No precise GPS (`ACCESS_FINE_LOCATION`) or background location permissions.**
 - **No Health Connect permission or cloud health sync.**
-- **Paid features (`Glasora Pro`) are currently disabled** — zero in-app purchases or payment collection in `v1.4.0`.
+- **Paid features (`Glascend Pro`) are currently disabled** — zero in-app purchases or payment collection in the `v1.4.1` candidate.
 - **Preferences, presets, collections, custom card templates, mesh wallpapers, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
 
 ## 2. Information Accessed & How It Is Used
@@ -32,11 +32,11 @@ All sensitive permissions are **optional** and requested only when you enable th
 | **Modify System Settings** (`WRITE_SETTINGS`) | Toggling auto-rotate from the Quick Toggles widget. | System control only. |
 | **Selected Photos** (Android Photo Picker — zero broad storage permission) | Displaying chosen images in the Photo Frame, Custom Builder 2.0, local mesh color extraction, or wallpaper blur calibration. Decoded locally via `SafeImageDecoder` (`content://`-only, bounded dimensions). | Processed strictly on-device. |
 | **Set Wallpaper / Boot Completed / Internet / Network State** | Explicitly applying generated wallpapers (Collections / Wallpaper Studio), restoring widgets/timers/step carry-over after reboot, checking connectivity, and fetching weather or currency rates. | Network requests go only to the keyless public endpoints listed in Section 3. |
-| **Library-Merged WorkManager Permissions** (`WAKE_LOCK`, `FOREGROUND_SERVICE`) | Merged automatically by AndroidX WorkManager (`work-runtime-ktx`) solely for scheduled background sync jobs (weather, currency, step refresh, Pomodoro completion). No custom foreground service is declared by Glasora. | System scheduling only. |
+| **Library-Merged WorkManager Permissions** (`WAKE_LOCK`, `FOREGROUND_SERVICE`) | Merged automatically by AndroidX WorkManager (`work-runtime-ktx`) solely for scheduled background sync jobs (weather, currency, step refresh, Pomodoro completion). No custom foreground service is declared by Glascend. | System scheduling only. |
 
 ## 3. Third-Party Public Data Endpoints, Licensing & Attribution
 
-When connected to the internet and using weather, city search, or currency widgets, the app sends direct HTTPS requests (no API keys, no user identifiers, `User-Agent: Glasora/<version>`) to:
+When connected to the internet and using weather, city search, or currency widgets, the app sends direct HTTPS requests (no API keys, no user identifiers, `User-Agent: Glascend/<version>`) to:
 
 1. **Open-Meteo — Weather, Air Quality & Geocoding**
    - Endpoints: `https://api.open-meteo.com`, `https://air-quality-api.open-meteo.com`, `https://geocoding-api.open-meteo.com`
@@ -61,9 +61,9 @@ These API providers receive standard HTTP request metadata (such as IP address, 
 ## 4. Data Storage, Backups, Diagnostics & Deletion
 
 - **Local Storage:** Settings, presets, custom collections, Builder V2 templates, custom mesh specs, notes, tasks, hydration logs, expense entries, step carry-over, and per-widget overrides are stored locally in Android DataStore.
-- **Export / Backup & QR Sharing:** Versioned JSON exports (`v3`, backward-compatible with `v1`–`v2`) and QR preset codes contain only visual/settings data you explicitly choose to share or save. Imports are size-capped (`256 KB`), strictly validated (including `content://`-only image URI checks), and applied atomically.
-- **Diagnostics Report:** Generated locally on-device with zero GPS coordinates, tokens, or personal data; only copied when you tap **Copy**.
-- **Data Deletion:** Clear app storage or uninstall **Glasora** in Android Settings at any time to immediately erase all locally stored data.
+- **Export / Backup & QR Sharing:** Versioned JSON backups (`v3`, backward-compatible with `v1`–`v2`) may include the stored personal content described above when you choose to export. Portable widget profiles default to appearance only and may include supported personal content if enabled. QR preset codes contain visual preset settings. Review exports before sharing. Imports are size-capped (`256 KB`), strictly validated (including `content://`-only image URI checks), and applied atomically.
+- **Diagnostics Report:** Generated locally on-device with redacted fields; review the contents before copying or sharing.
+- **Data Deletion:** Clear app storage or uninstall **Glascend** to remove its local app data. User-exported files, OS backups and copies shared with others may remain separately.
 
 ## 5. Health & Fitness Data Statement
 
@@ -74,7 +74,7 @@ These API providers receive standard HTTP request metadata (such as IP address, 
 
 ## 6. Children's Privacy
 
-Glasora does not knowingly collect personal information from children under 13 (or the applicable age of digital consent in your region).
+Glascend does not knowingly collect personal information from children under 13 (or the applicable age of digital consent in your region).
 
 ## 7. Changes to This Policy
 

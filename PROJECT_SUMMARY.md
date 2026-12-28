@@ -1,16 +1,23 @@
-# Glasora: Glass Widgets (Android) — Build & Project Summary (v1.4.0)
+# Glascend: Glass Widgets (Android) — Build & Project Summary (`v1.4.1` PR #17)
 
-**Brand:** **Glasora** (*Your screen, in a new light.*) — formerly *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)  
-**Last verified `main`:** **`1926ade`** (PR #15 merged; [CI #51965230472](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) PASS)
-**Version:** `v1.4.0` · `versionCode = 8` · **Package ID:** `com.liquidglass.widgets`
-**SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**  
-**Published QA Release:** [`v1.3.1-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) — [**Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) (`66,950,888` B, SHA-256 `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4`)  
-**Historical v1.3.1 Build CI:** [`#51933639955`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51933639955) — **PASS** (`71/71` unit tests, `194` lint warnings / `0` errors / `0` info, `35` merged providers, `ACCESS_FINE_LOCATION` absent, `zipalign -c 4: OK`, `apksigner` v2 verified)
-**Historical v1.3.1 Emulator QA Matrix:** [`#51931832288`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51931832288) (`workflow_dispatch` — **API 34, 35, and 36 ALL PASS**, `35/35` receivers, invalid-ID guard closed, `adb install -r` reinstall PASS, `0` fatals, `0` ANRs, `5/5` non-blank screenshots per API)  
-**Production Release AAB:** **SKIPPED (enforced signing gate)** — `0` GitHub Actions signing secrets configured (`RELEASE_STORE_*` / `QA_KEYSTORE_B64` / `QA_CERT_SHA256`). Debug keys are never substituted for production.  
+> **Branding PR #17 (CI & historical upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
+
+**Brand:** **Glascend** (*Elevate your everyday.*) — formerly *Glasora* and *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)
+**Candidate build (PR #17):** **`0e0b7c7`** ([Matrix + Upgrade `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) PASS, **`Glascend-v1.4.1-qa1`** / `18066576792`, `67,689,172` B, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`)
+**Published QA Baseline (`main` @ `c6d5a7c`):** [`v1.4.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) — [**Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) (`67,196,648` B, SHA-256 `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555`, stable QA cert `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc`)
+**SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**
+**QA Signing:** **5 `QA_*` secrets configured** (`QA_CERT_SHA256 = 589a65cb…a7dc`, QA sideload only — **never** for Google Play).
+**Production Release AAB:** **SKIPPED (enforced signing gate)** — `RELEASE_STORE_*` production upload secrets are not configured. Debug/QA keys are never substituted for production.
 **Parity Registry:** [widget-parity-manifest.json](registry/widget-parity-manifest.json) (`34` Java widgets ported + `custom_builder` = **`35` Kotlin widgets**)
 
 ---
+
+## `v1.4.1` Glascend branding verification (PR #17 @ `0e0b7c7`)
+
+- **Full Matrix + Upgrade CI [`#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260):** **PASS** (also PR [`#52333600995`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333600995) PASS, Push [`#52333589939`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333589939) PASS).
+- **Build & Static Checks:** **`96/96` Android unit tests**, **`14/14` Python tests** (`7/7` `test_glascend_brand.py` + `7/7` `test_verify_qa_apk.py`), **`201` lint warnings / `0` errors** (`SmallSp` 65, `HardcodedText` 57, `UnusedResources` 45, `NestedWeights` 11, `GradleDependency` 10, `ModifierParameter` 9, `IconXmlAndPng` 2, `DiscouragedApi` 1, `ObsoleteSdkInt` 1), **`35` merged providers**, `application-label:'Glascend'`, `ACCESS_FINE_LOCATION` absent, **`zipalign -c -P 16 4 and native ELF: OK`**, `Stable QA (fingerprint verified)`.
+- **API 34/35/36 Emulators + Historical Upgrade:** **ALL PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resize updates, `1` duplicate clock), invalid-ID guard closed, **`HISTORICAL_UPGRADE=PASS`** (`v1.4.0` code `8` from `#51980426184` → `v1.4.1` code `9`, same stable QA signer, private-data probe retained), `0` fatals, `0` ANRs, `5/5` PNGs per API (`18065597934` / `18065793858` / `18067525401`).
+- **Remaining:** PR #17 review/merge, visual screenshot inspection (artifact blob host blocked in sandbox VM), physical launcher/TalkBack/mask/themed-icon/16 KB runtime QA, trademark & Play title clearance, hosted privacy policy & support email, Open-Meteo commercial license, Play Billing, and production `.aab` signing secrets.
 
 ## v1.4.0 verification
 
@@ -64,7 +71,7 @@
 - **Post-merge `v1.3.1` hygiene & fixes:** Fixed post-reboot same-day step increments via `StepRepository.carryOverSteps` (`Keys.STEP_CARRY_OVER`), switched `ExternalApiInfo.USER_AGENT` to dynamic `BuildConfig.VERSION_NAME`, archived 5 superseded milestone reports into [`docs/archive/`](docs/archive/), and removed obsolete `scripts/download_inter_fonts.sh`.
 
 ### `v1.3.0` — Advanced Personalization (merged in PR #9)
-- My Widgets 2.0, 4-tier `ConfigHierarchyResolver`, `SmartContrastEngine` (`192`-combo WCAG matrix), 6 curated Glasora Collections + JSON validator, Custom Builder 2.0 editor & schema, Glass Studio Pro controls & presets, interactive Mesh Wallpaper Studio, and canonical Frankfurter v2 (`api.frankfurter.dev`).
+- My Widgets 2.0, 4-tier `ConfigHierarchyResolver`, `SmartContrastEngine` (`192`-combo WCAG matrix), 6 curated Glascend Collections + JSON validator, Custom Builder 2.0 editor & schema, Glass Studio Pro controls & presets, interactive Mesh Wallpaper Studio, and canonical Frankfurter v2 (`api.frankfurter.dev`).
 
 ### `v1.2.0` — Stabilization & RC1 (merged in PR #8)
 - Honest `DataState` (zero fabricated values), `ACCESS_FINE_LOCATION` removed (`ACCESS_COARSE_LOCATION` only), safe WorkManager background networking, `WidgetOwnershipValidator`, atomic Backup v2, Android 15+ safe DND/rotate toggles, `GlassBitmapCache` (`12 MB` LRU + `onTrimMemory`), live World Clock `<TextClock>`, `StudioViewModel` (non-destructive draft + 20-step Undo/Redo), reactive reduced motion, `48dp` touch targets, minimal `<queries>` intents, and reboot-safe step baseline (`-1L`).
@@ -99,7 +106,7 @@
 
 1. **Production upload keystore & AAB:** Configure `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` secrets (and optionally `QA_STORE_*` for stable sideload QA upgrades) and tag a non-`-qa` release to generate a signed API 36 `.aab`.
 2. **Physical-device & multi-launcher QA:** Interactive launcher `requestPinAppWidget` duplicate-pin callbacks, manual drag-resizing (Pixel, One UI, Nova), TalkBack traversal, live Bluetooth/step sensors, system wallpaper visual inspection, real reboot persistence, and R8-shrunk Macrobenchmark / Perfetto traces.
-3. **External / Store Readiness:** *Glasora* trademark & Play Store name availability check, Open-Meteo commercial licensing decision, hosted HTTPS Privacy Policy URL + support email, store graphics/screenshots, Play Billing SKUs, and 12-tester × 14-day closed testing.
+3. **External / Store Readiness:** *Glascend* trademark & Play Store name availability check, Open-Meteo commercial licensing decision, hosted HTTPS Privacy Policy URL + support email, store graphics/screenshots, Play Billing SKUs, and 12-tester × 14-day closed testing.
 4. **Optional Lint Hygiene:** Address remaining `194` warnings (`SmallSp`, `HardcodedText`, `UnusedResources`, etc.) in a follow-up cleanup pass.
 
 ---

@@ -180,7 +180,7 @@ fun OnboardingScreen(
                                     onUpdateGlass = onUpdateGlass
                                 )
                                 StudioGhostButton(
-                                    text = "Explore Glasora (7-step tour)",
+                                    text = "Explore Glascend (7-step tour)",
                                     onClick = {
                                         fullTour = 1
                                         step = 0
@@ -390,9 +390,9 @@ private fun WelcomeStep(wallKey: String, lightBackdrop: Boolean, glassConfig: Gl
         blurDp = glassConfig.blurRadiusPx.toInt(),
         material = glassConfig.glassMaterial
     )
-    Text("Your home screen,\nin a new light.", style = MaterialTheme.typography.displayLarge, color = c.ink)
+    Text("Elevate your\neveryday.", style = MaterialTheme.typography.displayLarge, color = c.ink)
     Text(
-        "Meet Glasora. Your screen, in a new light — privacy-first glass widgets for Android.",
+        "Meet Glascend, your privacy-first Android glass widget studio.",
         style = MaterialTheme.typography.bodyMedium,
         color = c.sub
     )
@@ -540,7 +540,7 @@ private fun AppearanceStep(
 ) {
     val c = LocalStudioColors.current
     Text("Looks good.\nFeels like you.", style = MaterialTheme.typography.displayLarge, color = c.ink)
-    Text("Choose how Glasora looks on your device.", style = MaterialTheme.typography.bodyMedium, color = c.sub)
+    Text("Choose how Glascend looks on your device.", style = MaterialTheme.typography.bodyMedium, color = c.sub)
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AppAppearance.entries.forEach { mode ->

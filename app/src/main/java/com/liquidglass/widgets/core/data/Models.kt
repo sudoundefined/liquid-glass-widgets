@@ -112,7 +112,7 @@ data class PresetSharePayload(
 
 @Serializable
 data class LiquidGlassBackupPayload(
-    val name: String = "Glasora backup",
+    val name: String = "Glascend backup",
     val version: Int = 1,
     val snapshot: GlassPresetSnapshot,
     val appearance: AppAppearance,
@@ -301,7 +301,7 @@ object BackupValidator {
             }
 
             payload.copy(
-                name = sanitizeText(payload.name, 60).ifBlank { "Glasora backup" },
+                name = sanitizeText(payload.name, 60).ifBlank { "Glascend backup" },
                 snapshot = s.copy(theme = normTheme, accent = safeAccent),
                 widgetSize = safeSize,
                 city = safeCity,
@@ -702,7 +702,7 @@ enum class CustomWidgetMetric(val label: String) {
 
 @Serializable
 enum class CustomWidgetTapAction(val label: String) {
-    OPEN_APP("Open Glasora"),
+    OPEN_APP("Open Glascend"),
     REFRESH("Refresh Card"),
     OPEN_CALENDAR("Calendar"),
     OPEN_CLOCK("Clock App")

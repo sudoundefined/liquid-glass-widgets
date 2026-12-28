@@ -1,9 +1,21 @@
-# Glasora (formerly Liquid Glass) — Product Management Roadmap (Updated 2026-12-26)
+# Glascend (formerly Glasora) — Product Management Roadmap (Updated 2026-12-28)
 
-**Brand Identity:** **Glasora** (`Glasora: Glass Widgets`) · *"Your screen, in a new light."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)  
-**Canonical Production App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.0`, `versionCode = 8`, `main` @ `1926ade`, API 34–36, **`35` widgets frozen**)
-**Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)  
-**Progression:** `v1.3.1` (`8c3b826`, `versionCode = 5`) → `v1.3.2` (`17561e0`, `versionCode = 6`) → `v1.3.3` (`9191859`, `versionCode = 7`) → **`v1.4.0` (`1926ade`, `versionCode = 8`, PR #15 merged)**
+> **Branding PR #17 (CI & upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
+
+**Brand Identity:** **Glascend** (`Glascend: Glass Widgets`) · *"Elevate your everyday."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)
+**Canonical Production App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.1` PR #17 @ `0e0b7c7`, `versionCode = 9`, API 34–36, **`35` widgets frozen**)
+**Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)
+**Progression:** `v1.3.1` (`8c3b826`, `5`) → `v1.3.2` (`17561e0`, `6`) → `v1.3.3` (`9191859`, `7`) → `v1.4.0` (`c6d5a7c`, `8`, `v1.4.0-qa1` published) → **`v1.4.1` (PR #17 @ `0e0b7c7`, `9`, CI + upgrade verified)**
+
+## `v1.4.1` — Glascend branding (PR #17 @ `0e0b7c7`, pending review/merge)
+
+| Priority | Item | Current Status |
+|---|---|---|
+| P0 | Branding patch & static checks | **PASS** — `84` paths, `14/14` Python tests, `0` new permissions, `0` legacy user-facing literals. |
+| P0 | CI build, tests, lint, 16 KB | **PASS (`#52333632260`)** — `96/96` Android tests, `201` lint warnings / `0` errors, `35` providers, `16 KB` ZIP/ELF OK. |
+| P0 | Stable QA signing & historical upgrade | **PASS (`#52333632260`)** — `QA_CERT_SHA256 = 589a65cb…a7dc`, **`HISTORICAL_UPGRADE=PASS`** (`v1.4.0` code `8` → `v1.4.1` code `9`) on API 34, 35, and 36. |
+| P0 | Production signing & store launch | **BLOCKED (Owner)** — `RELEASE_*` upload keystore, trademark clearance, HTTPS privacy policy, Open-Meteo license, Play Billing. |
+| P1 | Visual & physical-device QA | **PENDING** — inspect CI screenshots (`18065597934`/`18065793858`/`18067525401`), Pixel/One UI/Nova masks, themed icons, TalkBack, font scaling, 16 KB runtime. |
 
 ## v1.4.0 — Architecture and performance (PR #15 merged @ `1926ade`)
 
@@ -61,8 +73,8 @@ See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Full same-commit mat
 | `V1.3-P0` | Independent `v1.2` regression audit | **PASS** | [docs/archive/V1_2_REGRESSION_REPORT.md](docs/archive/V1_2_REGRESSION_REPORT.md) (verified `main` @ `c535263`, CI `#51906075046`). |
 | `V1.3-P1` | My Widgets 2.0 | **PASS (CI + Emu)** | `MyWidgetsScreen.kt` (search, category filter, inheritance pill, badges, Duplicate & pin, Reset, honest launcher note). |
 | `V1.3-P2` | 4-Tier Multi-Instance Architecture | **PASS (Unit + CI)** | `ConfigHierarchy.kt` + extended `WidgetConfigOverride` & `WidgetConfigActivity` (DataStore retained, no Room). |
-| `V1.3-P3` | Glasora Smart Contrast | **PASS (192-combo matrix)** | `SmartContrastEngine.kt` + `ADAPTIVE` dark base & `Dynamic` accent fix (`V13FeaturesTest` + `V12StabilizationTest`). |
-| `V1.3-P4` | Glasora Collections (6 curated + JSON) | **PASS (Unit + CI)** | `GlasoraCollections.kt` + `CollectionsScreen.kt` (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`). |
+| `V1.3-P3` | Glascend Smart Contrast | **PASS (192-combo matrix)** | `SmartContrastEngine.kt` + `ADAPTIVE` dark base & `Dynamic` accent fix (`V13FeaturesTest` + `V12StabilizationTest`). |
+| `V1.3-P4` | Glascend Collections (6 curated + JSON) | **PASS (Unit + CI)** | `GlasoraCollections.kt` + `CollectionsScreen.kt` (`Essential`, `Focus`, `Wellness`, `Midnight`, `Aurora`, `Arctic`). |
 | `V1.3-P5` | Custom Builder 2.0 | **PASS (Unit + CI)** | `CustomBuilderSchema.kt` + `CustomBuilderScreen.kt` + per-instance `CustomBuilderWidget` V2. |
 | `V1.3-P6` | Glass Studio Pro controls | **PASS (CI + Emu)** | Smart Contrast/High-Contrast toggles, live WCAG ratio badge, curated optical presets, draft-only sliders. |
 | `V1.3-P7` | Interactive Mesh Wallpaper Studio | **PASS (CI + Emu)** | `MeshWallpaperSpec.kt` + `WallpaperStudioScreen.kt` (draggable nodes, Photo Picker color extract, SAF PNG export). |
@@ -80,7 +92,7 @@ See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Full same-commit mat
 | `STAB-05` | P0 | Android 15+ safe DND & Auto-Rotate toggles | **PASS (CI + API 35/36 Smoke)** | `ToggleResult` enum; verifies `SecurityException` and actual `currentInterruptionFilter`; zero `startActivity()` from broadcast context. |
 | `STAB-06` | P0 | Strict CI verification & signing gate | **PASS (CI `#51933639955`)** | Hard-fails on missing APK, fonts/licenses, wrong package, `ACCESS_FINE_LOCATION`, merged provider count != `35`, `zipalign`, or `apksigner`; release `.aab` fails fast if signing secrets are absent (`0` secrets configured). |
 | `STAB-07` | P0 | API 34 / 35 / 36 emulator smoke matrix | **PASS (CI `#51931832288`)** | Manual `workflow_dispatch` only (auto runs disabled). All 3 APIs passed: `35/35` receivers, normal/live reduced-motion + `font_scale=1.3`/cold reduced-motion launch, invalid-ID guard, `adb install -r` reinstall, `0` fatal crashes, `0` ANRs. *(Note: automated launcher drag-resize & TalkBack traversal still require device QA.)* |
-| `STAB-08` | P1 | Pin callback, instance lifecycle & per-widget state | **PASS (Unit + CI)** | Non-exported `WidgetPinReceiver`; `deleteWidgetOverride()` / `pruneOrphanOverrides()`; per-instance keys for Tasks, Notes, Pomodoro (`elapsedRealtime` + completion worker) & Glasora Stack. |
+| `STAB-08` | P1 | Pin callback, instance lifecycle & per-widget state | **PASS (Unit + CI)** | Non-exported `WidgetPinReceiver`; `deleteWidgetOverride()` / `pruneOrphanOverrides()`; per-instance keys for Tasks, Notes, Pomodoro (`elapsedRealtime` + completion worker) & Glascend Stack. |
 | `STAB-09` | P1 | Bounded bitmap cache & `onTrimMemory` | **PASS (CI)** | `GlassBitmapCache` (12 MB LRU + `trim(level)`), recycles intermediate bitmaps in `LiquidGlassRenderer`. |
 | `STAB-10` | P1 | Live World Clock & SmartStack quote glyph | **PASS (CI)** | `widget_world_clock.xml` uses `<TextClock>` with `setTimeZone()` and accurate half-hour UTC offsets (`UTC+05:30`); dedicated `renderQuoteGlyph`. |
 | `STAB-11` | P1 | Non-destructive Studio draft & 20-step Undo/Redo | **PASS (Unit + CI)** | `StudioViewModel` holds draft + 20-step Undo/Redo + `isDirty` / Discard; guarded bidirectional pager sync; `Dynamic` Material You accent fix. |
@@ -101,8 +113,8 @@ See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Full same-commit mat
 | `LG-009` | P1 | First-widget 3-step onboarding | **Complete (CI Verified)** | Primary 3-step flow + optional 7-step tour; cold-start DataStore race fixed. |
 | `LG-010` | P1 | Widget detail screen | **Complete · CI PASSING** | `WidgetDetailScreen.kt` with live multi-size carousel, material/backdrop chips, favorite toggle, and pin/configure actions. |
 | `LG-011` | P1 | Port Smart Stack | **Complete · CI PASSING** | `SmartStackWidget.kt` (per-instance state, quote glyph, honest `DataState`) + `SmartStackScreen.kt`. |
-| `LG-012` | P1 | Port Home Composer | **Complete · CI PASSING** | `ComposerScreen.kt` (`Glasora Compose` simulated 4-col planner, honest launcher disclaimer). |
-| `LG-013` | P1 | Port Bedside Mode | **Complete · CI PASSING** | `StandByActivity.kt` + `StandByTileService.kt` (`Glasora Bedside`). |
+| `LG-012` | P1 | Port Home Composer | **Complete · CI PASSING** | `ComposerScreen.kt` (`Glascend Compose` simulated 4-col planner, honest launcher disclaimer). |
+| `LG-013` | P1 | Port Bedside Mode | **Complete · CI PASSING** | `StandByActivity.kt` + `StandByTileService.kt` (`Glascend Bedside`). |
 | `LG-014` | P1 | Port high-value missing widgets | **Complete · CI PASSING** | `TasksWidget`, `NotesWidget` (both editable per instance + Clear all), `PomodoroWidget`, `ShortcutsDockWidget`, `MediaPlayerWidget`, `AgendaWidget`. |
 | `LG-015` | P1 | Complete backup/restore | **Complete (CI Verified)** | Strict `v3` JSON export/import (`v1–v3` compatible), `256 KB` cap, single-transaction atomic restore, Merge/Replace preview dialog. |
 | `LG-016` | P1 | Widget-instance lifecycle | **Complete · CI PASSING** | `MyWidgetsScreen.kt`, `InstalledWidgetsSheet.kt`, `WidgetConfigActivity.kt` (ownership check, Tasks/Notes editors, finish override), `WidgetPinReceiver.kt`, orphan cleanup. |
@@ -112,10 +124,10 @@ See [RELEASE_READINESS_V133.md](RELEASE_READINESS_V133.md). Full same-commit mat
 | `LG-020` | P2/P3 | Glass compare, Undo/Redo & text scale | **Complete · CI PASSING** | `StudioViewModel` 20-step Undo/Redo + non-destructive draft + Compare + per-widget Text Scale (`90%/100%/110%`). |
 | `LG-021` | P2 | Local diagnostics & redacted report | **Complete · CI PASSING** | Diagnostics accordion reports `DataState`, `locationKey` presence, `GlassBitmapCache` usage, orphan cleanup, and Open-Meteo/Frankfurter v2/ExchangeRate-API/OFL attributions (zero PII). |
 | `LG-022` | P3 | Custom Widget Builder | **Complete · CI PASSING** | `CustomBuilderWidget.kt` (35th widget, native Builder 2.0 multi-block renderer) + `CustomBuilderScreen.kt`. |
-| `LG-023` | P3 | Monetization (`Glasora Pro`) | **Hub Ready · Play Billing Pending** | `ProEntitlement.kt` + `GlasoraProScreen.kt`. Zero fake unlocks or paywalls; waits on Play Console SKUs. |
+| `LG-023` | P3 | Monetization (`Glascend Pro`) | **Hub Ready · Play Billing Pending** | `ProEntitlement.kt` + `GlasoraProScreen.kt`. Zero fake unlocks or paywalls; waits on Play Console SKUs. |
 
 ## Remaining Before Google Play Production Launch
 1. Configure production upload keystore secrets (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, plus optional `QA_STORE_*` for stable sideload QA upgrades) and build/verify a signed API 36 `.aab`.
-2. Resolve Open-Meteo commercial licensing, trademark check for *Glasora*, hosted HTTPS Privacy Policy URL + support email, Play Store graphics/screenshots, Play Billing SKUs, and 12-tester × 14-day closed testing.
+2. Resolve Open-Meteo commercial licensing, trademark check for *Glascend*, hosted HTTPS Privacy Policy URL + support email, Play Store graphics/screenshots, Play Billing SKUs, and 12-tester × 14-day closed testing.
 3. Execute physical-device & multi-launcher QA (launcher duplicate-pin callback, drag-resize, multi-instance placement, TalkBack, keyboard focus, OEM battery/DND behavior, reboot/timezone changes, and release R8 Macrobenchmarks).
 4. Optional lint hygiene pass on the remaining `194` warnings (`0` errors, `0` info).

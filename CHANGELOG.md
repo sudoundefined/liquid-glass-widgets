@@ -1,4 +1,16 @@
-# Glasora — Changelog
+# Glascend — Changelog
+
+## `v1.4.1` — Glascend branding (PR #17, CI & upgrade verified; release tag pending)
+
+- New public name (**Glascend** / **Glascend: Glass Widgets**), tagline (**Elevate your everyday.**), supplied faceted-prism launcher/round/monochrome/Quick Settings tile/Play Store icons, splash (`#101827`), Smart Stack label, default strings, diagnostics, `User-Agent`, Pro label, and store/documentation updates (`84` changed paths from `Glascend-v1.4.1-branding.patch`, SHA-256 `fb7303f1da5b8ce11f35c353297691be41e39401883240215b39bd4f437b3835`).
+- Same package (`com.liquidglass.widgets`), all `35` provider classes, permissions (`ACCESS_FINE_LOCATION` absent), DataStore preferences, `glasora-widget-profile` schema, `glasora://pin/` URI, `glasora_pro_annual` / `glasora_pro_lifetime` SKU IDs, and signing gates. No new dependencies.
+- **Verified (PR #17 @ `0e0b7c7`, based on `main` @ `c6d5a7c`):**
+  - Full Matrix + Upgrade CI [`#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) (**PASS**), PR check [`#52333600995`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333600995) (**PASS**), Push check [`#52333589939`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333589939) (**PASS**).
+  - **`96/96` Android unit tests**, **`14/14` Python tests** (`7/7` `test_glascend_brand.py` + `7/7` `test_verify_qa_apk.py`), **`201` lint warnings / `0` errors** *(delta vs `194`: `HardcodedText` `58 → 57`, `UnusedResources` `39 → 45` dormant legacy `ic_launcher_*` aliases, `IconXmlAndPng` `0 → 2` for `ic_glascend` XML + density PNG fallbacks)*.
+  - **`zipalign -c -P 16 4 and native ELF: OK`**, `application-label:'Glascend'`, `versionCode='9'`, `versionName='1.4.1'`, `35` merged widget providers, `Stable QA (fingerprint verified)` cert SHA-256 `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc`.
+  - Named CI artifact **`Glascend-v1.4.1-qa1`** (ID `18066576792`, `67,689,172` B, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`).
+  - **API 34, 35, and 36 emulators:** **ALL PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resizes, `1` duplicate clock), invalid-ID guard closed, **`HISTORICAL_UPGRADE=PASS`** (`v1.4.0` code `8` from `#51980426184` → `v1.4.1` code `9`, same signer, private-data probe retained), `0` fatals, `0` ANRs, `5/5` PNGs captured per API (`18065597934` / `18065793858` / `18067525401`).
+- **Remaining:** PR #17 review/merge, visual screenshot inspection (artifact blob host blocked in sandbox VM), physical launcher/TalkBack/mask/themed-icon/16 KB runtime QA, trademark & Play title clearance, hosted HTTPS privacy policy & support email, Open-Meteo commercial license decision, Play Billing, and production `.aab` signing secrets.
 
 ## `v1.4.0` — Architecture & performance (2026-12-26, PR #15 merged @ `1926ade`)
 

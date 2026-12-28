@@ -398,8 +398,8 @@ class GlassPreferencesRepository(private val context: Context) {
             tasks = if (typeId == "tasks") decode(prefs[Keys.widgetTasks(id)], decode(prefs[Keys.TASKS],
                 listOf(TaskItem("Plan today's priorities"), TaskItem("Drink water"), TaskItem("Review quick notes")))) else null,
             notes = if (typeId == "notes") decode(prefs[Keys.widgetNotes(id)], decode(prefs[Keys.NOTES],
-                listOf("Keep your home screen calm and focused.", "Tap Glasora Stack to cycle live cards.",
-                    "Use Glasora Studio to tune blur & opacity."))) else null,
+                listOf("Keep your home screen calm and focused.", "Tap Glascend Stack to cycle live cards.",
+                    "Use Glascend Studio to tune blur & opacity."))) else null,
             stackSlides = if (typeId == "smart_stack") decode(prefs[Keys.widgetSmartStack(id)],
                 decode(prefs[Keys.SMART_STACK], SmartStackConfig())).slides else null
         )
@@ -682,8 +682,8 @@ class GlassPreferencesRepository(private val context: Context) {
             prefs[Keys.NOTES],
             listOf(
                 "Keep your home screen calm and focused.",
-                "Tap Glasora Stack to cycle live cards.",
-                "Use Glasora Studio to tune blur & opacity."
+                "Tap Glascend Stack to cycle live cards.",
+                "Use Glascend Studio to tune blur & opacity."
             )
         )
     }
@@ -695,8 +695,8 @@ class GlassPreferencesRepository(private val context: Context) {
             prefs[Keys.NOTES],
             listOf(
                 "Keep your home screen calm and focused.",
-                "Tap Glasora Stack to cycle live cards.",
-                "Use Glasora Studio to tune blur & opacity."
+                "Tap Glascend Stack to cycle live cards.",
+                "Use Glascend Studio to tune blur & opacity."
             )
         )
         return decode(prefs[Keys.widgetNotes(appWidgetId)], global)
@@ -741,8 +741,8 @@ class GlassPreferencesRepository(private val context: Context) {
                 prefs[Keys.NOTES],
                 listOf(
                     "Keep your home screen calm and focused.",
-                    "Tap Glasora Stack to cycle live cards.",
-                    "Use Glasora Studio to tune blur & opacity."
+                    "Tap Glascend Stack to cycle live cards.",
+                    "Use Glascend Studio to tune blur & opacity."
                 )
             )
             val notes = decode(prefs[notesKey], globalNotes)

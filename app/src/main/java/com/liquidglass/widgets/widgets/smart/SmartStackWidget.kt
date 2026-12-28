@@ -167,12 +167,12 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                     DataState.ERROR -> {
                         rv.setTextViewText(R.id.stk_kicker, "WEATHER · ERROR")
                         rv.setTextViewText(R.id.stk_primary, "Unable to sync")
-                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "Tap refresh in Glasora")
+                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "Tap refresh in Glascend")
                     }
                     DataState.UNAVAILABLE -> {
                         rv.setTextViewText(R.id.stk_kicker, "WEATHER")
                         rv.setTextViewText(R.id.stk_primary, "No data yet")
-                        rv.setTextViewText(R.id.stk_secondary, "Refresh in Glasora to sync")
+                        rv.setTextViewText(R.id.stk_secondary, "Refresh in Glascend to sync")
                     }
                 }
             }
