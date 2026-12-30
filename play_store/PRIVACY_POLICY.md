@@ -3,7 +3,7 @@
 **Draft updated:** December 28, 2026 (not yet effective)
 **Working App Name:** Glascend (`Glascend: Glass Widgets` — pending final trademark & owner approval)
 **Package ID:** `com.liquidglass.widgets`  
-**Version:** `1.4.1` candidate (`versionCode = 9`)
+**Version:** `1.4.2` candidate (`versionCode = 10`)
 **Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
 
 ## 1. Summary
@@ -15,7 +15,7 @@ Glascend is a privacy-first, ad-free Android 14+ home-screen personalization stu
 - **No developer-operated servers or cloud analytics.**
 - **No precise GPS (`ACCESS_FINE_LOCATION`) or background location permissions.**
 - **No Health Connect permission or cloud health sync.**
-- **Paid features (`Glascend Pro`) are currently disabled** — zero in-app purchases or payment collection in the `v1.4.1` candidate.
+- **Paid features (`Glascend Pro`) are currently disabled** — zero in-app purchases or payment collection in the `v1.4.2` candidate.
 - **Preferences, presets, collections, custom card templates, mesh wallpapers, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
 
 ## 2. Information Accessed & How It Is Used
@@ -24,7 +24,7 @@ All sensitive permissions are **optional** and requested only when you enable th
 
 | Permission | Feature | Where Data Goes |
 | :--- | :--- | :--- |
-| **Approximate Location** (`ACCESS_COARSE_LOCATION` only) | Optionally auto-detecting your area for Weather, Hourly/5-Day Forecast, UV/AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — verified manual city search requires zero location permission. `ACCESS_FINE_LOCATION` and background location are **not** requested.)* | Coarse latitude/longitude are sent ephemerally over HTTPS directly from your device to Open-Meteo solely to return forecasts. Coordinates are **not** sent to the developer, stored on developer servers, or used for ads/profiling. |
+| **Approximate Location** (`ACCESS_COARSE_LOCATION` only) | Optionally auto-detecting your area for Weather, Hourly/5-Day Forecast, UV/AQI, Rain Radar, Sun/Moon, and City Compare widgets. *(Optional — verified manual city search requires zero location permission. `ACCESS_FINE_LOCATION` and background location are **not** requested.)* | Approximate coordinates (or coordinates of a manually selected city) are sent over HTTPS directly to Open-Meteo for forecasts; resolved coordinates can be cached on-device. Provider retention and processing are governed by its own terms and privacy policy; no ephemeral-processing exemption is asserted. Coordinates are **not** sent to the developer, stored on developer servers, or used for ads/profiling. |
 | **Bluetooth Connect** (`BLUETOOTH_CONNECT`) | Reading battery levels and display names of paired accessories in the Battery Rings widget. | Processed strictly on-device. |
 | **Activity Recognition** (`ACTIVITY_RECOGNITION`) | Counting daily steps using the on-device hardware `TYPE_STEP_COUNTER` sensor in the Step Counter widget. *(No Health Connect permission is requested.)* | Processed strictly on-device. |
 | **Usage Access** (`PACKAGE_USAGE_STATS`) | Showing daily Screen Time (top 3 apps) and Wi-Fi/mobile Data Usage inside those respective widgets. | Processed strictly on-device. |
@@ -46,7 +46,7 @@ When connected to the internet and using weather, city search, or currency widge
 
 2. **Frankfurter — Primary Exchange Rates**
    - Endpoint: `https://api.frankfurter.dev/v1/latest`
-   - License & Terms: MIT (source) · Free for commercial & non-commercial use; hosted instance does not log IPs/request URLs (Cloudflare aggregate traffic only). Reference rates from central banks including ECB remain subject to each source's citation terms (*ECB cited where applicable*).
+   - License & Terms: MIT (source) · Free for commercial & non-commercial use; request processing and retention must be checked against the current hosted-service privacy terms. Reference rates from central banks including ECB remain subject to each source's citation terms (*ECB cited where applicable*).
 
 3. **ExchangeRate-API (Open Access) — Fallback Exchange Rates**
    - Endpoint: `https://open.er-api.com`
@@ -61,8 +61,8 @@ These API providers receive standard HTTP request metadata (such as IP address, 
 ## 4. Data Storage, Backups, Diagnostics & Deletion
 
 - **Local Storage:** Settings, presets, custom collections, Builder V2 templates, custom mesh specs, notes, tasks, hydration logs, expense entries, step carry-over, and per-widget overrides are stored locally in Android DataStore.
-- **Export / Backup & QR Sharing:** Versioned JSON backups (`v3`, backward-compatible with `v1`–`v2`) may include the stored personal content described above when you choose to export. Portable widget profiles default to appearance only and may include supported personal content if enabled. QR preset codes contain visual preset settings. Review exports before sharing. Imports are size-capped (`256 KB`), strictly validated (including `content://`-only image URI checks), and applied atomically.
-- **Diagnostics Report:** Generated locally on-device with redacted fields; review the contents before copying or sharing.
+- **Export / Backup & QR Sharing:** Versioned JSON backups (`v3`, backward-compatible with `v1`–`v2`) may include the stored personal content described above when you choose to export. Portable widget profiles default to appearance only and may include supported personal content if enabled. QR preset codes contain visual preset settings. Android cloud backup excludes the main preferences file, but device-to-device transfer rules may allow it. Photo URI access may need to be granted again after transfer. Review exports before sharing. Imports are size-capped (`256 KB`), strictly validated (including `content://`-only image URI checks), and applied atomically.
+- **Diagnostics Report:** Generated locally on-device with redacted fields; raw network error text and weather coordinates are not included in the report; review the contents before copying or sharing.
 - **Data Deletion:** Clear app storage or uninstall **Glascend** to remove its local app data. User-exported files, OS backups and copies shared with others may remain separately.
 
 ## 5. Health & Fitness Data Statement

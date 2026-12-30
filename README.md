@@ -11,6 +11,10 @@ Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free nat
 
 ---
 
+## v1.4.2 production readiness (source candidate)
+
+See [PRODUCTION_READINESS_V142.md](PRODUCTION_READINESS_V142.md) for the hardened production-signing gate, exact-commit QA evidence requirements, DataStore upgrade verification, 16 KB runtime gate, privacy and support configuration, and remaining owner/device checks. Version 1.4.2 (code 10) has not been built or released. The published v1.4.1 QA evidence below is historical, not evidence for this candidate.
+
 ## Latest QA Release (`v1.4.1-qa1`)
 
 | Field | Value |
@@ -109,7 +113,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### Signing Model
 - **Stable QA (`QA_*` secrets):** Configured in GitHub Actions strictly for sideloading and cross-version QA upgrades (`debug` / `v*-qa*` tags). Tag releases require a passing exact-commit API 34/35/36 `workflow_dispatch` matrix (`scripts/require_qa_matrix.sh`).
-- **Production (`RELEASE_*` secrets):** `bundleRelease` fails loudly if offline upload keystore credentials (`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) are absent. Debug/QA keys are never used for Google Play.
+- **Production:** [production-candidate workflow](.github/workflows/production-candidate.yml) requires separate pinned upload and QA certificates, validated public support/privacy configuration, and stable-signed exact-commit historical QA. Local `bundleRelease` is also fail-closed; see the readiness guide for configuration. No automatic Play publishing.
 
 ---
 

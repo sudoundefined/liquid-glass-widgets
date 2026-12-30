@@ -60,11 +60,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.liquidglass.widgets.BuildConfig
+import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.AppAppearance
 import com.liquidglass.widgets.core.data.BackupValidator
 import com.liquidglass.widgets.core.data.CurrencyRepository
@@ -660,23 +665,63 @@ fun SettingsScreen(
                 }
             }
 
+            item {
+                SettingsAccordionGroup(
+                    title = stringResource(R.string.settings_about_privacy),
+                    subtitle = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
+                    icon = Icons.Rounded.Shield,
+                    expanded = "About & Privacy" in openGroups,
+                    onToggle = { toggleGroup("About & Privacy") }
+                ) {
+                    Text(stringResource(R.string.settings_privacy_summary),
+                        style = MaterialTheme.typography.bodyMedium, color = c.ink)
+                    val linkError = stringResource(R.string.settings_privacy_link_error)
+                    if (BuildConfig.PRIVACY_POLICY_URL.isNotBlank()) {
+                        StudioPrimaryButton(
+                            text = stringResource(R.string.settings_privacy_policy),
+                            modifier = Modifier.fillMaxWidth(), minHeight = 48.dp,
+                            cornerRadius = 14.dp,
+                            onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,
+                                    Uri.parse(BuildConfig.PRIVACY_POLICY_URL))) }
+                                    .onFailure { onToast(linkError) }
+                            }
+                        )
+                    } else {
+                        Text(stringResource(R.string.settings_privacy_unconfigured),
+                            style = MaterialTheme.typography.bodySmall, color = c.sub)
+                    }
+                    if (BuildConfig.SUPPORT_EMAIL.isNotBlank()) {
+                        StudioGhostButton(
+                            text = stringResource(R.string.settings_support),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO,
+                                    Uri.fromParts("mailto", BuildConfig.SUPPORT_EMAIL, null))) }
+                                    .onFailure { onToast(linkError) }
+                            }
+                        )
+                    }
+                }
+            }
+
             // Local Diagnostics & Redacted Support Report (LG-021)
             item {
                 SettingsAccordionGroup(
                     title = "Diagnostics & Report",
-                    subtitle = "Redacted local health check (zero PII)",
+                    subtitle = "Redacted local health check",
                     icon = Icons.Rounded.Shield,
                     expanded = "Diagnostics & Report" in openGroups,
                     onToggle = { toggleGroup("Diagnostics & Report") }
                 ) {
                     Text(
-                        text = "Generates a local, redacted summary of app version, SDK, widget counts, permission flags, and weather sync status. No GPS coordinates, tokens, or personal data are included.",
+                        text = "Generates a local, redacted summary of app version, SDK, widget counts, permission flags, and weather sync status. Raw network errors, location coordinates, and personal widget content are omitted. Review before sharing.",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.sub
                     )
                     StudioPrimaryButton(
                         text = "Generate redacted report",
-                        minHeight = 42.dp,
+                        minHeight = 48.dp,
                         cornerRadius = 14.dp,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
@@ -692,8 +737,6 @@ fun SettingsScreen(
                                 val ageMin = if (wx.hasData) ((System.currentTimeMillis() - wx.updatedAtMs) / 60_000L).coerceAtLeast(0L) else -1L
                                 val cur = withContext(Dispatchers.IO) { prefs.getCurrencyCache() }
                                 val curStatus = cur.status()
-                                val owned = com.liquidglass.widgets.core.data.WidgetOwnershipValidator.ownedWidgetIds(context)
-                                val pruned = withContext(Dispatchers.IO) { prefs.pruneOrphanOverrides(owned) }
                                 diagnosticsText = buildString {
                                     appendLine("Glascend Redacted Diagnostics Report")
                                     appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
@@ -701,12 +744,12 @@ fun SettingsScreen(
                                     appendLine("Package: ${context.packageName}")
                                     appendLine("Android API: ${android.os.Build.VERSION.SDK_INT} (target ${context.applicationInfo.targetSdkVersion})")
                                     appendLine("Registered widgets: ${WidgetRegistry.count}")
-                                    appendLine("Pinned instances: $pinnedTotal (pruned orphans: $pruned)")
+                                    appendLine("Pinned instances: $pinnedTotal")
                                     appendLine("Refresh interval: ${uiPrefs.refreshMinutes}m (batterySaver=${uiPrefs.batterySaver})")
                                     appendLine("Appearance: ${uiPrefs.appearance.name} (dynamicColor=${uiPrefs.dynamicColor})")
                                     appendLine("Glass material: ${glassConfig.glassMaterial.label} / ${glassConfig.finish.label}")
-                                    appendLine("Weather state: ${wxStatus.state.name} (${if (wx.hasData) "${ageMin}m old" else "empty"}) | gps=${wx.isGpsResolved} | keySet=${wx.locationKey.isNotBlank()} | error=${wx.lastError ?: "none"}")
-                                    appendLine("Currency state: ${curStatus.state.name} | source=${cur.source.ifBlank { "none" }} | error=${cur.lastError ?: "none"}")
+                                    appendLine("Weather state: ${wxStatus.state.name} (${if (wx.hasData) "${ageMin}m old" else "empty"}) | gps=${wx.isGpsResolved} | keySet=${wx.locationKey.isNotBlank()} | errorPresent=${!wx.lastError.isNullOrBlank()}")
+                                    appendLine("Currency state: ${curStatus.state.name} | errorPresent=${!cur.lastError.isNullOrBlank()}")
                                     appendLine("2nd city configured: ${unitsConfig.secondaryCityName.isNotBlank()}")
                                     appendLine("Bitmap cache: ${com.liquidglass.widgets.core.glass.GlassBitmapCache.sizeBytes() / 1024} KB / ${com.liquidglass.widgets.core.glass.GlassBitmapCache.MAX_CACHE_BYTES / 1024} KB")
                                     appendLine("Permissions -> locCoarse=${isPermissionGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)}, bt=${isPermissionGranted(context, Manifest.permission.BLUETOOTH_CONNECT)}, act=${isPermissionGranted(context, Manifest.permission.ACTIVITY_RECOGNITION)}, usage=${sys.hasUsageStatsPermission()}, dnd=${nm.isNotificationPolicyAccessGranted}, write=${Settings.System.canWrite(context)}")
@@ -811,6 +854,7 @@ private fun SettingsAccordionGroup(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = LocalStudioColors.current
+    val expansionState = stringResource(if (expanded) R.string.settings_expanded else R.string.settings_collapsed)
     Surface(
         shape = RoundedCornerShape(PrismaticRadius.card),
         color = c.surface,
@@ -821,7 +865,8 @@ private fun SettingsAccordionGroup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onToggle)
+                    .semantics { stateDescription = expansionState }
+                    .clickable(role = Role.Button, onClick = onToggle)
                     .padding(PrismaticSpace.lg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)

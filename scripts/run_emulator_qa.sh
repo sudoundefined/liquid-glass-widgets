@@ -7,6 +7,10 @@ mkdir -p "$OUT"
 PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
 [[ "$PAGE_SIZE" =~ ^[0-9]+$ && "$PAGE_SIZE" -gt 0 ]]
 echo "RUNTIME_PAGE_SIZE=$PAGE_SIZE" | tee "$OUT/runtime-page-size.log"
+if [[ "${REQUIRE_16K_RUNTIME:-0}" == 1 && "$PAGE_SIZE" != 16384 ]]; then
+  echo "16 KB runtime required; refusing to count a $PAGE_SIZE-byte environment." >&2
+  exit 1
+fi
 single_apk() {
   local -a matches
   mapfile -t matches < <(find "$1" -type f -name '*.apk')

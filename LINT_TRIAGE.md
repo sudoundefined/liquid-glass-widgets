@@ -1,5 +1,7 @@
 # Glasora `v1.4.0` — Lint & Compiler Warning Triage Report
 
+> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+
 **Baseline (`v1.1.0`, `main` @ `78fb725`):** `223` Warnings, `3` Information, `0` Errors  
 **Stabilization (`v1.2.0-qa1`, `f8f14a7`, CI `#51901147062`):** `224` Warnings, `3` Information, `0` Errors, `1` Kotlin test compiler warning  
 **RC1 (`v1.2.0-rc1-qa`, `59887da`, CI `#51902435944`):** `198` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
