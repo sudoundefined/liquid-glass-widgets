@@ -44,7 +44,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
-                    android:importantForAccessibility="no" />
+                    android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_1"
                     style="@style/Widget.GlassText"
@@ -68,7 +68,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
-                    android:importantForAccessibility="no" />
+                    android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_2"
                     style="@style/Widget.GlassText"
@@ -92,7 +92,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
-                    android:importantForAccessibility="no" />
+                    android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_3"
                     style="@style/Widget.GlassText"
@@ -116,7 +116,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
-                    android:importantForAccessibility="no" />
+                    android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_4"
                     style="@style/Widget.GlassText"

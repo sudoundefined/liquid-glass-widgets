@@ -19,9 +19,9 @@ revoke() {
 trap revoke EXIT
 adb shell appwidget grantbind --package "$PKG" --user 0 ||
   adb shell cmd appwidget grantbind --package "$PKG" --user 0
-adb shell am instrument -w -r "$RUNNER" | tee "$OUT/widget-host.log"
-grep -q '^INSTRUMENTATION_CODE: -1' "$OUT/widget-host.log"
-grep -q '^INSTRUMENTATION_RESULT: widget_host_rendered=35' "$OUT/widget-host.log"
-grep -q '^INSTRUMENTATION_RESULT: widget_host_resized=35' "$OUT/widget-host.log"
-grep -q '^INSTRUMENTATION_RESULT: widget_host_duplicate=1' "$OUT/widget-host.log"
+adb shell am instrument -w -r "$RUNNER" | tr -d '\r' | tee "$OUT/widget-host.log"
+grep -Fxq 'INSTRUMENTATION_CODE: -1' "$OUT/widget-host.log"
+grep -Fxq 'INSTRUMENTATION_RESULT: widget_host_rendered=35' "$OUT/widget-host.log"
+grep -Fxq 'INSTRUMENTATION_RESULT: widget_host_resized=35' "$OUT/widget-host.log"
+grep -Fxq 'INSTRUMENTATION_RESULT: widget_host_duplicate=1' "$OUT/widget-host.log"
 echo 'BOUND_WIDGET_HOST=PASS (35 actual bindings + resize updates, duplicate clock)'

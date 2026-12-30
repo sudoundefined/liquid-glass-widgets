@@ -32,13 +32,13 @@
                 android:layout_weight="1"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="AIR QUALITY" />
+                android:text="@string/widget_ui_air_quality" />
             <TextView
                 android:id="@+id/ua_level"
                 style="@style/Widget.GlassMark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Good" />
+                android:text="@string/widget_ui_aqi_unknown" />
         </LinearLayout>
 
         <LinearLayout
@@ -53,14 +53,14 @@
                 android:layout_height="62dp"
                 android:layout_weight="1"
                 android:scaleType="fitCenter"
-                android:importantForAccessibility="no" />
+                android:importantForAccessibility="yes" />
             <ImageView
                 android:id="@+id/ua_ring_aqi"
                 android:layout_width="0dp"
                 android:layout_height="62dp"
                 android:layout_weight="1"
                 android:scaleType="fitCenter"
-                android:importantForAccessibility="no" />
+                android:importantForAccessibility="yes" />
         </LinearLayout>
 
         <!-- 6-band AQI gradient scale bar (HTML .aqi-scale) -->

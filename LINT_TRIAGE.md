@@ -1,13 +1,15 @@
 # Glasora `v1.4.0` — Lint & Compiler Warning Triage Report
 
-> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
 **Baseline (`v1.1.0`, `main` @ `78fb725`):** `223` Warnings, `3` Information, `0` Errors  
 **Stabilization (`v1.2.0-qa1`, `f8f14a7`, CI `#51901147062`):** `224` Warnings, `3` Information, `0` Errors, `1` Kotlin test compiler warning  
 **RC1 (`v1.2.0-rc1-qa`, `59887da`, CI `#51902435944`):** `198` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
 **`v1.3.1` (`main` @ `52087be`, CI `#51933639955`):** `194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
 **`v1.3.2` (`stabilize/v1.3.2-p0-p1` @ `c70685e`, CI `#51942104596`):** `194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
-**Current (`v1.4.0`, `main` @ `1926ade`, CI `#51965230472`):** **`194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings** *(net **-33** findings vs `v1.2.0-qa1`, zero suppressions added)*
+**Historical (`v1.4.0`, `main` @ `1926ade`, CI `#51965230472`):** **`194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings** *(net **-33** findings vs `v1.2.0-qa1`, zero suppressions added)*
+
+**Current verified baseline (v1.4.2):** 201 warnings, 0 errors (65 SmallSp, 57 HardcodedText, 45 UnusedResources, 11 NestedWeights, 10 GradleDependency, 9 ModifierParameter, 2 IconXmlAndPng, 1 DiscouragedApi, 1 ObsoleteSdkInt). The v1.4.3 candidate extracts 57 literal XML attributes without lint suppressions; run lint before claiming a warning reduction.
 
 ---
 

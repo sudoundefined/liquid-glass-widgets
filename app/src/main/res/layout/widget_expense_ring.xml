@@ -24,7 +24,7 @@
             android:layout_width="76dp"
             android:layout_height="76dp"
             android:scaleType="fitCenter"
-            android:contentDescription="Daily expense budget ring" />
+            android:contentDescription="@string/widget_ui_expense_ring" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:textSize="10sp"
                 android:letterSpacing="0.08"
-                android:text="DAILY EXPENSE" />
+                android:text="@string/widget_ui_daily_expense" />
 
             <TextView
                 android:id="@+id/exp_amount"
@@ -51,7 +51,7 @@
                 android:textSize="15sp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="0 / 0" />
+                android:text="@string/widget_ui_expense_empty" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -68,7 +68,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="5dp"
                     android:textSize="11sp"
-                    android:text="+Add" />
+                    android:text="@string/widget_ui_add" />
 
                 <TextView
                     android:id="@+id/exp_reset"
@@ -80,7 +80,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="5dp"
                     android:textSize="11sp"
-                    android:text="Reset" />
+                    android:text="@string/widget_ui_reset" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

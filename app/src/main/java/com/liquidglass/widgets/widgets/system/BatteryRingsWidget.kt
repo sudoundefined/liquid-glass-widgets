@@ -56,6 +56,10 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
                             startCol, endCol, palette, filledCore = true
                         )
                     )
+                    rv.setContentDescription(ringIds[i], context.getString(
+                        if (d.isCharging) R.string.widget_ui_battery_charging else R.string.widget_ui_battery_percent,
+                        d.name, pct
+                    ))
                     rv.setTextViewText(labelIds[i], if (d.isCharging) "ϟ ${d.name}" else d.name)
                 } else {
                     rv.setImageViewBitmap(
@@ -65,6 +69,7 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
                             palette.trackColor, palette.trackColor, palette, filledCore = true
                         )
                     )
+                    rv.setContentDescription(ringIds[i], context.getString(R.string.widget_ui_battery_unavailable, d.name))
                     rv.setTextViewText(labelIds[i], "${d.name} · —")
                 }
                 rv.setTextColor(labelIds[i], palette.secondaryText)

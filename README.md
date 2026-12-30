@@ -11,28 +11,29 @@ Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free nat
 
 ---
 
-## v1.4.2 production readiness (source candidate)
+## v1.4.3 quality milestone (source candidate)
 
-See [PRODUCTION_READINESS_V142.md](PRODUCTION_READINESS_V142.md) for the hardened production-signing gate, exact-commit QA evidence requirements, DataStore upgrade verification, 16 KB runtime gate, privacy and support configuration, and remaining owner/device checks. Version 1.4.2 (code 10) has not been built or released. The published v1.4.1 QA evidence below is historical, not evidence for this candidate.
+See [QUALITY_HANDOFF_V143.md](QUALITY_HANDOFF_V143.md) for targeted widget accessibility, localization and exact-APK release evidence. The source candidate is version 1.4.3 (code 11); its Android CI and device tests are pending. [v1.4.2 production readiness](PRODUCTION_READINESS_V142.md) remains the historical implementation handoff.
 
-## Latest QA Release (`v1.4.1-qa1`)
+## Latest QA Release (`v1.4.2-qa1`)
 
 | Field | Value |
 | :--- | :--- |
-| **Direct APK Download** | [**Glascend-v1.4.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.1-qa1/Glascend-v1.4.1-qa1.apk) · [Release Notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.1-qa1) |
-| **Version & Commit** | `v1.4.1` (`versionCode = 9`) · `main` @ [`5cbeaae`](https://github.com/sudoundefined/liquid-glass-widgets/commit/5cbeaaee5041722a875d6e45da8f8fa8f3729810) (PR #17 merged) |
-| **Package ID & SDK** | `com.liquidglass.widgets` · `minSdk 34` (Android 14+) · `targetSdk 36` (Android 16) |
-| **File Size** | `67,689,172` bytes |
-| **APK SHA-256** | `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c` |
-| **Signing Certificate** | Stable QA certificate `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc` (**QA sideload only; not for Google Play**) |
-| **Upgrade Compatibility** | Installs directly over [`Glasora-v1.4.0-qa1.apk`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) while retaining app data and placed widgets |
+| **Direct APK Download** | [Glascend-v1.4.2-qa1.apk](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.2-qa1/Glascend-v1.4.2-qa1.apk) · [Release notes](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) |
+| **Version & Commit** | `1.4.2` (code 10), `main` @ [27b62a3](https://github.com/sudoundefined/liquid-glass-widgets/commit/27b62a33589fb2cd2ab1a52080cd40c641e57243) |
+| **Package ID & SDK** | `com.liquidglass.widgets`, minSdk 34, targetSdk 36 |
+| **File Size** | 67,693,272 bytes |
+| **APK SHA-256** | `06b9a3e6025a5f76afeed821a8277776389d768bc36019e7cc7fb7ce25bb8c05` |
+| **Signing** | Stable QA fingerprint verified; sideload only, not a Play upload key |
+| **Upgrade** | API 34/35/36 historical code 9 → 10 with private-file probe retained ([matrix #52736113567](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52736113567)); actual preference and physical launcher retention still require validation |
 
-> **Previous stable QA baseline:** [`v1.4.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) (`versionCode = 8`, `c6d5a7c`, SHA-256 `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555`).
+> **Previous stable QA baseline:** [v1.4.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.1-qa1), code 9, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`.
+
 > **Brand notice:** *Glascend* trademark clearance and live Play Store title verification are pending prior to public store launch (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)).
 
 ---
 
-## Verified CI & QA Status (`v1.4.1`)
+## Historical CI & QA status (v1.4.1)
 
 | Gate | Result | Evidence |
 | :--- | :---: | :--- |

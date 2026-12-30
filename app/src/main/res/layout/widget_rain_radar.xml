@@ -24,7 +24,7 @@
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:scaleType="fitCenter"
-            android:contentDescription="Rain probability ring" />
+            android:contentDescription="@string/widget_ui_rain_ring" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -42,7 +42,7 @@
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="RAIN RADAR" />
+                android:text="@string/widget_ui_rain_header" />
 
             <TextView
                 android:id="@+id/rain_summary"
@@ -53,7 +53,7 @@
                 android:textSize="15sp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="No rain data yet" />
+                android:text="@string/widget_ui_rain_empty" />
 
             <TextView
                 android:id="@+id/rain_strip"
@@ -64,7 +64,7 @@
                 android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="Tap to load hourly forecast" />
+                android:text="@string/widget_ui_rain_prompt" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

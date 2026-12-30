@@ -31,13 +31,13 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="WORLD CLOCK" />
+                android:text="@string/widget_ui_world_clock" />
             <TextView
                 android:id="@+id/wc_badge"
                 style="@style/Widget.GlassMark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="4 cities" />
+                android:text="@string/widget_ui_world_clock_initial" />
         </LinearLayout>
 
         <!-- Row 1 -->

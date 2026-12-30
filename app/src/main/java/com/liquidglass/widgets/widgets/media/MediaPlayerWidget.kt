@@ -34,8 +34,8 @@ class MediaPlayerWidget : BaseGlassWidgetProvider() {
         val active = audio?.isMusicActive == true
 
         rv.setTextColor(R.id.mp_kicker, palette.accentColor)
-        rv.setTextViewText(R.id.mp_title, if (active) "Audio Playing" else "Media Controls")
-        rv.setTextViewText(R.id.mp_artist, if (active) "Tap controls or open music app" else "Universal play/pause/skip")
+        rv.setTextViewText(R.id.mp_title, context.getString(if (active) R.string.widget_ui_playing else R.string.widget_ui_media_title))
+        rv.setTextViewText(R.id.mp_artist, context.getString(if (active) R.string.widget_ui_media_active_hint else R.string.widget_ui_media_idle_hint))
         rv.setTextColor(R.id.mp_title, palette.primaryText)
         rv.setTextColor(R.id.mp_artist, palette.secondaryText)
         rv.setTextColor(R.id.mp_prev, palette.primaryText)

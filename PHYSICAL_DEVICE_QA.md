@@ -1,6 +1,6 @@
 # Glasora `v1.4.0` — Physical Device QA Guide (All 35 Widgets + Core Flows)
 
-> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
 > **Important:** Automated API 34/35/36 emulator smoke tests do **NOT** certify physical-device behavior. Run this checklist on real hardware (recommended: **Pixel Launcher**, **Samsung One UI Home**, and **Nova Launcher** on Android 14–16) before publishing to Google Play.
 

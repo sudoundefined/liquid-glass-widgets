@@ -1,15 +1,16 @@
-# Glascend: Glass Widgets (Android) — Build & Project Summary (`v1.4.1` PR #17)
+# Glascend: Glass Widgets (Android) — Build & Project Summary
 
-> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
-> **Branding PR #17 (CI & historical upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
+> **Historical branding PR #17 (merged; CI & historical upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 **Brand:** **Glascend** (*Elevate your everyday.*) — formerly *Glasora* and *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)
-**Candidate build (PR #17):** **`0e0b7c7`** ([Matrix + Upgrade `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) PASS, **`Glascend-v1.4.1-qa1`** / `18066576792`, `67,689,172` B, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`)
-**Published QA Baseline (`main` @ `c6d5a7c`):** [`v1.4.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) — [**Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) (`67,196,648` B, SHA-256 `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555`, stable QA cert `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc`)
+**Latest published QA:** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1), code 10, main `27b62a3`; see quality handoff for evidence.
+**Historical branding build (PR #17):** **`0e0b7c7`** ([Matrix + Upgrade `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) PASS, **`Glascend-v1.4.1-qa1`** / `18066576792`, `67,689,172` B, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`)
+**Historical QA baseline (`main` @ `c6d5a7c`):** [`v1.4.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) — [**Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) (`67,196,648` B, SHA-256 `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555`, stable QA cert `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc`)
 **SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**
-**QA Signing:** **5 `QA_*` secrets configured** (`QA_CERT_SHA256 = 589a65cb…a7dc`, QA sideload only — **never** for Google Play).
-**Production Release AAB:** **SKIPPED (enforced signing gate)** — `RELEASE_STORE_*` production upload secrets are not configured. Debug/QA keys are never substituted for production.
+**QA Signing:** **Stable QA signing verified for v1.4.2** (`QA_CERT_SHA256 = 589a65cb…a7dc`, QA sideload only — **never** for Google Play).
+**Production Release AAB:** **SKIPPED** — production environment configuration and signing execution not verified. Debug/QA keys are never substituted for production.
 **Parity Registry:** [widget-parity-manifest.json](registry/widget-parity-manifest.json) (`34` Java widgets ported + `custom_builder` = **`35` Kotlin widgets**)
 
 ---
@@ -19,7 +20,7 @@
 - **Full Matrix + Upgrade CI [`#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260):** **PASS** (also PR [`#52333600995`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333600995) PASS, Push [`#52333589939`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333589939) PASS).
 - **Build & Static Checks:** **`96/96` Android unit tests**, **`14/14` Python tests** (`7/7` `test_glascend_brand.py` + `7/7` `test_verify_qa_apk.py`), **`201` lint warnings / `0` errors** (`SmallSp` 65, `HardcodedText` 57, `UnusedResources` 45, `NestedWeights` 11, `GradleDependency` 10, `ModifierParameter` 9, `IconXmlAndPng` 2, `DiscouragedApi` 1, `ObsoleteSdkInt` 1), **`35` merged providers**, `application-label:'Glascend'`, `ACCESS_FINE_LOCATION` absent, **`zipalign -c -P 16 4 and native ELF: OK`**, `Stable QA (fingerprint verified)`.
 - **API 34/35/36 Emulators + Historical Upgrade:** **ALL PASS** — `35/35` receivers, **`BOUND_WIDGET_HOST=PASS`** (`35` bindings, `35` resize updates, `1` duplicate clock), invalid-ID guard closed, **`HISTORICAL_UPGRADE=PASS`** (`v1.4.0` code `8` from `#51980426184` → `v1.4.1` code `9`, same stable QA signer, private-data probe retained), `0` fatals, `0` ANRs, `5/5` PNGs per API (`18065597934` / `18065793858` / `18067525401`).
-- **Remaining:** PR #17 review/merge, visual screenshot inspection (artifact blob host blocked in sandbox VM), physical launcher/TalkBack/mask/themed-icon/16 KB runtime QA, trademark & Play title clearance, hosted privacy policy & support email, Open-Meteo commercial license, Play Billing, and production `.aab` signing secrets.
+- **Remaining after the historical branding QA:** visual screenshot inspection (artifact blob host blocked in sandbox VM), physical launcher/TalkBack/mask/themed-icon/16 KB runtime QA, trademark & Play title clearance, hosted privacy policy & support email, Open-Meteo commercial license, Play Billing, and production `.aab` signing secrets.
 
 ## v1.4.0 verification
 

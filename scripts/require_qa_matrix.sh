@@ -7,6 +7,14 @@ set -euo pipefail
 : "${ANDROID_HOME:?}"
 BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
 CHECKED_OUT_SHA="$(git rev-parse HEAD)"
+[[ "$CHECKED_OUT_SHA" == "$(git rev-parse "$GITHUB_SHA^{commit}")" ]] || {
+  echo "Checked-out source does not match workflow commit" >&2
+  exit 1
+}
+if [[ -n "${QA_EXPECTED_APK_SHA256:-}" && ! "$QA_EXPECTED_APK_SHA256" =~ ^[a-fA-F0-9]{64}$ ]]; then
+  echo "Expected candidate APK SHA-256 is malformed" >&2
+  exit 1
+fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 # No user-controlled URLs or arbitrary repositories. Only successful dispatch
@@ -35,28 +43,35 @@ for run in $RUNS; do
   if [ "${#apks[@]}" -ne 1 ]; then
     continue
   fi
-  if [[ "${REQUIRE_HISTORICAL_UPGRADE:-0}" == 1 ]]; then
-    complete=1
-    for api in 34 35 36; do
-      evidence="$TMP/$run/api-$api"
-      mkdir -p "$evidence"
-      if ! gh run download "$run" -R "$GITHUB_REPOSITORY" -n "glasora-emulator-screenshots-api-$api" -D "$evidence" ||
-         ! grep -Fxq "BASELINE_SHA256_OK ${QA_BASELINE_SHA256,,}" "$evidence/upgrade-identity.log" ||
-         ! grep -Eq '^UPGRADE_IDENTITY_OK [0-9]+ -> [0-9]+$' "$evidence/upgrade-identity.log" ||
-         ! grep -q '^HISTORICAL_UPGRADE=PASS' "$evidence/historical-upgrade.log" ||
-         ! grep -q '^INSTRUMENTATION_CODE: -1' "$evidence/widget-host.log" ||
-         ! grep -q '^INSTRUMENTATION_RESULT: widget_host_rendered=35' "$evidence/widget-host.log" ||
-         ! grep -q '^INSTRUMENTATION_RESULT: widget_host_resized=35' "$evidence/widget-host.log" ||
-         ! grep -q '^INSTRUMENTATION_RESULT: widget_host_duplicate=1' "$evidence/widget-host.log"; then
-        complete=0
-        break
-      fi
-    done
-    [[ "$complete" == 1 ]] || continue
+  APK_SHA256="$(sha256sum "${apks[0]}" | awk '{print $1}')"
+  # Publishing a newly built APK is allowed only when its bytes match those tested.
+  if [[ -n "${QA_EXPECTED_APK_SHA256:-}" &&
+        "$APK_SHA256" != "${QA_EXPECTED_APK_SHA256,,}" ]]; then
+    echo "Run $run tested a different APK digest; skipping." >&2
+    continue
   fi
+  complete=1
+  for api in 34 35 36; do
+    evidence="$TMP/$run/api-$api"
+    mkdir -p "$evidence"
+    args=(--directory "$evidence" --apk-sha256 "$APK_SHA256" --api "$api")
+    if [[ "${REQUIRE_HISTORICAL_UPGRADE:-0}" == 1 ]]; then
+      args+=(--baseline-sha256 "$QA_BASELINE_SHA256")
+    fi
+    if ! gh run download "$run" -R "$GITHUB_REPOSITORY" -n "glasora-emulator-screenshots-api-$api" -D "$evidence" ||
+       ! python3 scripts/verify_qa_evidence.py "${args[@]}"; then
+      complete=0
+      break
+    fi
+  done
+  [[ "$complete" == 1 ]] || continue
   if python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "${apks[0]}" \
       --expected-signer "$QA_CERT_SHA256" --tag "$QA_TAG"; then
-    echo "QA_MATRIX_GATE=PASS (stable-signed APK, API 34/35/36, exact commit, run $run)"
+    if [[ -n "${QA_VERIFIED_APK_OUT:-}" ]]; then
+      cp -- "${apks[0]}" "$QA_VERIFIED_APK_OUT"
+      [[ "$(sha256sum "$QA_VERIFIED_APK_OUT" | awk '{print $1}')" == "$APK_SHA256" ]]
+    fi
+    echo "QA_MATRIX_GATE=PASS (stable-signed APK, API 34/35/36, exact commit, run $run, SHA-256 $APK_SHA256)"
     exit 0
   fi
 done

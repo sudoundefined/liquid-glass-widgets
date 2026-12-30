@@ -24,7 +24,7 @@
             android:layout_width="76dp"
             android:layout_height="76dp"
             android:scaleType="fitCenter"
-            android:contentDescription="Active network status ring" />
+            android:contentDescription="@string/widget_ui_network_ring" />
 
         <TextView
             android:id="@+id/net_label"
@@ -35,6 +35,6 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="10sp"
-            android:text="Tap to refresh" />
+            android:text="@string/widget_ui_tap_refresh" />
     </LinearLayout>
 </FrameLayout>

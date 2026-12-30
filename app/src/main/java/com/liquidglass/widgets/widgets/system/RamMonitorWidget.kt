@@ -30,6 +30,7 @@ class RamMonitorWidget : BaseGlassWidgetProvider() {
         val stats = SystemStatsProvider(context, prefs).getRamStats()
         if (stats.isAvailable) {
             val pct = (stats.usedFraction * 100f).toInt()
+            rv.setContentDescription(R.id.ram_ring, context.getString(R.string.widget_ui_memory_percent, pct))
             val start = if (pct >= 80) Color.parseColor("#FF453A") else Color.parseColor("#0A84FF")
             val end = if (pct >= 80) Color.parseColor("#FF9F0A") else Color.parseColor("#30D158")
             rv.setImageViewBitmap(
@@ -42,6 +43,7 @@ class RamMonitorWidget : BaseGlassWidgetProvider() {
                 R.id.ram_ring,
                 CanvasGaugeRenderer.renderRing(172, 0f, "—", "RAM", palette.trackColor, palette.trackColor, palette, filledCore = true)
             )
+            rv.setContentDescription(R.id.ram_ring, context.getString(R.string.widget_ui_memory_unavailable))
             rv.setTextViewText(R.id.ram_detail, "Unavailable")
         }
         applyHeaderStyle(rv, R.id.ram_title, "Memory", palette)

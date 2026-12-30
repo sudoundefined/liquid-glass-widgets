@@ -62,8 +62,9 @@
                         android:background="@drawable/bg_glass_pill"
                         android:gravity="center"
                         android:paddingVertical="4dp"
-                        android:text="−250"
-                        android:textSize="10sp" />
+                        android:text="@string/widget_ui_water_minus_symbol"
+                        android:textSize="10sp"
+            android:contentDescription="@string/widget_ui_water_sub" />
                     <TextView
                         android:id="@+id/wh_plus"
                         style="@style/Widget.GlassText.Medium"
@@ -74,8 +75,9 @@
                         android:background="@drawable/bg_glass_pill"
                         android:gravity="center"
                         android:paddingVertical="4dp"
-                        android:text="+250"
-                        android:textSize="10sp" />
+                        android:text="@string/widget_ui_water_plus_symbol"
+                        android:textSize="10sp"
+            android:contentDescription="@string/widget_ui_water_add" />
                 </LinearLayout>
             </LinearLayout>
     </LinearLayout>

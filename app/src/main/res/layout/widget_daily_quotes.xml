@@ -30,7 +30,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="DAILY QUOTE" />
+                android:text="@string/widget_ui_daily_quote" />
             <TextView
                 android:id="@+id/dq_shuffle"
                 style="@style/Widget.GlassMark"
@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="serif"
                 android:textSize="22sp"
-                android:text="“" />
+                android:text="@string/widget_ui_quote_mark" />
         </LinearLayout>
 
         <TextView

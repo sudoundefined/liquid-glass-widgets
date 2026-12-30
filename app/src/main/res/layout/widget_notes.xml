@@ -24,7 +24,7 @@
             style="@style/Widget.GlassLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="GLASS NOTE" />
+            android:text="@string/widget_ui_note" />
 
         <TextView
             android:id="@+id/note_body"
@@ -44,7 +44,7 @@
             style="@style/Widget.GlassCaption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tap for next note"
+            android:text="@string/widget_ui_next_note"
             android:textSize="10sp" />
     </LinearLayout>
 </FrameLayout>

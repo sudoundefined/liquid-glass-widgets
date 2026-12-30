@@ -1,9 +1,9 @@
-# Glascend `v1.4.2` — Google Play Store Launch Checklist
+# Glascend `v1.4.3` — Google Play Store Launch Checklist
 
-> **Previous QA baseline:** PR #17 merged; v1.4.1-qa1 is published. v1.4.2 is an unbuilt source candidate. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
 **Working Brand:** Glascend (`Glascend: Glass Widgets`) — **pending owner approval & trademark clearance**
-**Package ID:** `com.liquidglass.widgets` · **Candidate Version:** `1.4.2` (`versionCode = 10`, source only) · **Target SDK:** `36` (Android 16) · **Previous v1.4.1 16 KB ZIP/ELF:** **PASS ([CI `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260))**
+**Package ID:** `com.liquidglass.widgets` · **Candidate Version:** `1.4.3` (code 11, source only) · **Target SDK:** `36` (Android 16) · **Previous v1.4.2 16 KB ZIP/ELF:** **PASS ([CI #52737577687](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52737577687))**; runtime 16 KB pending
 
 ---
 
@@ -30,7 +30,7 @@
   - [x] Ads / Analytics / Accounts: None.
   - [x] Encryption in transit: Yes (`usesCleartextTraffic="false"`).
 - [ ] **Health Apps Declaration:** Select **Activity & Fitness** (on-device `TYPE_STEP_COUNTER` & manual Water/Habit tracker; `4-7-8 Breathing` is a non-medical visual cue; **Health Connect NOT used**).
-- [ ] **Content Rating & Target Audience:** Complete IARC questionnaire (13+ / General Audience, no ads, no IAP in `v1.4.2` candidate).
+- [ ] **Content Rating & Target Audience:** Complete IARC questionnaire (13+ / General Audience, no ads, no live IAP in source candidate).
 - [ ] **App Access Instructions:** Explain no login required; all optional permissions can be skipped (verified manual city search works without location).
 
 ## C. Store Assets

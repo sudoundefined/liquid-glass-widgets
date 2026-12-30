@@ -89,6 +89,7 @@
             android:paddingEnd="10dp"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="›" />
+            android:text="@string/widget_ui_stack_next_symbol"
+            android:contentDescription="@string/widget_ui_stack_next" />
     </LinearLayout>
 </FrameLayout>

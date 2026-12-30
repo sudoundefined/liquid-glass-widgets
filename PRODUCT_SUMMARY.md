@@ -1,13 +1,13 @@
-# Glascend — Product Summary (`v1.4.1` PR #17)
+# Glascend — Product Summary
 
-> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
-> **Branding PR #17 (CI & upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
+> **Historical branding PR #17 (merged; CI & upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 > **Tagline:** *Elevate your everyday.*
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.
 > **Play Store Title (planned):** `Glascend: Glass Widgets`
-> **Package ID:** `com.liquidglass.widgets` · **Candidate:** `v1.4.1` (`versionCode = 9`, PR #17 @ `0e0b7c7`) · **Published QA Baseline:** `v1.4.0-qa1` (`c6d5a7c`, `versionCode = 8`)
+> **Package ID:** `com.liquidglass.widgets` · **Source candidate:** `v1.4.3` (code 11) · **Published QA baseline:** `v1.4.2-qa1` (code 10)
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -16,12 +16,13 @@
 
 | Build | Version | Package ID | Size | SHA-256 | Download |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Glascend `v1.4.1` QA Candidate (PR #17 CI)** | `1.4.1` (`code 9`) | `com.liquidglass.widgets` | `67,689,172` B | `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c` | [CI Run `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) → **`Glascend-v1.4.1-qa1`** (`18066576792`, ZIP, stable QA-signed) |
+| **Glascend v1.4.2-qa1 (latest published)** | `1.4.2` (code 10) | `com.liquidglass.widgets` | 67,693,272 B | `06b9a3e6025a5f76afeed821a8277776389d768bc36019e7cc7fb7ce25bb8c05` | [Direct APK](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.2-qa1/Glascend-v1.4.2-qa1.apk) |
+| **Glascend `v1.4.1` QA Candidate (historical PR #17 CI)** | `1.4.1` (`code 9`) | `com.liquidglass.widgets` | `67,689,172` B | `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c` | [CI Run `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) → **`Glascend-v1.4.1-qa1`** (`18066576792`, ZIP, stable QA-signed) |
 | **Glasora `v1.4.0` QA (`main` / `v1.4.0-qa1`)** | `1.4.0` (`code 8`) | `com.liquidglass.widgets` | `67,196,648` B | `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555` | [**Download Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) |
 | **Glasora `v1.3.1` QA (previous)** | `1.3.1` (`v1.3.1-qa1`) | `com.liquidglass.widgets` | `66,950,888` B | `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4` | [**Download Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) |
 
-> **Install note:** Both **`Glascend-v1.4.1-qa1`** and **`Glasora-v1.4.0-qa1`** share the verified stable QA signing cert `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc` (QA sideload only; **not** for Google Play). Upgrading `v1.4.0-qa1` → `v1.4.1` passed `HISTORICAL_UPGRADE=PASS` across API 34, 35, and 36. No production `.aab` has been built because `RELEASE_STORE_*` secrets are not yet configured.
-> **Verification:** `v1.4.1` Matrix + Upgrade CI [`#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) (`96/96` Android tests, `14/14` Python tests, `201` lint warnings / `0` errors, `35` providers, `16 KB` ZIP/ELF OK, API 34/35/36 `BOUND_WIDGET_HOST=PASS` & `HISTORICAL_UPGRADE=PASS`). Screenshots archived in CI (`18065597934` / `18065793858` / `18067525401`; visual inspection pending outside sandbox VM).
+> **Install note:** Both **`Glascend-v1.4.1-qa1`** and **`Glasora-v1.4.0-qa1`** share the verified stable QA signing cert `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc` (QA sideload only; **not** for Google Play). Upgrading `v1.4.0-qa1` → `v1.4.1` passed `HISTORICAL_UPGRADE=PASS` across API 34, 35, and 36. v1.4.2 code 9 → 10 private-file retention also passed; production signing has not been executed/verified.
+> **Historical verification:** `v1.4.1` Matrix + Upgrade CI [`#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) (`96/96` Android tests, `14/14` Python tests, `201` lint warnings / `0` errors, `35` providers, `16 KB` ZIP/ELF OK, API 34/35/36 `BOUND_WIDGET_HOST=PASS` & `HISTORICAL_UPGRADE=PASS`). Screenshots archived in CI (`18065597934` / `18065793858` / `18067525401`; visual inspection pending outside sandbox VM).
 
 ---
 
