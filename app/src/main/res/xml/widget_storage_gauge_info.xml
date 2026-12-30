@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="3600000"
+    android:previewLayout="@layout/picker_storage_gauge"
+    android:previewImage="@drawable/picker_storage_gauge"
     android:initialLayout="@layout/widget_storage_gauge"
     android:description="@string/widget_storage_gauge_desc"
     android:resizeMode="horizontal|vertical"

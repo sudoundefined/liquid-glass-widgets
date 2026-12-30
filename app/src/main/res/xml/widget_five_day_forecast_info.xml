@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_five_day_forecast"
+    android:previewImage="@drawable/picker_five_day_forecast"
     android:initialLayout="@layout/widget_five_day_forecast"
     android:description="@string/widget_five_day_forecast_desc"
     android:resizeMode="horizontal|vertical"

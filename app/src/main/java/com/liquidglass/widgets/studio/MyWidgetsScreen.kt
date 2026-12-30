@@ -112,6 +112,7 @@ fun MyWidgetsScreen(
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(WidgetCategory.ALL) }
     var reloadTick by remember { mutableIntStateOf(0) }
+    RefreshOnResume { reloadTick++ }
 
     // Save picker targets and pending import draft flag across configuration changes and process death.
     // The validated JSON lives in app-private cache storage to avoid Binder TransactionTooLargeException.

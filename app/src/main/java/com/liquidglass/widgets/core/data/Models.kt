@@ -585,7 +585,8 @@ data class BatteryAccessory(
     val levelPct: Int?,
     val isCharging: Boolean = false,
     val isPhone: Boolean = false,
-    val isAvailable: Boolean = levelPct != null
+    val isAvailable: Boolean = levelPct != null,
+    val power: PhonePower = PhonePower.UNKNOWN
 )
 
 data class StorageStats(

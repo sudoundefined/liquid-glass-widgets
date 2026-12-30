@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/picker_daily_quotes"
+    android:previewImage="@drawable/picker_daily_quotes"
     android:initialLayout="@layout/widget_daily_quotes"
     android:description="@string/widget_daily_quotes_desc"
     android:resizeMode="horizontal|vertical"

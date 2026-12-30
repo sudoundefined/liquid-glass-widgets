@@ -18,7 +18,7 @@ class EvidenceTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.write("qa-identity.log", f"CANDIDATE_SHA256={APK}\nDEVICE_API=34\nCOMPLETE_EMULATOR_QA=PASS\n")
         self.write("runtime-page-size.log", "RUNTIME_PAGE_SIZE=4096\n")
-        self.write("widget-host.log", """INSTRUMENTATION_RESULT: widget_host_rendered=35
+        self.write("widget-host.log", """INSTRUMENTATION_RESULT: widget_host_previews=35\nINSTRUMENTATION_RESULT: widget_host_rendered=35
 INSTRUMENTATION_RESULT: widget_host_resized=35
 INSTRUMENTATION_RESULT: widget_host_duplicate=1
 INSTRUMENTATION_CODE: -1
@@ -65,6 +65,10 @@ INSTRUMENTATION_CODE: -1
 
     def test_conflicting_completion(self):
         self.change("qa-identity.log", "COMPLETE_EMULATOR_QA=PASS", "COMPLETE_EMULATOR_QA=PASS\nCOMPLETE_EMULATOR_QA=FAIL")
+        self.rejects()
+
+    def test_missing_preview_rejects_matrix(self):
+        self.change("widget-host.log", "widget_host_previews=35", "widget_host_previews=34")
         self.rejects()
 
     def test_prefix_counter_not_exact(self):

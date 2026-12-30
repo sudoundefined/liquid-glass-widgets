@@ -34,6 +34,7 @@ def verify(directory, apk_sha, api, baseline_sha=None):
     host = directory / "widget-host.log"
     for prefix, expected in (
         ("INSTRUMENTATION_CODE:", "-1"),
+        ("INSTRUMENTATION_RESULT: widget_host_previews=", "35"),
         ("INSTRUMENTATION_RESULT: widget_host_rendered=", "35"),
         ("INSTRUMENTATION_RESULT: widget_host_resized=", "35"),
         ("INSTRUMENTATION_RESULT: widget_host_duplicate=", "1"),

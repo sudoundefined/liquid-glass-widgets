@@ -32,6 +32,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
     private static final long UPDATE_TIMEOUT_MS = 20_000L;
     private static final String TAG = "GlasoraHostSmoke";
     private int rendered = 0;
+    private int previews = 0;
     private int resized = 0;
     private int duplicate = 0;
     private final List<Integer> allocated = new ArrayList<>();
@@ -72,6 +73,18 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                 float density = context.getResources().getDisplayMetrics().density;
                 int width = Math.max(110, Math.round(info.minWidth / density));
                 int height = Math.max(56, Math.round(info.minHeight / density));
+                int previewLayout = com.liquidglass.widgets.core.data.WidgetPickerPreview.layout(
+                        Class.forName(info.provider.getClassName(), false, context.getClassLoader()));
+                require(info.previewImage != 0 && previewLayout != 0, "Missing preview " + info.provider);
+                runOnMainSync(() -> {
+                    View view = new RemoteViews(context.getPackageName(), previewLayout)
+                            .apply(context, new android.widget.FrameLayout(context));
+                    require(view instanceof android.widget.ImageView
+                            && ((android.widget.ImageView) view).getDrawable() != null,
+                            "Empty pin preview for " + info.provider);
+                    require(info.loadPreviewImage(context, 0) != null, "Missing gallery image " + info.provider);
+                });
+                previews++;
                 Bound first = bind(host, manager, context, info, width, height);
                 try {
                     awaitUpdate(first, 0, width, height);
@@ -129,6 +142,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                     result.putString("widget_host_cleanup_error", Log.getStackTraceString(error));
                 }
             }
+            result.putInt("widget_host_previews", previews);
             result.putInt("widget_host_rendered", rendered);
             result.putInt("widget_host_resized", resized);
             result.putInt("widget_host_duplicate", duplicate);

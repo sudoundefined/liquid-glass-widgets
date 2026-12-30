@@ -116,7 +116,9 @@ fun WidgetDetailScreen(
     }
 
     val activeWall = remember(selectedWallKey) { ProceduralWallpaperGenerator.findByKey(selectedWallKey) }
-    val installedIds = remember(entry.providerClass) {
+    var refreshId by remember(entry.providerClass) { mutableStateOf(0) }
+    RefreshOnResume { refreshId++ }
+    val installedIds = remember(entry.providerClass, refreshId) {
         runCatching {
             AppWidgetManager.getInstance(context)
                 .getAppWidgetIds(ComponentName(context, entry.providerClass))
@@ -374,11 +376,12 @@ fun WidgetDetailScreen(
                 StudioCard {
                     Text(entry.title, style = MaterialTheme.typography.headlineSmall, color = c.ink)
                     Text(entry.subtitle, style = MaterialTheme.typography.bodyMedium, color = c.sub)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
-                        item { StudioChip(label = entry.category.label, selected = true, onClick = {}) }
-                        item { StudioChip(label = entry.permissionNote, selected = false, onClick = {}) }
-                        item { StudioChip(label = entry.dataSourceNote, selected = false, onClick = {}) }
-                    }
+                    Text(
+                        listOf(entry.category.label, entry.permissionNote, entry.dataSourceNote).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
+
                 }
             }
 

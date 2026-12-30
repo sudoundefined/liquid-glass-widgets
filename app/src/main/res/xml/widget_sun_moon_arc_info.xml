@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_sun_moon_arc"
+    android:previewImage="@drawable/picker_sun_moon_arc"
     android:initialLayout="@layout/widget_sun_moon_arc"
     android:description="@string/widget_sun_moon_arc_desc"
     android:resizeMode="horizontal|vertical"
