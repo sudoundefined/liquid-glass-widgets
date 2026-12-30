@@ -1,4 +1,4 @@
-# Google Play Store Listing & Asset Specs — Glascend (`v1.4.1 candidate`)
+# Google Play Store Listing & Asset Specs — Glascend (`v1.4.2 candidate`)
 
 > **Brand Notice:** Working brand **"Glascend"** / **"Glascend: Glass Widgets"** is **pending owner approval** and pre-release trademark / Play Store title availability checks (IP India, USPTO, EUIPO, WIPO — Classes 9 & 42).
 > **Monetization Status:** `Glascend Pro` paid features are **disabled** (`LocalPreviewBillingBridge`, `isPlayBillingConnected = false`) until Open-Meteo commercial licensing and Google Play Billing are resolved.
@@ -12,7 +12,7 @@
 - **Tagline:** `Elevate your everyday.`
 - **Category:** Personalization
 - **Contains Ads:** No
-- **In-App Purchases:** No *(paid features disabled in `v1.4.1 candidate`)*
+- **In-App Purchases:** No *(paid features disabled in `v1.4.2 candidate`)*
 
 ### Full Description
 

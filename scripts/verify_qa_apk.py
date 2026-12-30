@@ -109,6 +109,7 @@ def main():
             previous = inspect(args.baseline, args.build_tools)
             verify_upgrade(previous, candidate, args.baseline_sha256, expected)
             print(f"UPGRADE_IDENTITY_OK {previous[1][1]} -> {candidate[1][1]}")
+            print(f"BASELINE_SHA256_OK {normalize_fingerprint(args.baseline_sha256)}")
         print(f"QA_CERT_OK {candidate[0]}")
         print(f"APK_IDENTITY_OK {candidate[1][0]} {candidate[1][1]} {candidate[1][2]}")
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:

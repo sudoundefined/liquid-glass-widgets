@@ -1,5 +1,12 @@
 # Glascend — Changelog
 
+## `v1.4.2` — Production readiness & quality assurance (unreleased)
+
+- Separates protected production candidate signing from stable QA signing; independently pins upload certificate, validates every bundle payload entry, and rejects QA/debug certificates.
+- Requires exact-commit API 34–36 widget-host and historical QA evidence before an AAB artifact; adds release manifest, bundletool and ELF gates and explicit true-16-KB runtime option.
+- Adds About & Privacy, configurable public support contact and policy URL, accessible accordion states, and removes raw weather failures and diagnostic side effects.
+- Adds synthetic signing, manifest and DataStore comparison tests. Android CI, real device UX and production signing remain unverified.
+
 ## `v1.4.1` — Glascend branding (PR #17, CI & upgrade verified; release tag pending)
 
 - New public name (**Glascend** / **Glascend: Glass Widgets**), tagline (**Elevate your everyday.**), supplied faceted-prism launcher/round/monochrome/Quick Settings tile/Play Store icons, splash (`#101827`), Smart Stack label, default strings, diagnostics, `User-Agent`, Pro label, and store/documentation updates (`84` changed paths from `Glascend-v1.4.1-branding.patch`, SHA-256 `fb7303f1da5b8ce11f35c353297691be41e39401883240215b39bd4f437b3835`).

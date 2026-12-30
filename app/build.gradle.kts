@@ -1,3 +1,6 @@
+import java.io.File
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -9,13 +12,26 @@ android {
     namespace = "com.liquidglass.widgets"
     compileSdk = 36
 
+    // Public configuration only; never put API credentials in BuildConfig.
+    val privacyPolicyUrl = System.getenv("PRIVACY_POLICY_URL").orEmpty()
+    val supportEmail = System.getenv("SUPPORT_EMAIL").orEmpty()
+    val validPolicyUrl = runCatching {
+        val uri = URI(privacyPolicyUrl)
+        uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null &&
+            uri.fragment == null && uri.query == null && privacyPolicyUrl.all { it.code in 33..126 && it != '"' && it != '\\' }
+    }.getOrDefault(false)
+    val validSupportEmail = supportEmail.matches(Regex("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"))
+    fun publicString(value: String) = "\"" + value + "\""
+
     defaultConfig {
         applicationId = "com.liquidglass.widgets"
         minSdk = 34
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.1"
+        versionCode = 10
+        versionName = "1.4.2"
 
+        buildConfigField("String", "PRIVACY_POLICY_URL", publicString(if (validPolicyUrl) privacyPolicyUrl else ""))
+        buildConfigField("String", "SUPPORT_EMAIL", publicString(if (validSupportEmail) supportEmail else ""))
         testInstrumentationRunner = "com.liquidglass.widgets.qa.WidgetHostSmokeInstrumentation"
         vectorDrawables {
             useSupportLibrary = true
@@ -86,13 +102,22 @@ android {
     gradle.taskGraph.whenReady {
         val runsReleaseBuild = allTasks.any { task ->
             val n = task.name.lowercase()
-            n.contains("assemblerelease") || n.contains("bundlerelease")
+            n.contains("assemblerelease") || n.contains("bundlerelease") || n in setOf("assemblerelease", "bundlerelease", "packagerelease",
+                "packagereleasebundle", "signreleasebundle", "validatesigningrelease")
         }
-        if (runsReleaseBuild && !hasValidReleaseSigning) {
-            throw GradleException(
-                "Release signing credentials are missing or RELEASE_STORE_FILE does not exist. " +
-                    "Set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD."
-            )
+        if (runsReleaseBuild) {
+            if (!hasValidReleaseSigning) {
+                throw GradleException("Valid production signing credentials are required for release builds.")
+            }
+            // The same independently pinned certificate guard protects local and CI builds.
+            if (!validPolicyUrl || !validSupportEmail) {
+                throw GradleException("Production requires a public HTTPS privacy policy URL and a real support email.")
+            }
+            val javaExecutable = File(System.getProperty("java.home"), "bin/java")
+            val guard = rootProject.file("scripts/VerifyReleaseSigner.java")
+            val result = ProcessBuilder(javaExecutable.absolutePath, guard.absolutePath, "keystore")
+                .inheritIO().start().waitFor()
+            if (result != 0) throw GradleException("Production signer verification failed.")
         }
     }
 

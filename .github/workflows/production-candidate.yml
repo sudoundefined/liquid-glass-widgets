@@ -1,0 +1,179 @@
+name: Glascend production candidate (artifact only)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  production-candidate:
+    # No PR/fork/feature-branch key access. Stable tags must be on main.
+    if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))
+    runs-on: ubuntu-latest
+    environment: production-signing
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify trusted ref and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VERSION="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+            [[ "$GITHUB_REF_NAME" == "v$VERSION" && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          elif [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+      - name: Run release guard and repository tests
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Require exact-commit stable QA and historical upgrade matrix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_CERT_SHA256: ${{ secrets.QA_CERT_SHA256 }}
+          REQUIRE_HISTORICAL_UPGRADE: "1"
+          QA_BASELINE_SHA256: ${{ vars.PRODUCTION_BASELINE_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          export QA_TAG="v${VERSION}-qa1"
+          bash scripts/require_qa_matrix.sh
+      - name: Fetch pinned bundletool (no signing secrets)
+        env:
+          BUNDLETOOL_SHA256: ${{ vars.BUNDLETOOL_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUNDLETOOL_SHA256" =~ ^[a-fA-F0-9]{64}$ ]] || {
+            echo "Configure the reviewed SHA-256 of bundletool-all-1.18.2.jar in BUNDLETOOL_SHA256."
+            exit 1
+          }
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+            https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar \
+            -o "$RUNNER_TEMP/bundletool.jar"
+          printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+      - name: Verify bundled fonts and license files
+        run: |
+          test -s app/src/main/res/font/manrope_variable.ttf
+          test -s app/src/main/res/font/roboto_flex_variable.ttf
+          test -s app/src/main/assets/licenses/MANROPE_OFL.txt
+          test -s app/src/main/assets/licenses/ROBOTOFLEX_OFL.txt
+      - name: Cache Robolectric runtime jar
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-14-10818077-i7
+
+      - name: Pre-warm Robolectric runtime jar (mirror with retries)
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="14-robolectric-10818077-i7"
+          DEST="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$VER"
+          JAR="$DEST/android-all-instrumented-$VER.jar"
+          POM="$DEST/android-all-instrumented-$VER.pom"
+          if [ ! -s "$JAR" ] || [ ! -s "$POM" ]; then
+            mkdir -p "$DEST"
+            BASE="org/robolectric/android-all-instrumented/$VER/android-all-instrumented-$VER"
+            for MIRROR in \
+              "https://maven-central.storage-download.googleapis.com/maven2" \
+              "https://repo.maven.apache.org/maven2"; do
+              echo "Fetching Robolectric from $MIRROR..."
+              if curl -fsSL --retry 4 --retry-delay 3 --retry-all-errors "$MIRROR/$BASE.pom" -o "$POM" && \
+                 curl -fsSL --retry 4 --retry-delay 3 --retry-all-errors "$MIRROR/$BASE.jar" -o "$JAR"; then
+                echo "ROBOLECTRIC_PREWARM=OK ($MIRROR)"
+                break
+              fi
+              rm -f "$POM" "$JAR"
+            done
+          else
+            echo "ROBOLECTRIC_CACHE=HIT"
+          fi
+
+      - name: Check public privacy notice and support configuration
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PRIVACY_POLICY_URL" == https://* && -n "$SUPPORT_EMAIL" ]]
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 2 \
+            --max-time 40 --max-filesize 1048576 "$PRIVACY_POLICY_URL" -o "$RUNNER_TEMP/privacy-policy"
+          grep -Fiq Glascend "$RUNNER_TEMP/privacy-policy"
+          grep -Fiq -- "$SUPPORT_EMAIL" "$RUNNER_TEMP/privacy-policy"
+      - name: Run Android release tests and lint without private signing material
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+        run: gradle --no-daemon testReleaseUnitTest lintRelease
+      - name: Build minified, production-signed bundle
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_CERT_SHA256: ${{ secrets.RELEASE_CERT_SHA256 }}
+          QA_CERT_SHA256: ${{ secrets.QA_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${RELEASE_KEYSTORE_B64:?Production upload keystore required}"
+          export RELEASE_STORE_FILE="$RUNNER_TEMP/glascend-production.keystore"
+          trap 'rm -f "$RELEASE_STORE_FILE"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$RELEASE_STORE_FILE"
+          unset RELEASE_KEYSTORE_B64
+          java scripts/VerifyReleaseSigner.java keystore
+          gradle --no-daemon bundleRelease
+      - name: Validate signed bundle and manifest
+        env:
+          RELEASE_CERT_SHA256: ${{ secrets.RELEASE_CERT_SHA256 }}
+          QA_CERT_SHA256: ${{ secrets.QA_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          java scripts/VerifyReleaseSigner.java bundle "$AAB"
+          python3 scripts/verify_elf_16k.py "$AAB"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$AAB"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump config --bundle="$AAB" > "$RUNNER_TEMP/bundle-config.txt"
+          # AABs are not installable ZIP-aligned APKs; check bundle APK alignment configuration.
+          if unzip -Z1 "$AAB" | grep -E '/lib/.*\.so$' > /dev/null; then
+            grep -F PAGE_ALIGNMENT_16K "$RUNNER_TEMP/bundle-config.txt"
+          fi
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB" --module=base > "$RUNNER_TEMP/release-manifest.xml"
+          python3 scripts/verify_release_manifest.py "$RUNNER_TEMP/release-manifest.xml"
+          (cd "$(dirname "$AAB")" && sha256sum "$(basename "$AAB")" > "$(basename "$AAB").sha256")
+      - name: Upload validated candidate (no publication)
+        uses: actions/upload-artifact@v4
+        with:
+          name: glascend-production-candidate
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/bundle/release/app-release.aab.sha256
+          if-no-files-found: error
+      - name: Remove production key material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/glascend-production.keystore"

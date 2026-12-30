@@ -14,6 +14,12 @@ trap 'rm -rf "$TMP"' EXIT
 RUNS="$(gh api -X GET --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/android-ci.yml/runs" \
   -f head_sha="$CHECKED_OUT_SHA" -f event=workflow_dispatch -f status=success -f per_page=100 \
   --jq '.workflow_runs[].id')"
+if [[ "${REQUIRE_HISTORICAL_UPGRADE:-0}" == 1 ]]; then
+  [[ "${QA_BASELINE_SHA256:-}" =~ ^[a-fA-F0-9]{64}$ ]] || {
+    echo "Production requires the independently verified historical QA APK SHA-256." >&2
+    exit 1
+  }
+fi
 for run in $RUNS; do
   JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
     --jq '.jobs[] | select(.conclusion == "success") | .name')"
@@ -28,6 +34,25 @@ for run in $RUNS; do
   mapfile -t apks < <(find "$TMP/$run" -type f -name '*.apk')
   if [ "${#apks[@]}" -ne 1 ]; then
     continue
+  fi
+  if [[ "${REQUIRE_HISTORICAL_UPGRADE:-0}" == 1 ]]; then
+    complete=1
+    for api in 34 35 36; do
+      evidence="$TMP/$run/api-$api"
+      mkdir -p "$evidence"
+      if ! gh run download "$run" -R "$GITHUB_REPOSITORY" -n "glasora-emulator-screenshots-api-$api" -D "$evidence" ||
+         ! grep -Fxq "BASELINE_SHA256_OK ${QA_BASELINE_SHA256,,}" "$evidence/upgrade-identity.log" ||
+         ! grep -Eq '^UPGRADE_IDENTITY_OK [0-9]+ -> [0-9]+$' "$evidence/upgrade-identity.log" ||
+         ! grep -q '^HISTORICAL_UPGRADE=PASS' "$evidence/historical-upgrade.log" ||
+         ! grep -q '^INSTRUMENTATION_CODE: -1' "$evidence/widget-host.log" ||
+         ! grep -q '^INSTRUMENTATION_RESULT: widget_host_rendered=35' "$evidence/widget-host.log" ||
+         ! grep -q '^INSTRUMENTATION_RESULT: widget_host_resized=35' "$evidence/widget-host.log" ||
+         ! grep -q '^INSTRUMENTATION_RESULT: widget_host_duplicate=1' "$evidence/widget-host.log"; then
+        complete=0
+        break
+      fi
+    done
+    [[ "$complete" == 1 ]] || continue
   fi
   if python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "${apks[0]}" \
       --expected-signer "$QA_CERT_SHA256" --tag "$QA_TAG"; then

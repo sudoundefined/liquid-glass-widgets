@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -306,13 +307,14 @@ class WeatherRepository(
                 isGpsResolved = false
             )
         }.getOrElse { err ->
+            if (err is CancellationException) throw err
             if (existingCache != null && existingCache.hasData && existingCache.locationKey == locationKey) {
-                existingCache.copy(lastError = err.message ?: "Offline")
+                existingCache.copy(lastError = "Offline — showing cached reading")
             } else {
                 WeatherSnapshot(
                     cityName = cityName,
                     updatedAtMs = 0L,
-                    lastError = err.message ?: "Offline",
+                    lastError = "Weather unavailable",
                     locationKey = locationKey,
                     resolvedLat = lat,
                     resolvedLon = lon
@@ -455,13 +457,14 @@ class WeatherRepository(
             if (prefs.getUnitsConfig().samePrimaryLocation(units)) prefs.saveWeatherCache(snapshot)
             snapshot
         }.getOrElse { err ->
+            if (err is CancellationException) throw err
             val failed = if (cached.hasData && cached.locationKey == locKey) {
-                cached.copy(lastError = err.message ?: "Offline")
+                cached.copy(lastError = "Offline — showing cached reading")
             } else {
                 WeatherSnapshot(
                     cityName = label,
                     updatedAtMs = 0L,
-                    lastError = err.message ?: "Offline",
+                    lastError = "Weather unavailable",
                     locationKey = locKey
                 )
             }

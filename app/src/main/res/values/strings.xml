@@ -86,4 +86,13 @@
     <string name="widget_city_compare_desc">Side-by-side weather for your primary and second city</string>
     <string name="widget_custom_builder">Custom Card</string>
     <string name="widget_custom_builder_desc">Build your own glass widget card with clock, weather, battery, or text</string>
+    <string name="settings_about_privacy">About &amp; Privacy</string>
+    <string name="settings_about_version">Glascend %1$s · Privacy and support</string>
+    <string name="settings_privacy_summary">No account, ads or developer analytics. Widget content stays on your device unless you choose to export or share it. Weather, city search and currency requests go directly to external providers over HTTPS; those providers receive request details and network metadata. Optional permissions are controlled in Settings.</string>
+    <string name="settings_privacy_policy">Read the privacy policy</string>
+    <string name="settings_privacy_unconfigured">The full online privacy policy is not configured for this QA build.</string>
+    <string name="settings_privacy_link_error">No app is available to open this link.</string>
+    <string name="settings_support">Contact support</string>
+    <string name="settings_expanded">Expanded</string>
+    <string name="settings_collapsed">Collapsed</string>
 </resources>

@@ -1,5 +1,7 @@
 # Glascend — Brand guidelines (candidate)
 
+> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+
 **App name:** Glascend · **Play Store:** Glascend: Glass Widgets · **Tagline:** Elevate your everyday.
 
 Privacy-first native Android home-screen personalization studio. Use the user-supplied faceted prism as the visual identity; never stretch, recolor, or add rounded corners to the Play Store square. Keep the wordmark legible.

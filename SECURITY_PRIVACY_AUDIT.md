@@ -1,5 +1,7 @@
 # Glasora `v1.3.2` — Security & Privacy Audit
 
+> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+
 **Audit Date:** 2026-12-26  
 **Branch / Scope:** `stabilize/v1.3.2-p0-p1` (`com.liquidglass.widgets`, `versionName = "1.3.2"`, `versionCode = 6`, `minSdk = 34`, `compileSdk = 36`, `targetSdk = 36`, `35` widget providers, **`zipalign -c -P 16 4` & native ELF verified**)  
 **`v1.4.0` Status Note:** Merged permissions remained unchanged (`12` runtime/install + `1` internal, zero `ACCESS_FINE_LOCATION`, zero `QUERY_ALL_PACKAGES`) in `v1.4.0` (`main` @ `1926ade`, CI `#51965230472`); see [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md).
