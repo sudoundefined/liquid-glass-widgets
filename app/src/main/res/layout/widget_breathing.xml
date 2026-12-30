@@ -24,7 +24,7 @@
             android:layout_width="78dp"
             android:layout_height="78dp"
             android:scaleType="fitCenter"
-            android:contentDescription="4-7-8 breathing phase ring" />
+            android:contentDescription="@string/widget_ui_breathing_ring" />
 
         <TextView
             android:id="@+id/br_title"
@@ -35,6 +35,6 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="10sp"
-            android:text="4-7-8 Calm · Tap" />
+            android:text="@string/widget_ui_breathing_prompt" />
     </LinearLayout>
 </FrameLayout>

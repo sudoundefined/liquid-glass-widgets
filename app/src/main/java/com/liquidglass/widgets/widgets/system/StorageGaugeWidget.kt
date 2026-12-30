@@ -31,6 +31,7 @@ class StorageGaugeWidget : BaseGlassWidgetProvider() {
         val stats = SystemStatsProvider(context, prefs).getStorageStats()
         if (stats.isAvailable) {
             val pct = (stats.usedFraction * 100f).toInt()
+            rv.setContentDescription(R.id.st_ring, context.getString(R.string.widget_ui_storage_percent, pct))
             rv.setImageViewBitmap(
                 R.id.st_ring,
                 CanvasGaugeRenderer.renderRing(
@@ -47,6 +48,7 @@ class StorageGaugeWidget : BaseGlassWidgetProvider() {
                     palette.trackColor, palette.trackColor, palette, filledCore = true
                 )
             )
+            rv.setContentDescription(R.id.st_ring, context.getString(R.string.widget_ui_storage_unavailable))
             rv.setTextViewText(R.id.st_detail, "Unavailable")
         }
         applyHeaderStyle(rv, R.id.st_title, "Storage", palette)

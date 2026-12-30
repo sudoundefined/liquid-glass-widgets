@@ -1,13 +1,21 @@
 # Glascend — Changelog
 
-## `v1.4.2` — Production readiness & quality assurance (unreleased)
+## `v1.4.3` — QA evidence and widget accessibility (source candidate)
+
+- Publishes verified exact-commit matrix APK bytes rather than a potentially different tag rebuild; verifies per-API artifact identity, completion, runtime page size and exact widget counts.
+- Extracts 57 literal widget layout strings, adds spoken action labels and selected dynamic bitmap descriptions, removes misleading initial AQI/media defaults and masks unavailable UV/AQI values.
+- Preserves all 35 widget providers, permissions, package and brand. Android CI, lint, device and production QA pending.
+
+## `v1.4.2` — Production readiness & quality assurance (QA released 2026-12-30)
+
+- [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1), main `27b62a3`, version code 10: [matrix #52736113567](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52736113567) and [build #52737577687](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52737577687). 96 Android tests, 38 Python tests, 201 lint warnings / 0 errors, 35 actual widget binds and resizes per API, historical 9 → 10 marker retained; 4096-byte runtime pages on all three emulators. Production AAB not verified.
 
 - Separates protected production candidate signing from stable QA signing; independently pins upload certificate, validates every bundle payload entry, and rejects QA/debug certificates.
 - Requires exact-commit API 34–36 widget-host and historical QA evidence before an AAB artifact; adds release manifest, bundletool and ELF gates and explicit true-16-KB runtime option.
 - Adds About & Privacy, configurable public support contact and policy URL, accessible accordion states, and removes raw weather failures and diagnostic side effects.
-- Adds synthetic signing, manifest and DataStore comparison tests. Android CI, real device UX and production signing remain unverified.
+- Adds synthetic signing, manifest and DataStore comparison tests. On-device preference retention, real-device UX and production signing remain unverified.
 
-## `v1.4.1` — Glascend branding (PR #17, CI & upgrade verified; release tag pending)
+## `v1.4.1` — Glascend branding (PR #17 merged; historical QA release published)
 
 - New public name (**Glascend** / **Glascend: Glass Widgets**), tagline (**Elevate your everyday.**), supplied faceted-prism launcher/round/monochrome/Quick Settings tile/Play Store icons, splash (`#101827`), Smart Stack label, default strings, diagnostics, `User-Agent`, Pro label, and store/documentation updates (`84` changed paths from `Glascend-v1.4.1-branding.patch`, SHA-256 `fb7303f1da5b8ce11f35c353297691be41e39401883240215b39bd4f437b3835`).
 - Same package (`com.liquidglass.widgets`), all `35` provider classes, permissions (`ACCESS_FINE_LOCATION` absent), DataStore preferences, `glasora-widget-profile` schema, `glasora://pin/` URI, `glasora_pro_annual` / `glasora_pro_lifetime` SKU IDs, and signing gates. No new dependencies.

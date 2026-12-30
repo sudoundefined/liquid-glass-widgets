@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher initial labels and accessible widget actions. -->
+    <string name="widget_ui_add">+Add</string>
+    <string name="widget_ui_agenda">AGENDA</string>
+    <string name="widget_ui_air_quality">AIR QUALITY</string>
+    <string name="widget_ui_aqi_unavailable">Air quality index unavailable</string>
+    <string name="widget_ui_aqi_unknown">Unavailable</string>
+    <string name="widget_ui_aqi_value">US air quality index: %1$d</string>
+    <string name="widget_ui_battery_charging">%1$s: %2$d%% battery, charging</string>
+    <string name="widget_ui_battery_percent">%1$s: %2$d%% battery</string>
+    <string name="widget_ui_battery_unavailable">%1$s: battery level unavailable</string>
+    <string name="widget_ui_break">Break</string>
+    <string name="widget_ui_breathing_exhale">Exhale</string>
+    <string name="widget_ui_breathing_hold">Hold</string>
+    <string name="widget_ui_breathing_inhale">Inhale</string>
+    <string name="widget_ui_breathing_phase">%1$s, %2$d seconds. Tap to advance.</string>
+    <string name="widget_ui_breathing_prompt">4-7-8 Calm · Tap</string>
+    <string name="widget_ui_breathing_ring">4-7-8 breathing phase ring</string>
+    <string name="widget_ui_calc_add">Add</string>
+    <string name="widget_ui_calc_clear">Clear calculator</string>
+    <string name="widget_ui_calc_decimal">Decimal point</string>
+    <string name="widget_ui_calc_delete">Delete last digit</string>
+    <string name="widget_ui_calc_divide">Divide</string>
+    <string name="widget_ui_calc_equals">Equals</string>
+    <string name="widget_ui_calc_multiply">Multiply</string>
+    <string name="widget_ui_calc_percent">Percent</string>
+    <string name="widget_ui_calc_sign">Change sign</string>
+    <string name="widget_ui_calc_subtract">Subtract</string>
+    <string name="widget_ui_calculator">CALCULATOR</string>
+    <string name="widget_ui_camera">Camera</string>
+    <string name="widget_ui_daily_expense">DAILY EXPENSE</string>
+    <string name="widget_ui_daily_quote">DAILY QUOTE</string>
+    <string name="widget_ui_data_usage">DATA USAGE</string>
+    <string name="widget_ui_expense_empty" translatable="false">—</string>
+    <string name="widget_ui_expense_ring">Daily expense budget ring</string>
+    <string name="widget_ui_media_active_hint">Tap controls or open music app</string>
+    <string name="widget_ui_media_header">MEDIA CONTROLS</string>
+    <string name="widget_ui_media_hint">Playback controls</string>
+    <string name="widget_ui_media_idle_hint">Play, pause or skip</string>
+    <string name="widget_ui_media_next">Next track</string>
+    <string name="widget_ui_media_next_symbol" translatable="false">⏭</string>
+    <string name="widget_ui_media_play">Play or pause</string>
+    <string name="widget_ui_media_play_symbol" translatable="false">⏯</string>
+    <string name="widget_ui_media_prev">Previous track</string>
+    <string name="widget_ui_media_prev_symbol" translatable="false">⏮</string>
+    <string name="widget_ui_media_title">Media Controls</string>
+    <string name="widget_ui_memory_percent">Memory used: %1$d%%</string>
+    <string name="widget_ui_memory_unavailable">Memory usage unavailable</string>
+    <string name="widget_ui_network_ring">Active network status ring</string>
+    <string name="widget_ui_network_status">Network status: %1$s</string>
+    <string name="widget_ui_next_note">Tap for next note</string>
+    <string name="widget_ui_note">GLASS NOTE</string>
+    <string name="widget_ui_phone">Phone</string>
+    <string name="widget_ui_playing">Audio Playing</string>
+    <string name="widget_ui_pomodoro">POMODORO FOCUS</string>
+    <string name="widget_ui_pomodoro_default" translatable="false">25:00</string>
+    <string name="widget_ui_primary_city">Primary city</string>
+    <string name="widget_ui_quote_mark" translatable="false">“</string>
+    <string name="widget_ui_rain_empty">No rain data yet</string>
+    <string name="widget_ui_rain_header">RAIN FORECAST</string>
+    <string name="widget_ui_rain_percent">Highest probability of rain in forecast: %1$d%%</string>
+    <string name="widget_ui_rain_prompt">Tap to load hourly forecast</string>
+    <string name="widget_ui_rain_ring">Rain probability ring</string>
+    <string name="widget_ui_rain_unavailable">Rain probability unavailable</string>
+    <string name="widget_ui_reset">Reset</string>
+    <string name="widget_ui_second_city">2nd city</string>
+    <string name="widget_ui_set_in_settings">Set in Settings</string>
+    <string name="widget_ui_stack_next">Next widget in stack</string>
+    <string name="widget_ui_stack_next_symbol" translatable="false">›</string>
+    <string name="widget_ui_stack_position">Slide %1$d of %2$d</string>
+    <string name="widget_ui_start">Start</string>
+    <string name="widget_ui_steps">STEPS TODAY</string>
+    <string name="widget_ui_storage_percent">Storage used: %1$d%%</string>
+    <string name="widget_ui_storage_unavailable">Storage usage unavailable</string>
+    <string name="widget_ui_studio">Studio</string>
+    <string name="widget_ui_swap">⇄ Swap</string>
+    <string name="widget_ui_swap_action">Swap conversion direction</string>
+    <string name="widget_ui_tap_refresh">Tap to refresh</string>
+    <string name="widget_ui_tasks">TASKS</string>
+    <string name="widget_ui_time">TIME</string>
+    <string name="widget_ui_today">Today</string>
+    <string name="widget_ui_unavailable_mark" translatable="false">—</string>
+    <string name="widget_ui_uv_unavailable">UV index unavailable</string>
+    <string name="widget_ui_uv_value">UV index: %1$s</string>
+    <string name="widget_ui_water_add">Add 250 milliliters</string>
+    <string name="widget_ui_water_habit_done">%1$s, completed today</string>
+    <string name="widget_ui_water_habit_pending">%1$s, not completed today</string>
+    <string name="widget_ui_water_minus_symbol" translatable="false">−250</string>
+    <string name="widget_ui_water_plus_symbol" translatable="false">+250</string>
+    <string name="widget_ui_water_sub">Remove 250 milliliters</string>
+    <string name="widget_ui_web">Web</string>
+    <string name="widget_ui_world_clock">WORLD CLOCK</string>
+    <string name="widget_ui_world_clock_initial">Cities</string>
+    <string name="widget_ui_zero" translatable="false">0</string>
+</resources>

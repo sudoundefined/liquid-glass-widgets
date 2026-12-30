@@ -47,6 +47,13 @@ class BreathingWidget : BaseGlassWidgetProvider() {
                 palette = palette
             )
         )
+        val accessiblePhase = listOf(
+            R.string.widget_ui_breathing_inhale, R.string.widget_ui_breathing_hold, R.string.widget_ui_breathing_exhale
+        )[ph]
+        rv.setContentDescription(
+            R.id.br_ring,
+            context.getString(R.string.widget_ui_breathing_phase, context.getString(accessiblePhase), intArrayOf(4, 7, 8)[ph])
+        )
         val cycleSuffix = if (state.completedCycles > 0) " · ${state.completedCycles} done" else " · Tap"
         rv.setTextViewText(R.id.br_title, "4-7-8 Calm$cycleSuffix")
         rv.setTextColor(R.id.br_title, palette.secondaryText)

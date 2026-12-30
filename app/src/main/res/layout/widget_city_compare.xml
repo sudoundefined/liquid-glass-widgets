@@ -36,7 +36,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textSize="11sp"
-                android:text="Primary city" />
+                android:text="@string/widget_ui_primary_city" />
 
             <TextView
                 android:id="@+id/cc_temp_a"
@@ -44,7 +44,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="28sp"
-                android:text="—" />
+                android:text="@string/widget_ui_unavailable_mark" />
 
             <TextView
                 android:id="@+id/cc_cond_a"
@@ -54,7 +54,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textSize="10sp"
-                android:text="Tap to refresh" />
+                android:text="@string/widget_ui_tap_refresh" />
         </LinearLayout>
 
         <LinearLayout
@@ -73,7 +73,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textSize="11sp"
-                android:text="2nd city" />
+                android:text="@string/widget_ui_second_city" />
 
             <TextView
                 android:id="@+id/cc_temp_b"
@@ -81,7 +81,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="28sp"
-                android:text="—" />
+                android:text="@string/widget_ui_unavailable_mark" />
 
             <TextView
                 android:id="@+id/cc_cond_b"
@@ -91,7 +91,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textSize="10sp"
-                android:text="Set in Settings" />
+                android:text="@string/widget_ui_set_in_settings" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

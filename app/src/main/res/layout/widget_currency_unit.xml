@@ -39,8 +39,9 @@
                 android:background="@drawable/bg_glass_pill"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:text="⇄ Swap"
-                android:textSize="10sp" />
+                android:text="@string/widget_ui_swap"
+                android:textSize="10sp"
+            android:contentDescription="@string/widget_ui_swap_action" />
         </LinearLayout>
         <TextView
             android:id="@+id/cu_from"

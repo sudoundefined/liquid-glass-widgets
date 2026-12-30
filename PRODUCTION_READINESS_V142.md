@@ -1,5 +1,7 @@
 # GLASCEND v1.4.2 — Production Readiness & Quality Assurance
 
+> **Update 2026-12-30:** v1.4.2-qa1 is now published and main CI/upgrade evidence is verified. This document records original handoff status; use [QUALITY_HANDOFF_V143.md](QUALITY_HANDOFF_V143.md) for current evidence and next release inputs.
+
 **Status:** Source candidate, not a release. Prepared 28 December 2026 against
 `main` @ `a104874af88d55ae2a1bfb745f6a45e904e7d57a`. Package
 `com.liquidglass.widgets`, version 1.4.2 / code 10, min SDK 34 / target SDK 36.

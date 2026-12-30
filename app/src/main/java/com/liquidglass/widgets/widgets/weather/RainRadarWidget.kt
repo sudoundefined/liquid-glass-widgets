@@ -47,6 +47,11 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
                 palette = palette
             )
         )
+        rv.setContentDescription(
+            R.id.rain_ring,
+            if (hasHourly && maxRain != null) context.getString(R.string.widget_ui_rain_percent, maxRain)
+            else context.getString(R.string.widget_ui_rain_unavailable)
+        )
         rv.setTextViewText(R.id.rain_kicker, "RAIN FORECAST · $cityHeader")
         rv.setTextColor(R.id.rain_kicker, palette.accentColor)
 

@@ -4,6 +4,8 @@ ARTIFACTS="${1:?Candidate artifacts directory required}"
 TEST_ARTIFACTS="${2:?Test APK artifacts directory required}"
 OUT="${3:-/tmp/emu-screenshots}"
 mkdir -p "$OUT"
+# Never retain a PASS identity from a prior invocation that failed.
+rm -f "$OUT/qa-identity.log"
 PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
 [[ "$PAGE_SIZE" =~ ^[0-9]+$ && "$PAGE_SIZE" -gt 0 ]]
 echo "RUNTIME_PAGE_SIZE=$PAGE_SIZE" | tee "$OUT/runtime-page-size.log"
@@ -21,6 +23,9 @@ single_apk() {
   printf '%s\n' "${matches[0]}"
 }
 APK="$(single_apk "$ARTIFACTS")"
+CANDIDATE_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+DEVICE_API="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+[[ "$CANDIDATE_SHA256" =~ ^[a-f0-9]{64}$ && "$DEVICE_API" =~ ^[0-9]+$ ]]
 TEST_APK="$(single_apk "$TEST_ARTIFACTS")"
 if [ -n "${QA_BASELINE_RUN_ID:-}" ]; then
   OLD="$(single_apk /tmp/historical-artifacts)"
@@ -55,3 +60,6 @@ if grep -E 'FATAL EXCEPTION|ANR in com.liquidglass.widgets' "$OUT/widget-host-lo
 fi
 echo "- Runtime page size: $PAGE_SIZE bytes (16 KB runtime only if 16384)" >> /tmp/emu-summary.md
 echo "- Complete emulator QA: **PASS**" >> /tmp/emu-summary.md
+# Only written after all checks pass; seal the exact input binary and device API.
+printf 'CANDIDATE_SHA256=%s\nDEVICE_API=%s\nCOMPLETE_EMULATOR_QA=PASS\n' \
+  "$CANDIDATE_SHA256" "$DEVICE_API" > "$OUT/qa-identity.log"

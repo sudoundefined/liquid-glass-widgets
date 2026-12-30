@@ -73,6 +73,7 @@ class NetworkSpeedWidget : BaseGlassWidgetProvider() {
                 palette = palette
             )
         )
+        rv.setContentDescription(R.id.net_ring, context.getString(R.string.widget_ui_network_status, netType))
         rv.setTextViewText(R.id.net_label, labelText)
         rv.setTextColor(R.id.net_label, palette.secondaryText)
         rv.setOnClickPendingIntent(

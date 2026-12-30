@@ -30,7 +30,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="TIME" />
+                android:text="@string/widget_ui_time" />
             <TextView
                 android:id="@+id/clock_alarm"
                 style="@style/Widget.GlassMark"

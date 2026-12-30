@@ -1,15 +1,23 @@
-# Glascend (formerly Glasora) — Product Management Roadmap (Updated 2026-12-28)
+# Glascend (formerly Glasora) — Product Management Roadmap (Updated 2026-12-30)
 
-> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
-> **Branding PR #17 (CI & upgrade verified; pending review/merge):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
+> **Historical branding PR #17 (merged; CI & upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 **Brand Identity:** **Glascend** (`Glascend: Glass Widgets`) · *"Elevate your everyday."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)
-**Canonical Production App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, `v1.4.1` PR #17 @ `0e0b7c7`, `versionCode = 9`, API 34–36, **`35` widgets frozen**)
+**Canonical App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, v1.4.3 source candidate, code 11, API 34–36, **35 widgets frozen**)
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)
-**Progression:** `v1.3.1` (`8c3b826`, `5`) → `v1.3.2` (`17561e0`, `6`) → `v1.3.3` (`9191859`, `7`) → `v1.4.0` (`c6d5a7c`, `8`, `v1.4.0-qa1` published) → **`v1.4.1` (PR #17 @ `0e0b7c7`, `9`, CI + upgrade verified)**
+**Progression:** `v1.3.1` (`8c3b826`, `5`) → `v1.3.2` (`17561e0`, `6`) → `v1.3.3` (`9191859`, `7`) → `v1.4.0` (`c6d5a7c`, `8`, `v1.4.0-qa1` published) → `v1.4.1` (code 9) → `v1.4.2-qa1` (code 10, published) → **v1.4.3 (code 11, source candidate)**
 
-## `v1.4.1` — Glascend branding (PR #17 @ `0e0b7c7`, pending review/merge)
+## v1.4.3 quality milestone (source candidate)
+
+- P0: publish only the exact digest-tested QA artifact from a successful exact-commit matrix.
+- P1: localize initial RemoteViews labels and expose key glyph controls / bitmap values to accessibility services.
+- P1: rerun build and actual widget-host matrix with v1.4.2 historical baseline; physical QA and true 16 KB runtime remain release gates.
+- P2: remaining runtime localization, small text/contrast checks, layout/profile expansion after baseline QA.
+- Store gates remain owner decisions; no live billing or production publication in this patch.
+
+## `v1.4.1` — Historical Glascend branding (PR #17 merged)
 
 | Priority | Item | Current Status |
 |---|---|---|

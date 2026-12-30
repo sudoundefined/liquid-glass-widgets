@@ -419,8 +419,11 @@ jobs:
           OUT="/tmp/Glascend-${TAG}.apk"
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "$SRC" --expected-signer "$QA_CERT_SHA256" --tag "$TAG"
+          # Publish the binary that was actually installed and tested, not a
+          # second build (which may differ in archive metadata).
+          export QA_VERIFIED_APK_OUT="$OUT"
           bash scripts/require_qa_matrix.sh
-          cp "$SRC" "$OUT"
+          python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "$OUT" --expected-signer "$QA_CERT_SHA256" --tag "$TAG"
           SIZE=$(stat -c %s "$OUT")
           SHA=$(sha256sum "$OUT" | awk '{print $1}')
           cat > /tmp/release-notes.md <<EOF
@@ -434,6 +437,7 @@ jobs:
           - **Widgets:** 35 native providers verified in merged manifest
           - **Fonts:** Manrope & Roboto Flex variable fonts (SIL OFL 1.1) bound & bundled
           - **Signing:** Stable QA certificate (fingerprint verified; **QA sideload only, not for Google Play**)
+          - **QA evidence:** Exact APK SHA-256 matched successful API 34/35/36 emulator artifacts for this commit.
           EOF
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite its APK or metadata."

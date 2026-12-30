@@ -28,7 +28,7 @@
             android:gravity="center"
             android:background="@drawable/bg_glass_pill"
             android:layout_marginEnd="6dp"
-            android:text="Phone" />
+            android:text="@string/widget_ui_phone" />
 
         <TextView
             android:id="@+id/sc_2"
@@ -39,7 +39,7 @@
             android:gravity="center"
             android:background="@drawable/bg_glass_pill"
             android:layout_marginEnd="6dp"
-            android:text="Camera" />
+            android:text="@string/widget_ui_camera" />
 
         <TextView
             android:id="@+id/sc_3"
@@ -50,7 +50,7 @@
             android:gravity="center"
             android:background="@drawable/bg_glass_pill"
             android:layout_marginEnd="6dp"
-            android:text="Web" />
+            android:text="@string/widget_ui_web" />
 
         <TextView
             android:id="@+id/sc_4"
@@ -60,6 +60,6 @@
             android:layout_weight="1"
             android:gravity="center"
             android:background="@drawable/bg_glass_pill"
-            android:text="Studio" />
+            android:text="@string/widget_ui_studio" />
     </LinearLayout>
 </FrameLayout>

@@ -1,6 +1,6 @@
 # Glasora `v1.3.2` — Regression Test Matrix
 
-> **Current status:** v1.4.2 (code 10) is a source-only quality candidate based on main after the merged v1.4.1 branding release. v1.4.1-qa1 is the published historical QA baseline; older PR, candidate and CI statements below are historical, not v1.4.2 results. See [production readiness](PRODUCTION_READINESS_V142.md).
+> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
 
 **Historical baseline branch:** `stabilize/v1.3.2-p0-p1` (`com.liquidglass.widgets`, `versionCode = 6`, `versionName = "1.3.2"`, merged into `main` in PR #12)
 **Automated Layers:** JUnit / Robolectric Unit Tests (**`80/80` PASS**, `#51942104596`) · Android Lint (`194` warnings, `0` errors) · Strict APK / 16 KB ELF Verification · API 34/35/36 Emulator QA Smoke Matrix (`#51942481035`, **ALL PASS**)  

@@ -43,13 +43,13 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="DATA USAGE" />
+                    android:text="@string/widget_ui_data_usage" />
                 <TextView
                     android:id="@+id/du_badge"
                     style="@style/Widget.GlassMark"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Today" />
+                    android:text="@string/widget_ui_today" />
             </LinearLayout>
             <TextView
                 android:id="@+id/du_wifi"

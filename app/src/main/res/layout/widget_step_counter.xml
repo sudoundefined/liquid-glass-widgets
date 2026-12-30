@@ -30,7 +30,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="STEPS TODAY" />
+                android:text="@string/widget_ui_steps" />
             <TextView
                 android:id="@+id/step_pct"
                 style="@style/Widget.GlassMark"

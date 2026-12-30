@@ -34,7 +34,8 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
         val city = snap.cityName.ifBlank { units.cityName }
         applyHeaderStyle(rv, R.id.ua_title, "Air quality · $city · ${snap.status().shortBadge}", palette)
 
-        val aqiVal = snap.usAqi
+        val aqiVal = if (snap.hasData) snap.usAqi else null
+        val uvVal = if (snap.hasData) snap.uvIndex else null
         val (aqiLabel, aqiColor) = when {
             !snap.hasData || aqiVal == null -> "Unavailable" to palette.secondaryText
             aqiVal <= 50 -> "Good" to Color.parseColor("#6EE4B1")
@@ -45,13 +46,13 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.ua_level, aqiLabel)
         rv.setTextColor(R.id.ua_level, aqiColor)
 
-        val uvFrac = snap.uvIndex?.let { (it / 11.0).toFloat() } ?: 0f
+        val uvFrac = uvVal?.let { (it / 11.0).toFloat() } ?: 0f
         val aqiFrac = if (aqiVal != null) (aqiVal / 200.0).toFloat() else 0f
 
         rv.setImageViewBitmap(
             R.id.ua_ring_uv,
             CanvasGaugeRenderer.renderRing(
-                156, uvFrac, snap.uvIndex?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "—", "UV",
+                156, uvFrac, uvVal?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "—", "UV",
                 Color.parseColor("#FFD371"), Color.parseColor("#FF9F0A"), palette, filledCore = true
             )
         )
@@ -61,6 +62,16 @@ class UvAqiWidget : BaseGlassWidgetProvider() {
                 156, aqiFrac, aqiVal?.toString() ?: "—", "AQI",
                 aqiColor, palette.accentColor, palette, filledCore = true
             )
+        )
+        rv.setContentDescription(
+            R.id.ua_ring_uv,
+            uvVal?.let { context.getString(R.string.widget_ui_uv_value, String.format(java.util.Locale.getDefault(), "%.0f", it)) }
+                ?: context.getString(R.string.widget_ui_uv_unavailable)
+        )
+        rv.setContentDescription(
+            R.id.ua_ring_aqi,
+            aqiVal?.let { context.getString(R.string.widget_ui_aqi_value, it) }
+                ?: context.getString(R.string.widget_ui_aqi_unavailable)
         )
         rv.setViewVisibility(R.id.ua_aqi_scale, if (aqiVal == null) android.view.View.INVISIBLE else android.view.View.VISIBLE)
         rv.setImageViewBitmap(

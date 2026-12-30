@@ -41,6 +41,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
 
         val dots = deck.indices.joinToString(" ") { if (it == idx) "●" else "○" }
         rv.setTextViewText(R.id.stk_dots, dots)
+        rv.setContentDescription(R.id.stk_dots, context.getString(R.string.widget_ui_stack_position, idx + 1, deck.size))
         rv.setTextColor(R.id.stk_dots, palette.tertiaryText)
         rv.setTextColor(R.id.stk_kicker, palette.accentColor)
         rv.setTextColor(R.id.stk_primary, palette.primaryText)

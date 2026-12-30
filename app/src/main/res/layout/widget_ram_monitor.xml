@@ -33,7 +33,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginVertical="4dp"
             android:scaleType="fitCenter"
-            android:importantForAccessibility="no" />
+            android:importantForAccessibility="yes" />
         <TextView
             android:id="@+id/ram_detail"
             style="@style/Widget.GlassText.Medium"

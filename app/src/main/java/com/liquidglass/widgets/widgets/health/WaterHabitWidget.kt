@@ -39,6 +39,10 @@ class WaterHabitWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.wh_amount, "${state.consumedMl} / ${state.goalMl} ml")
         rv.setTextColor(R.id.wh_amount, palette.primaryText)
         rv.setTextViewText(R.id.wh_habit, if (state.habitDoneToday) "✓ ${state.habitTitle}" else "○ ${state.habitTitle}")
+        rv.setContentDescription(
+            R.id.wh_habit,
+            context.getString(if (state.habitDoneToday) R.string.widget_ui_water_habit_done else R.string.widget_ui_water_habit_pending, state.habitTitle)
+        )
         rv.setTextColor(R.id.wh_habit, if (state.habitDoneToday) Color.parseColor("#30D158") else palette.secondaryText)
         rv.setTextColor(R.id.wh_minus, palette.primaryText)
         rv.setTextColor(R.id.wh_plus, palette.accentColor)
