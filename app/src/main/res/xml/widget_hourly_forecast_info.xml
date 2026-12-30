@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_hourly_forecast"
+    android:previewImage="@drawable/picker_hourly_forecast"
     android:initialLayout="@layout/widget_hourly_forecast"
     android:description="@string/widget_hourly_forecast_desc"
     android:resizeMode="horizontal|vertical"

@@ -1,11 +1,21 @@
 package com.liquidglass.widgets.studio
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.heightIn
+import com.liquidglass.widgets.core.data.OnboardingChoices
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.liquidglass.widgets.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,7 +78,6 @@ import com.liquidglass.widgets.studio.components.StudioCard
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
-import com.liquidglass.widgets.studio.components.StudioSegmentedControl
 import com.liquidglass.widgets.studio.components.StudioSliderRow
 import com.liquidglass.widgets.studio.components.StudioSwitchRow
 import com.liquidglass.widgets.studio.components.rememberReducedMotion
@@ -79,15 +88,19 @@ import com.liquidglass.widgets.core.data.WidgetRegistry
 fun OnboardingScreen(
     glassConfig: GlassStyleConfig,
     uiPrefs: StudioUiPrefs,
-    onUpdateGlass: (GlassStyleConfig) -> Unit,
-    onUpdatePrefs: (StudioUiPrefs) -> Unit,
+    choices: OnboardingChoices,
+    onChoices: (OnboardingChoices) -> Unit,
     onFinish: () -> Unit,
-    onPinFirstWidget: (Class<*>, String) -> Unit = { _, _ -> },
+    onPinFirstWidget: (Class<*>, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
-    var fullTour by remember { mutableIntStateOf(0) } // 0 = 3-step quick start, 1 = optional 7-step tour
-    var step by remember { mutableIntStateOf(0) }
+    var fullTour by rememberSaveable { mutableIntStateOf(0) } // 0 = 3-step quick start, 1 = optional 7-step tour
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    fun back() {
+        if (step > 0) step-- else fullTour = 0
+    }
+    BackHandler(enabled = step > 0 || fullTour == 1) { back() }
     val totalSteps = if (fullTour == 1) 7 else 3
     val activeWall = remember(glassConfig.proceduralWallpaperId) {
         ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
@@ -112,14 +125,15 @@ fun OnboardingScreen(
                 color = c.sub
             )
             Text(
-                text = if (step == totalSteps - 1) "Complete" else "Skip setup",
+                text = if (step == totalSteps - 1) "Finish" else "Skip setup",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = c.mint,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onFinish)
-                    .padding(horizontal = 6.dp, vertical = 8.dp)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 6.dp, vertical = 14.dp)
             )
         }
 
@@ -177,7 +191,7 @@ fun OnboardingScreen(
                                     wallKey = activeWall.collectionKey,
                                     lightBackdrop = activeWall.isLight,
                                     glassConfig = glassConfig,
-                                    onUpdateGlass = onUpdateGlass
+                                    onUpdateGlass = { onChoices(choices.copy(material = it.glassMaterial, opacity = it.opacity)) }
                                 )
                                 StudioGhostButton(
                                     text = "Explore Glascend (7-step tour)",
@@ -188,12 +202,9 @@ fun OnboardingScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
-                            1 -> QuickFirstWidgetStep(
-                                wallKey = activeWall.collectionKey,
-                                lightBackdrop = activeWall.isLight,
-                                onPinWidget = onPinFirstWidget
-                            )
+                            1 -> QuickFirstWidgetStep(onPinWidget = onPinFirstWidget)
                             2 -> ReadyStep(
+                                glassConfig = glassConfig,
                                 wallKey = activeWall.collectionKey,
                                 lightBackdrop = activeWall.isLight,
                                 uiPrefs = uiPrefs
@@ -214,25 +225,24 @@ fun OnboardingScreen(
                                 wallKey = activeWall.collectionKey,
                                 lightBackdrop = activeWall.isLight,
                                 glassConfig = glassConfig,
-                                onUpdateGlass = onUpdateGlass
+                                onUpdateGlass = { onChoices(choices.copy(material = it.glassMaterial, opacity = it.opacity)) }
                             )
                             3 -> ThemesPaletteStep(
                                 selectedKey = activeWall.collectionKey,
                                 lightBackdrop = activeWall.isLight,
                                 onSelectTheme = { key ->
-                                    val preset = ProceduralWallpaperGenerator.findByKey(key)
-                                    onUpdateGlass(glassConfig.copy(proceduralWallpaperId = preset.id, wallpaperUri = null))
-                                    onUpdatePrefs(uiPrefs.copy(appliedThemeKey = preset.collectionKey))
+                                    onChoices(choices.copy(theme = key))
                                 }
                             )
                             4 -> AppearanceStep(
                                 wallKey = activeWall.collectionKey,
                                 lightBackdrop = activeWall.isLight,
                                 uiPrefs = uiPrefs,
-                                onUpdatePrefs = onUpdatePrefs
+                                onUpdatePrefs = { onChoices(choices.copy(appearance = it.appearance, dynamicColor = it.dynamicColor)) }
                             )
                             5 -> PrivacyStep()
                             6 -> ReadyStep(
+                                glassConfig = glassConfig,
                                 wallKey = activeWall.collectionKey,
                                 lightBackdrop = activeWall.isLight,
                                 uiPrefs = uiPrefs
@@ -254,21 +264,19 @@ fun OnboardingScreen(
         ) {
             if (step > 0 || fullTour == 1) {
                 StudioGhostButton(
-                    text = "←",
+                    text = "Back",
                     minHeight = 48.dp,
                     cornerRadius = 20.dp,
-                    onClick = {
-                        if (step > 0) step -= 1
-                        else fullTour = 0
-                    },
-                    modifier = Modifier.width(56.dp)
+                    onClick = { back() },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.width(76.dp)
                 )
             }
             StudioPrimaryButton(
                 text = when {
-                    step == totalSteps - 1 -> "Open dashboard →"
-                    step == 0 && fullTour == 0 -> "Pick first widget →"
-                    else -> "Continue →"
+                    step == totalSteps - 1 -> "Open dashboard"
+                    step == 0 && fullTour == 0 -> "Choose a widget"
+                    else -> "Continue"
                 },
                 minHeight = 48.dp,
                 cornerRadius = 20.dp,
@@ -283,35 +291,34 @@ fun OnboardingScreen(
 
 @Composable
 private fun QuickFirstWidgetStep(
-    wallKey: String,
-    lightBackdrop: Boolean,
     onPinWidget: (Class<*>, String) -> Unit
 ) {
     val c = LocalStudioColors.current
-    val starterIds = listOf("digital_pill", "analog_clock", "current_weather")
-    val starters = remember { starterIds.mapNotNull { WidgetRegistry.resolveByIdOrAlias(it) } }
+    val starters = remember {
+        listOf(
+            "digital_pill" to R.drawable.picker_digital_pill_clock,
+            "analog_clock" to R.drawable.picker_analog_clock,
+            "current_weather" to R.drawable.picker_current_weather
+        ).mapNotNull { (id, art) -> WidgetRegistry.resolveByIdOrAlias(id)?.let { it to art } }
+    }
     Text(
         text = "Place your first widget",
         style = MaterialTheme.typography.headlineSmall,
         color = c.ink
     )
     Text(
-        text = "Tap Add to open the launcher placement prompt, or long-press your home screen anytime. No permissions required for clocks.",
+        text = "Choose Add to confirm placement on your home screen, or Continue to decide later.",
         style = MaterialTheme.typography.bodyMedium,
         color = c.sub
     )
-    MeshWallpaperSurface(
-        wallpaperKey = wallKey,
-        cornerRadius = 22.dp,
-        contentPadding = PaddingValues(16.dp),
-        previewWidth = 520,
-        previewHeight = 200
-    ) {
-        GlassClockWidgetPreview(lightBackdrop = lightBackdrop)
-    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        starters.forEach { entry ->
+        starters.forEach { (entry, artwork) ->
             StudioCard {
+                Image(
+                    painter = painterResource(artwork),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth().height(80.dp)
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -322,8 +329,9 @@ private fun QuickFirstWidgetStep(
                         Text("${entry.sizeLabel} · ${entry.permissionNote}", style = MaterialTheme.typography.bodySmall, color = c.sub)
                     }
                     StudioPrimaryButton(
-                        text = "+ Add",
-                        minHeight = 36.dp,
+                        text = "Add",
+                        modifier = Modifier.semantics { contentDescription = "Add ${entry.title} to home screen" },
+                        minHeight = 48.dp,
                         cornerRadius = 12.dp,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         onClick = { onPinWidget(entry.providerClass, entry.id) }
@@ -424,11 +432,11 @@ private fun GlassMaterialsStep(
     onUpdateGlass: (GlassStyleConfig) -> Unit
 ) {
     val c = LocalStudioColors.current
-    val opacityPct = (glassConfig.opacity * 100f).toInt().coerceIn(10, 85)
+    val opacityPct = (glassConfig.opacity * 100f).roundToInt().coerceIn(10, 85)
 
-    Text("Make the glass\nyour own.", style = MaterialTheme.typography.displayLarge, color = c.ink)
+    Text("Choose your glass", style = MaterialTheme.typography.headlineMedium, color = c.ink)
     Text(
-        "Shape the way light, color and depth interact with your wallpaper.",
+        "Pick a material and adjust the opacity to preview your first widget.",
         style = MaterialTheme.typography.bodyMedium,
         color = c.sub
     )
@@ -464,7 +472,7 @@ private fun GlassMaterialsStep(
         StudioSliderRow(
             label = "Opacity",
             valueText = "$opacityPct%",
-            value = opacityPct.toFloat(),
+            value = (glassConfig.opacity * 100f).coerceIn(10f, 85f),
             valueRange = 10f..85f,
             onValueChange = { onUpdateGlass(glassConfig.copy(opacity = it / 100f)) }
         )
@@ -604,15 +612,6 @@ private fun AppearanceStep(
         }
     }
 
-    StudioSegmentedControl(
-        options = AppAppearance.entries.map { it.label },
-        selected = uiPrefs.appearance.label,
-        onSelect = { label ->
-            val picked = AppAppearance.entries.firstOrNull { it.label == label } ?: AppAppearance.SYSTEM
-            onUpdatePrefs(uiPrefs.copy(appearance = picked))
-        }
-    )
-
     StudioCard {
         StudioSwitchRow(
             title = "Dynamic color",
@@ -698,9 +697,12 @@ private fun PrivacyPointRow(icon: ImageVector, title: String, subtitle: String) 
 }
 
 @Composable
-private fun ReadyStep(wallKey: String, lightBackdrop: Boolean, uiPrefs: StudioUiPrefs) {
+private fun ReadyStep(glassConfig: GlassStyleConfig, wallKey: String, lightBackdrop: Boolean, uiPrefs: StudioUiPrefs) {
     val c = LocalStudioColors.current
-    HeroWidgetCluster(wallKey = wallKey, lightBackdrop = lightBackdrop)
+    HeroWidgetCluster(
+        wallKey, lightBackdrop, opacityPercent = (glassConfig.opacity * 100).toInt(),
+        blurDp = glassConfig.blurRadiusPx.toInt(), material = glassConfig.glassMaterial
+    )
     Text("You’re ready\nto make it yours.", style = MaterialTheme.typography.displayLarge, color = c.ink)
     Text(
         "Explore your widgets, design your glass in Studio, and personalize your home screen.",

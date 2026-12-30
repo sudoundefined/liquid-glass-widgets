@@ -72,7 +72,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                         CanvasGaugeRenderer.renderRing(144, pct / 100f, "$pct%", if (bat.isCharging) "CHG" else "BAT", c1, palette.accentColor, palette)
                     )
                     rv.setTextViewText(R.id.stk_primary, "${bat.name} · $pct%")
-                    rv.setTextViewText(R.id.stk_secondary, if (bat.isCharging) "Charging now" else "On battery")
+                    rv.setTextViewText(R.id.stk_secondary, context.getString(bat.power.label))
                 } else {
                     rv.setImageViewBitmap(
                         R.id.stk_visual,

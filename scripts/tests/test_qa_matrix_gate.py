@@ -34,7 +34,7 @@ class GateTest(unittest.TestCase):
             d.mkdir()
             (d / "qa-identity.log").write_text(f"CANDIDATE_SHA256={self.digest}\nDEVICE_API={api}\nCOMPLETE_EMULATOR_QA=PASS\n")
             (d / "runtime-page-size.log").write_text("RUNTIME_PAGE_SIZE=4096\n")
-            (d / "widget-host.log").write_text("INSTRUMENTATION_RESULT: widget_host_rendered=35\nINSTRUMENTATION_RESULT: widget_host_resized=35\nINSTRUMENTATION_RESULT: widget_host_duplicate=1\nINSTRUMENTATION_CODE: -1\n")
+            (d / "widget-host.log").write_text("INSTRUMENTATION_RESULT: widget_host_previews=35\nINSTRUMENTATION_RESULT: widget_host_rendered=35\nINSTRUMENTATION_RESULT: widget_host_resized=35\nINSTRUMENTATION_RESULT: widget_host_duplicate=1\nINSTRUMENTATION_CODE: -1\n")
         self.tool("bin/gh", """#!/bin/bash
 set -eu
 if [[ "$1" == api ]]; then

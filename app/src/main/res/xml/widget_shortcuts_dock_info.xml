@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/picker_shortcuts_dock"
+    android:previewImage="@drawable/picker_shortcuts_dock"
     android:initialLayout="@layout/widget_shortcuts_dock"
     android:description="@string/widget_shortcuts_dock_desc"
     android:resizeMode="horizontal|vertical"

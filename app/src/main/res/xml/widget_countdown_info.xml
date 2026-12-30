@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="3600000"
+    android:previewLayout="@layout/picker_countdown"
+    android:previewImage="@drawable/picker_countdown"
     android:initialLayout="@layout/widget_countdown"
     android:description="@string/widget_countdown_desc"
     android:resizeMode="horizontal|vertical"

@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_data_usage"
+    android:previewImage="@drawable/picker_data_usage"
     android:initialLayout="@layout/widget_data_usage"
     android:description="@string/widget_data_usage_desc"
     android:resizeMode="horizontal|vertical"

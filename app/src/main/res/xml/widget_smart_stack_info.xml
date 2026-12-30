@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/picker_smart_stack"
+    android:previewImage="@drawable/picker_smart_stack"
     android:initialLayout="@layout/widget_smart_stack"
     android:description="@string/widget_smart_stack_desc"
     android:resizeMode="horizontal|vertical"

@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/picker_quick_toggles"
+    android:previewImage="@drawable/picker_quick_toggles"
     android:initialLayout="@layout/widget_quick_toggles"
     android:description="@string/widget_quick_toggles_desc"
     android:resizeMode="horizontal|vertical"

@@ -156,6 +156,7 @@ object SyncWorkers {
     }
 
     private fun scheduleWithPrefs(context: Context, ui: StudioUiPrefs, replace: Boolean) {
+        BatteryUpdates.reconcile(context)
         val intervalMin = effectiveIntervalMinutes(ui.refreshMinutes, ui.batterySaver)
         val policy = if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
 

@@ -102,10 +102,7 @@ class WidgetPinReceiver : BroadcastReceiver() {
                     }
                 }
 
-                val current = prefs.getUiPrefs()
-                if (actualIds != current.addedWidgetIds) {
-                    prefs.saveUiPrefs(current.copy(addedWidgetIds = actualIds))
-                }
+                prefs.updateAddedWidgets(actualIds)
             } finally {
                 pending.finish()
             }

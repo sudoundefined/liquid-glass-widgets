@@ -30,6 +30,7 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val devices = SystemStatsProvider(context, prefs).getAllBatteryAccessories()
+        val status = context.getString(devices.first().power.label)
         val ringIds = listOf(R.id.bat_ring_1, R.id.bat_ring_2, R.id.bat_ring_3, R.id.bat_ring_4)
         val labelIds = listOf(R.id.bat_lbl_1, R.id.bat_lbl_2, R.id.bat_lbl_3, R.id.bat_lbl_4)
         val slotIds = listOf(R.id.bat_slot_1, R.id.bat_slot_2, R.id.bat_slot_3, R.id.bat_slot_4)
@@ -56,10 +57,12 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
                             startCol, endCol, palette, filledCore = true
                         )
                     )
-                    rv.setContentDescription(ringIds[i], context.getString(
-                        if (d.isCharging) R.string.widget_ui_battery_charging else R.string.widget_ui_battery_percent,
-                        d.name, pct
-                    ))
+                    val description = when {
+                        d.isCharging -> context.getString(R.string.widget_ui_battery_charging, d.name, pct)
+                        d.isPhone -> context.getString(R.string.power_description, pct, status)
+                        else -> context.getString(R.string.widget_ui_battery_percent, d.name, pct)
+                    }
+                    rv.setContentDescription(ringIds[i], description)
                     rv.setTextViewText(labelIds[i], if (d.isCharging) "ϟ ${d.name}" else d.name)
                 } else {
                     rv.setImageViewBitmap(
@@ -69,7 +72,8 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
                             palette.trackColor, palette.trackColor, palette, filledCore = true
                         )
                     )
-                    rv.setContentDescription(ringIds[i], context.getString(R.string.widget_ui_battery_unavailable, d.name))
+                    rv.setContentDescription(ringIds[i], if (d.isPhone) context.getString(R.string.power_missing, status)
+                        else context.getString(R.string.widget_ui_battery_unavailable, d.name))
                     rv.setTextViewText(labelIds[i], "${d.name} · —")
                 }
                 rv.setTextColor(labelIds[i], palette.secondaryText)
@@ -78,7 +82,8 @@ class BatteryRingsWidget : BaseGlassWidgetProvider() {
             }
         }
 
-        applyHeaderStyle(rv, R.id.bat_header, if (devices.size > 1) "Devices Battery" else "Battery", palette)
+        rv.setTextViewText(R.id.bat_header, status)
+        rv.setTextColor(R.id.bat_header, palette.primaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,
             actionPendingIntent(context, WidgetActionReceiver.ACTION_REFRESH_SYSTEM, appWidgetId)

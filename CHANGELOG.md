@@ -1,10 +1,18 @@
 # Glascend — Changelog
 
-## `v1.4.3` — QA evidence and widget accessibility (source candidate)
+## `v1.4.3-hotfix.1` — Setup, permissions and widget fixes (candidate)
+
+- Preview and save onboarding edits, preserve quick setup and tour position, and let users return to an earlier step with system Back.
+- Refresh Android access on resume and separate current status from grant and management actions.
+- Group Settings by task and move diagnostics, preview cache and debug controls into Advanced.
+- Supply individual launcher and pin previews for all 35 providers and validate previews in the Android host smoke test.
+- Refresh active battery consumers and distinguish discharging, charging, full, paused and unknown states.
+
+## `v1.4.3` — QA evidence and widget accessibility (QA published)
 
 - Publishes verified exact-commit matrix APK bytes rather than a potentially different tag rebuild; verifies per-API artifact identity, completion, runtime page size and exact widget counts.
 - Extracts 57 literal widget layout strings, adds spoken action labels and selected dynamic bitmap descriptions, removes misleading initial AQI/media defaults and masks unavailable UV/AQI values.
-- Preserves all 35 widget providers, permissions, package and brand. Android CI, lint, device and production QA pending.
+- Preserves all 35 widget providers, permissions, package and brand. See the [published QA release](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.3-qa1) and [successful emulator matrix](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52752594738).
 
 ## `v1.4.2` — Production readiness & quality assurance (QA released 2026-12-30)
 

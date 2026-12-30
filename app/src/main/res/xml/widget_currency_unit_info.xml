@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="3600000"
+    android:previewLayout="@layout/picker_currency_unit"
+    android:previewImage="@drawable/picker_currency_unit"
     android:initialLayout="@layout/widget_currency_unit"
     android:description="@string/widget_currency_unit_desc"
     android:resizeMode="horizontal|vertical"

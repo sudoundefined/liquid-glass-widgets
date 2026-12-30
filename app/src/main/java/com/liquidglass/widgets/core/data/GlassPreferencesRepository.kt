@@ -132,10 +132,25 @@ class GlassPreferencesRepository(private val context: Context) {
         context.glassDataStore.edit { it[Keys.UI_PREFS] = json.encodeToString(prefsValue) }
     }
 
-    suspend fun markOnboardingDone() {
+    suspend fun updateAddedWidgets(ids: Set<String>) {
         context.glassDataStore.edit { prefs ->
             val current = decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
-            prefs[Keys.UI_PREFS] = json.encodeToString(current.copy(onboardingDone = true))
+            if (current.addedWidgetIds != ids) {
+                prefs[Keys.UI_PREFS] = json.encodeToString(current.copy(addedWidgetIds = ids))
+            }
+        }
+    }
+
+    suspend fun markOnboardingDone() = saveOnboarding(OnboardingChoices(), finish = true)
+
+    /** Pin needs the selected glass before Android can render the first widget. */
+    suspend fun saveOnboarding(choices: OnboardingChoices, finish: Boolean) {
+        context.glassDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.UI_PREFS], StudioUiPrefs())
+            val glass = decode(prefs[Keys.GLASS_CONFIG], GlassStyleConfig())
+            val nextGlass = choices.glass(glass)
+            if (nextGlass != glass) prefs[Keys.GLASS_CONFIG] = json.encodeToString(nextGlass)
+            prefs[Keys.UI_PREFS] = json.encodeToString(choices.ui(current, finish))
         }
     }
 

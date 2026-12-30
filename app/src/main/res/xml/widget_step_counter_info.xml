@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_step_counter"
+    android:previewImage="@drawable/picker_step_counter"
     android:initialLayout="@layout/widget_step_counter"
     android:description="@string/widget_step_counter_desc"
     android:resizeMode="horizontal|vertical"

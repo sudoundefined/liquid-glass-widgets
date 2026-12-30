@@ -36,6 +36,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.liquidglass.widgets.core.data.OnboardingChoices
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -52,6 +54,7 @@ import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.UnitsConfig
 import com.liquidglass.widgets.core.data.WeatherRepository
 import com.liquidglass.widgets.core.data.WidgetPinReceiver
+import com.liquidglass.widgets.core.data.WidgetPickerPreview
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
@@ -88,7 +91,9 @@ class MainActivity : ComponentActivity() {
         val prefs = GlassPreferencesRepository(applicationContext)
         setContent {
             val loadedUiPrefs by prefs.uiPrefsFlow.collectAsState(initial = null)
-            val uiPrefs = loadedUiPrefs ?: StudioUiPrefs()
+            var setup by rememberSaveable { mutableStateOf(OnboardingChoices()) }
+            val saved = loadedUiPrefs ?: StudioUiPrefs()
+            val uiPrefs = if (saved.onboardingDone) saved else setup.ui(saved)
             val systemDark = isSystemInDarkTheme()
             val useDark = when (uiPrefs.appearance) {
                 AppAppearance.SYSTEM -> systemDark
@@ -119,7 +124,7 @@ class MainActivity : ComponentActivity() {
                 if (readyPrefs == null) {
                     GlasoraSplash()
                 } else {
-                    LiquidGlassAppRoot(prefs = prefs, uiPrefs = readyPrefs)
+                    LiquidGlassAppRoot(prefs, uiPrefs, setup) { setup = it }
                 }
             }
         }
@@ -156,14 +161,22 @@ private fun GlasoraSplash() {
 @Composable
 private fun LiquidGlassAppRoot(
     prefs: GlassPreferencesRepository,
-    uiPrefs: StudioUiPrefs
+    uiPrefs: StudioUiPrefs,
+    setup: OnboardingChoices,
+    onSetup: (OnboardingChoices) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = LocalStudioColors.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val glassConfig by prefs.glassConfigFlow.collectAsStateWithLifecycle(initialValue = GlassStyleConfig())
+    val loadedGlass by prefs.glassConfigFlow.collectAsStateWithLifecycle(initialValue = null)
+    val glassConfig = loadedGlass
+    if (glassConfig == null) {
+        GlasoraSplash()
+        return
+    }
+    var savingSetup by remember { mutableStateOf(false) }
     val unitsConfig by prefs.unitsConfigFlow.collectAsStateWithLifecycle(initialValue = UnitsConfig())
     val savedPresets by prefs.savedPresetsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val appearancePrev by prefs.appearancePreviousFlow.collectAsStateWithLifecycle(initialValue = AppearanceSnapshot())
@@ -210,11 +223,6 @@ private fun LiquidGlassAppRoot(
 
     fun recordUndo() {
         studioVm.pushUndoCheckpoint()
-    }
-
-    fun applyGlassUpdate(updated: GlassStyleConfig, refreshWidgets: Boolean = false) {
-        // Studio is a non-destructive draft. Only explicit Apply may persist it.
-        studioVm.updateDraft(updated, recordUndo = false)
     }
 
     fun applyThemeKey(key: String, updateMaterialForTheme: Boolean) {
@@ -276,7 +284,7 @@ private fun LiquidGlassAppRoot(
                 PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
             )
             runCatching {
-                mgr.requestPinAppWidget(component, null, successCallback)
+                mgr.requestPinAppWidget(component, WidgetPickerPreview.extras(context, cls), successCallback)
             }.onSuccess { requested ->
                 if (requested) {
                     val msg = if (duplicateFromWidgetId != null) {
@@ -286,13 +294,31 @@ private fun LiquidGlassAppRoot(
                     }
                     showMessage(msg)
                 } else {
-                    showMessage("Add from launcher widget picker")
+                    showMessage("Long-press your home screen, open Widgets and choose Glascend.")
                 }
             }.onFailure {
                 Toast.makeText(context, "Add from launcher widget picker", Toast.LENGTH_SHORT).show()
             }
         } else {
-            showMessage("Add from launcher widget picker")
+            showMessage("Long-press your home screen, open Widgets and choose Glascend.")
+        }
+    }
+
+    fun saveSetup(finish: Boolean, afterSave: () -> Unit) {
+        if (savingSetup) return
+        savingSetup = true
+        scope.launch {
+            try {
+                prefs.saveOnboarding(setup, finish)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showMessage("Could not save setup. Please try again.")
+                return@launch
+            } finally {
+                savingSetup = false
+            }
+            afterSave()
         }
     }
 
@@ -369,15 +395,17 @@ private fun LiquidGlassAppRoot(
             ) { current ->
                 when (current) {
                     AppRoute.ONBOARDING -> OnboardingScreen(
-                        glassConfig = glassConfig,
+                        glassConfig = setup.glass(glassConfig),
                         uiPrefs = uiPrefs,
-                        onUpdateGlass = { applyGlassUpdate(it, refreshWidgets = false) },
-                        onUpdatePrefs = { scope.launch { prefs.saveUiPrefs(it) } },
-                        onPinFirstWidget = { cls, id -> pinWidget(cls, id) },
+                        choices = setup,
+                        onChoices = { if (!savingSetup) onSetup(it) },
+                        onPinFirstWidget = { cls, id ->
+                            saveSetup(finish = false) { pinWidget(cls, id) }
+                        },
                         onFinish = {
-                            scope.launch {
-                                prefs.markOnboardingDone()
+                            saveSetup(finish = true) {
                                 route = AppRoute.HOME
+                                SyncWorkers.refreshAllWidgets(context)
                             }
                         }
                     )
@@ -550,7 +578,7 @@ private fun LiquidGlassAppRoot(
                             showMessage("Draft discarded")
                         },
                         onSelectTab = { studioTab = it },
-                        onUpdateGlass = ::applyGlassUpdate,
+                        onUpdateGlass = { updated, _ -> studioVm.updateDraft(updated, recordUndo = false) },
                         onRecordUndo = ::recordUndo,
                         onUndo = {
                             if (studioVm.undo()) {
@@ -678,7 +706,14 @@ private fun LiquidGlassAppRoot(
                         prefs = prefs,
                         onBack = { route = settingsBackRoute },
                         onOpenStudio = { navigateTo(AppRoute.STUDIO) },
-                        onUpdatePrefs = { scope.launch { prefs.saveUiPrefs(it) } },
+                        onUpdatePrefs = { updated ->
+                            scope.launch {
+                                prefs.saveUiPrefs(updated)
+                                if (updated.refreshMinutes != uiPrefs.refreshMinutes || updated.batterySaver != uiPrefs.batterySaver) {
+                                    SyncWorkers.scheduleAll(context, replace = true)
+                                }
+                            }
+                        },
                         onUpdateUnits = { updated ->
                             scope.launch {
                                 prefs.saveUnitsConfig(updated)

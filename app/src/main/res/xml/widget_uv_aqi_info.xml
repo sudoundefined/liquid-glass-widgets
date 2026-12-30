@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_uv_aqi"
+    android:previewImage="@drawable/picker_uv_aqi"
     android:initialLayout="@layout/widget_uv_aqi"
     android:description="@string/widget_uv_aqi_desc"
     android:resizeMode="horizontal|vertical"

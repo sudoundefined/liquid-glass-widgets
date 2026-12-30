@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/picker_breathing"
+    android:previewImage="@drawable/picker_breathing"
     android:initialLayout="@layout/widget_breathing"
     android:description="@string/widget_breathing_desc"
     android:resizeMode="horizontal|vertical"
