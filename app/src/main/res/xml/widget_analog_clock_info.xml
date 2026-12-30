@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
+    android:previewLayout="@layout/picker_analog_clock"
+    android:previewImage="@drawable/picker_analog_clock"
     android:initialLayout="@layout/widget_analog_clock"
     android:description="@string/widget_analog_clock_desc"
     android:resizeMode="horizontal|vertical"

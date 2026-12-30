@@ -28,7 +28,9 @@ class BootAndSystemReceiver : BroadcastReceiver() {
                     }
                     Intent.ACTION_POWER_CONNECTED,
                     Intent.ACTION_POWER_DISCONNECTED -> {
-                        SyncWorkers.refreshProviders(context, listOf(BatteryRingsWidget::class.java))
+                        // Allow the sticky battery snapshot to settle after a cable transition.
+                        kotlinx.coroutines.delay(500)
+                        BatteryUpdates.refresh(context)
                     }
                     "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" -> {
                         val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)

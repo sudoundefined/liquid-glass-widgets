@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_ram_monitor"
+    android:previewImage="@drawable/picker_ram_monitor"
     android:initialLayout="@layout/widget_ram_monitor"
     android:description="@string/widget_ram_monitor_desc"
     android:resizeMode="horizontal|vertical"

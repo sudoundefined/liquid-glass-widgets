@@ -7,155 +7,178 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
-import com.liquidglass.widgets.core.data.StepRepository
+import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.SystemStatsProvider
+import com.liquidglass.widgets.studio.components.StudioChip
 
-private data class PermissionEntry(
-    val title: String,
-    val detail: String,
-    val granted: Boolean,
-    val onAction: () -> Unit
+@Composable
+internal fun RefreshOnResume(onResume: () -> Unit) {
+    val owner = LocalLifecycleOwner.current
+    val latest by rememberUpdatedState(onResume)
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) latest()
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+}
+
+internal enum class Access(val title: String, val detail: String, val permission: String? = null) {
+    LOCATION("Approximate location", "Find your weather city automatically.", Manifest.permission.ACCESS_COARSE_LOCATION),
+    BLUETOOTH("Nearby devices", "Read supported accessory batteries.", Manifest.permission.BLUETOOTH_CONNECT),
+    ACTIVITY("Physical activity", "Read steps from a hardware counter.", Manifest.permission.ACTIVITY_RECOGNITION),
+    USAGE("Usage access", "Show screen time and data usage."),
+    DND("Do Not Disturb", "Control interruptions from Quick Toggles."),
+    WRITE("Modify system settings", "Control auto-rotate from Quick Toggles.")
+}
+
+internal fun readAccess(context: Context, sys: SystemStatsProvider): Set<Access> =
+    Access.entries.filterTo(mutableSetOf()) { access ->
+        runCatching {
+            when (access) {
+                Access.USAGE -> sys.hasUsageStatsPermission()
+                Access.DND -> context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+                Access.WRITE -> Settings.System.canWrite(context)
+                else -> ContextCompat.checkSelfPermission(context, requireNotNull(access.permission)) == PackageManager.PERMISSION_GRANTED
+            }
+        }.getOrDefault(false)
+    }
+
+internal data class AccessControls(
+    val granted: Set<Access>,
+    val settingsOnly: Set<String>,
+    val request: (Access) -> Unit,
+    val enableLocation: () -> Unit
 )
 
 @Composable
-fun PermissionCenterScreen() {
+internal fun rememberAccessControls(
+    prefs: GlassPreferencesRepository,
+    onMessage: (String) -> Unit,
+    onEnableLocation: () -> Unit = {}
+): AccessControls {
     val context = LocalContext.current
-    var tick by remember { mutableIntStateOf(0) }
-    val prefs = remember { GlassPreferencesRepository(context) }
-    val sys = remember { SystemStatsProvider(context, prefs) }
-    val stepRepo = remember { StepRepository(context, prefs) }
-
-    val runtimePermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { tick++ }
-
-    LaunchedEffect(Unit) { tick++ }
-
-    val hasLoc = isGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)
-    val hasBt = isGranted(context, Manifest.permission.BLUETOOTH_CONNECT)
-    val hasAct = isGranted(context, Manifest.permission.ACTIVITY_RECOGNITION)
-    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    val hasDnd = nm.isNotificationPolicyAccessGranted
-    val hasWriteSettings = Settings.System.canWrite(context)
-    val hasUsage = sys.hasUsageStatsPermission()
-    val hasStepSensor = remember { stepRepo.hasStepSensor() }
-
-    val entries = remember(tick, hasLoc, hasBt, hasAct, hasDnd, hasWriteSettings, hasUsage) {
-        listOf(
-            PermissionEntry(
-                title = "Location",
-                detail = "Auto-detect city for Open-Meteo weather & AQI",
-                granted = hasLoc,
-                onAction = {
-                    runtimePermLauncher.launch(
-                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
-                    )
-                }
-            ),
-            PermissionEntry(
-                title = "Bluetooth Connect",
-                detail = "Read earbud & watch battery rings",
-                granted = hasBt,
-                onAction = { runtimePermLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT)) }
-            ),
-            PermissionEntry(
-                title = "Activity Recognition",
-                detail = if (hasStepSensor) "On-device hardware step counter sensor" else "No hardware step sensor detected on this device",
-                granted = hasAct,
-                onAction = { runtimePermLauncher.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION)) }
-            ),
-            PermissionEntry(
-                title = "Usage Access",
-                detail = "Powers Screen Time & Wi-Fi/Mobile Data Usage widgets",
-                granted = hasUsage,
-                onAction = {
-                    context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            ),
-            PermissionEntry(
-                title = "Do Not Disturb Policy",
-                detail = "Enables one-tap DND & Silent mode in Quick Toggles",
-                granted = hasDnd,
-                onAction = {
-                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            ),
-            PermissionEntry(
-                title = "Modify System Settings",
-                detail = "Enables one-tap Auto-Rotate toggle",
-                granted = hasWriteSettings,
-                onAction = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-                            .setData(Uri.parse("package:${context.packageName}"))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-            )
-        )
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text("Permission Center", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text("Optional, just-in-time access for live widgets", fontSize = 13.sp, color = GlassColors.InkSecondary)
+    val sys = remember(context, prefs) { SystemStatsProvider(context, prefs) }
+    var granted by remember(context) { mutableStateOf(readAccess(context, sys)) }
+    var denied by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var locationPending by rememberSaveable { mutableStateOf(false) }
+    val latestLocation by rememberUpdatedState(onEnableLocation)
+    val latestMessage by rememberUpdatedState(onMessage)
+    fun refresh() {
+        val now = readAccess(context, sys)
+        if (now != granted) {
+            granted = now
+            SyncWorkers.refreshAllWidgets(context)
         }
-        items(entries) { entry ->
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 22.dp,
-                opacity = 0.18f,
-                onClick = entry.onAction
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(entry.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        Text(entry.detail, fontSize = 12.sp, color = GlassColors.InkSecondary)
-                    }
-                    GlassPillChip(
-                        label = if (entry.granted) "Granted" else "Allow",
-                        selected = entry.granted,
-                        onClick = entry.onAction
-                    )
-                }
+        if (locationPending && Access.LOCATION in now) {
+            locationPending = false
+            latestLocation()
+        }
+    }
+    RefreshOnResume { refresh() }
+    val system = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        refresh()
+        locationPending = false
+    }
+    val runtime = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        result.forEach { (name, allowed) ->
+            denied = ArrayList(if (allowed) denied - name else (denied + name).distinct())
+        }
+        refresh()
+        if (result.values.any { !it }) latestMessage("Access is off. You can change it in Android settings.")
+        locationPending = false
+    }
+    fun manage(access: Access) {
+        val uri = Uri.fromParts("package", context.packageName, null)
+        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+        val intent = when (access) {
+            Access.USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            Access.DND -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            Access.WRITE -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, uri)
+            else -> details
+        }
+        if (runCatching { system.launch(intent) }.isFailure &&
+            runCatching { system.launch(details) }.isFailure) {
+            locationPending = false
+            latestMessage("Open Android settings, then Apps and Glascend.")
+        }
+    }
+    fun request(access: Access) {
+        val name = access.permission
+        if (name == null || access in granted || name in denied) {
+            manage(access)
+        } else {
+            runCatching { runtime.launch(arrayOf(name)) }.onFailure { manage(access) }
+        }
+    }
+    return AccessControls(granted, denied.toSet(), { request(it) }) {
+        if (Access.LOCATION in granted) latestLocation() else {
+            locationPending = true
+            request(Access.LOCATION)
+        }
+    }
+}
+
+@Composable
+internal fun PermissionControls(controls: AccessControls) {
+    val c = LocalStudioColors.current
+    val pm = LocalContext.current.packageManager
+    val stepSensor = remember(pm) { pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER) }
+    Access.entries.forEach { access ->
+        if (access == Access.LOCATION || access == Access.USAGE) {
+            Text(if (access == Access.LOCATION) "Device permissions" else "Special access",
+                style = MaterialTheme.typography.titleSmall, color = c.mint)
+        }
+        val granted = access in controls.granted
+        val missingSensor = access == Access.ACTIVITY && !stepSensor
+        val settings = access.permission?.let { it in controls.settingsOnly } ?: true
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(access.title, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text(if (missingSensor) "No step counter on this device." else access.detail,
+                    style = MaterialTheme.typography.bodySmall, color = c.sub)
+                Text(if (granted) "Granted" else "Not granted",
+                    style = MaterialTheme.typography.labelMedium, color = if (granted) c.mint else c.sub)
+            }
+            if (!missingSensor || granted) {
+                StudioChip(
+                    label = if (granted) "Manage" else if (settings) "Settings" else "Allow",
+                    selected = false,
+                    onClick = { controls.request(access) }
+                )
             }
         }
     }
 }
 
-private fun isGranted(context: Context, perm: String): Boolean =
-    ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+@Composable
+fun PermissionCenterScreen() {
+    val context = LocalContext.current
+    val prefs = remember(context) { GlassPreferencesRepository(context.applicationContext) }
+    val controls = rememberAccessControls(prefs, { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() })
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Permissions", style = MaterialTheme.typography.headlineSmall, color = LocalStudioColors.current.ink)
+        PermissionControls(controls)
+    }
+}

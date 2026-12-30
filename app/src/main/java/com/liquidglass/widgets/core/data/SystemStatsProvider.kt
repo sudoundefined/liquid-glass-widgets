@@ -17,7 +17,6 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
-import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.Process
@@ -48,33 +47,18 @@ class SystemStatsProvider(
         val intent = runCatching {
             context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         }.getOrNull()
-        val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-        val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-            status == BatteryManager.BATTERY_STATUS_FULL
-        return if (level >= 0 && scale > 0) {
-            val pct = ((level * 100) / scale).coerceIn(0, 100)
-            BatteryAccessory(name = "Phone", levelPct = pct, isCharging = charging, isPhone = true, isAvailable = true)
-        } else {
-            BatteryAccessory(name = "Phone", levelPct = null, isCharging = charging, isPhone = true, isAvailable = false)
-        }
+        return BatteryUpdates.phoneBattery(intent)
     }
 
     @SuppressLint("MissingPermission")
     suspend fun getAllBatteryAccessories(): List<BatteryAccessory> {
         val list = mutableListOf(getPhoneBattery())
-        val cachedMap = prefs.getCachedBluetoothBatteries()
 
         val hasBt = ContextCompat.checkSelfPermission(
             context, Manifest.permission.BLUETOOTH_CONNECT
         ) == PackageManager.PERMISSION_GRANTED
-        if (!hasBt) {
-            cachedMap.entries.take(3).forEach { (name, pct) ->
-                list.add(BatteryAccessory(name = name, levelPct = pct, isAvailable = true))
-            }
-            return list
-        }
+        if (!hasBt) return list
+        val cachedMap = prefs.getCachedBluetoothBatteries()
 
         runCatching {
             val btManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager

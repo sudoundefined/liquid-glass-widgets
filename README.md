@@ -11,11 +11,15 @@ Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free nat
 
 ---
 
-## v1.4.3 quality milestone (source candidate)
+## v1.4.3-hotfix.1 (code 12, source candidate)
 
-See [QUALITY_HANDOFF_V143.md](QUALITY_HANDOFF_V143.md) for targeted widget accessibility, localization and exact-APK release evidence. The source candidate is version 1.4.3 (code 11); its Android CI and device tests are pending. [v1.4.2 production readiness](PRODUCTION_READINESS_V142.md) remains the historical implementation handoff.
+[Setup and widget hotfix](HOTFIX_143_1.md) covers onboarding, permission state, simplified Settings, launcher previews and battery updates. The 35 providers, application ID, SDK levels and existing signing policy remain unchanged. Android verification is pending.
 
-## Latest QA Release (`v1.4.2-qa1`)
+## Latest published QA build
+
+[Glascend v1.4.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.3-qa1) (code 11, main `85f0107`) is the upgrade baseline for this candidate. [API 34–36 matrix](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52752594738).
+
+## Historical QA release (`v1.4.2-qa1`)
 
 | Field | Value |
 | :--- | :--- |

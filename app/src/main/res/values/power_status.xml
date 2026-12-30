@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="power_charging">Charging</string>
+    <string name="power_discharging">Discharging</string>
+    <string name="power_full">Fully charged</string>
+    <string name="power_paused">Plugged in · Not charging</string>
+    <string name="power_unknown">Status unavailable</string>
+    <string name="power_description">Phone battery: %1$d%%, %2$s</string>
+    <string name="power_missing">Phone battery level unavailable, %1$s</string>
+</resources>

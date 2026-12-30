@@ -7,6 +7,8 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="3600000"
+    android:previewLayout="@layout/picker_photo_frame"
+    android:previewImage="@drawable/picker_photo_frame"
     android:initialLayout="@layout/widget_photo_frame"
     android:description="@string/widget_photo_frame_desc"
     android:resizeMode="horizontal|vertical"

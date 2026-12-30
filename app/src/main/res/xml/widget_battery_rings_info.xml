@@ -7,6 +7,8 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/picker_battery_rings"
+    android:previewImage="@drawable/picker_battery_rings"
     android:initialLayout="@layout/widget_battery_rings"
     android:description="@string/widget_battery_rings_desc"
     android:resizeMode="horizontal|vertical"
