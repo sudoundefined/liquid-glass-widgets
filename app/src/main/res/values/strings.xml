@@ -98,4 +98,11 @@
     <string name="match_gallery">Match gallery</string>
     <string name="gallery_style_hint">Use the gallery glass and colors for this widget only. This replaces its appearance overrides when you save.</string>
     <string name="gallery_style_sample">Gallery sample. Your widget uses live data and your layout settings. Use Reset style to inherit your theme.</string>
+    <string name="library_preview_hint">%1$d widgets · Previews use sample data</string>
+    <string name="library_on_home">On home</string>
+    <string name="library_add">+ Add</string>
+    <string name="library_add_again">Add again</string>
+    <string name="library_add_description">Add %1$s to home screen</string>
+    <string name="library_add_another_description">Add another %1$s to home screen</string>
+    <string name="widget_preview_caption">Sample data · Your launcher sets the final size</string>
 </resources>

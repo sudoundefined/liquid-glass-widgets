@@ -15,24 +15,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,8 +40,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,13 +50,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.liquidglass.widgets.core.data.BackupValidator
+import com.liquidglass.widgets.core.data.ConfigHierarchyResolver
+import com.liquidglass.widgets.core.data.ConfigSourceTier
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.PendingProfileDraftStore
 import com.liquidglass.widgets.core.data.PortableWidgetProfile
 import com.liquidglass.widgets.core.data.PortableWidgetProfileCodec
-import com.liquidglass.widgets.core.data.ConfigHierarchyResolver
-import com.liquidglass.widgets.core.data.ConfigSourceTier
-import com.liquidglass.widgets.core.data.DataState
-import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.WeatherRepository
 import com.liquidglass.widgets.core.data.WidgetCatalogEntry
@@ -70,6 +69,7 @@ import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
+import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -444,7 +444,7 @@ fun MyWidgetsScreen(
             } else {
                 items(filtered, key = { it.appWidgetId }) { item ->
                     val displayName = item.override.customLabel?.takeIf { it.isNotBlank() }
-                        ?: "${item.entry.title} (#${item.appWidgetId})"
+                        ?: item.entry.title
                     val citySuffix = item.override.instanceCityName?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
 
                     Surface(
@@ -465,7 +465,8 @@ fun MyWidgetsScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.ink)
                                     Text(
-                                        "${item.entry.title} · ${item.entry.sizeLabel}$citySuffix",
+                                        (if (displayName != item.entry.title) "${item.entry.title} · " else "") +
+                                            "${item.entry.sizeLabel}$citySuffix · #${item.appWidgetId}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = c.sub
                                     )
@@ -483,6 +484,13 @@ fun MyWidgetsScreen(
                                 }
                             }
 
+                            WidgetLibraryMiniPreview(
+                                widgetId = item.entry.id,
+                                glassConfig = glassConfig,
+                                instance = item.override,
+                                instanceId = item.appWidgetId,
+                                modifier = Modifier.fillMaxWidth().height(126.dp)
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,

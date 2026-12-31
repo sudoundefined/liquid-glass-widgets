@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liquidglass.widgets.core.data.ComposerSlot
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.WidgetCatalogEntry
@@ -143,12 +143,12 @@ fun ComposerScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
                                     ) {
-                                        ComposerSlotPreview(slot, activeWall.isLight, Modifier.weight(1f))
-                                        ComposerSlotPreview(nextSlot, activeWall.isLight, Modifier.weight(1f))
+                                        ComposerSlotPreview(slot, glassConfig, Modifier.weight(1f))
+                                        ComposerSlotPreview(nextSlot, glassConfig, Modifier.weight(1f))
                                     }
                                     idx += 2
                                 } else {
-                                    ComposerSlotPreview(slot, activeWall.isLight, Modifier.fillMaxWidth())
+                                    ComposerSlotPreview(slot, glassConfig, Modifier.fillMaxWidth())
                                     idx += 1
                                 }
                             }
@@ -247,13 +247,14 @@ fun ComposerScreen(
 @Composable
 private fun ComposerSlotPreview(
     slot: ComposerSlot,
-    lightBackdrop: Boolean,
+    glassConfig: GlassStyleConfig,
     modifier: Modifier = Modifier
 ) {
     val h = if (slot.spanRows == 1) 76.dp else 118.dp
     WidgetLibraryMiniPreview(
         widgetId = slot.widgetId,
-        lightBackdrop = lightBackdrop,
+        glassConfig = glassConfig,
+        size = "${slot.spanCols}×${slot.spanRows}",
         modifier = modifier.height(h)
     )
 }

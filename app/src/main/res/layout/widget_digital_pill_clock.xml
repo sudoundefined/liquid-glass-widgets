@@ -16,52 +16,55 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:baselineAligned="false"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="7dp">
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="10dp">
         <TextClock
             android:id="@+id/clock_time"
             style="@style/Widget.GlassValue"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:textSize="46sp"
+            android:textSize="48sp"
             android:maxLines="1"
             android:ellipsize="end"
-            android:layout_weight="1.1"
+            android:layout_weight="1.12"
+            android:layout_marginEnd="7dp"
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
             android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="18sp"
-            android:autoSizeMaxTextSize="46sp"
+            android:autoSizeMinTextSize="15sp"
+            android:autoSizeMaxTextSize="48sp"
             android:autoSizeStepGranularity="1sp" />
         <TextView
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#40B8C6DE"
+            android:background="#38A0B0C8"
+            android:layout_marginVertical="8dp"
             android:importantForAccessibility="no" />
         <LinearLayout
+            android:id="@+id/clock_details"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:gravity="center_vertical"
+            android:layout_weight="1"
             android:paddingStart="12dp"
-            android:paddingEnd="1dp"
-            android:layout_weight="1">
+            android:paddingEnd="2dp">
             <TextClock
                 android:id="@+id/clock_weekday"
                 style="@style/Widget.GlassText.Medium"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:gravity="start|center_vertical"
-                android:textSize="16sp"
+                android:textSize="17sp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:layout_weight="1"
+                android:layout_weight="1.1"
                 android:format12Hour="EEEE"
                 android:format24Hour="EEEE"
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="11sp"
-                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeMaxTextSize="17sp"
                 android:autoSizeStepGranularity="1sp" />
             <TextClock
                 android:id="@+id/clock_date"
@@ -69,7 +72,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:gravity="start|center_vertical"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:layout_weight="1"
@@ -77,18 +80,24 @@
                 android:format24Hour="MMM d"
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="11sp"
-                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeMaxTextSize="15sp"
                 android:autoSizeStepGranularity="1sp" />
             <TextView
                 android:id="@+id/clock_alarm"
-                style="@style/Widget.GlassMark"
+                android:drawablePadding="4dp"
+                style="@style/Widget.GlassText.Medium"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
                 android:gravity="start|center_vertical"
-                android:textSize="11sp"
+                android:textSize="13sp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:visibility="gone" />
+                android:layout_weight="1"
+                android:visibility="gone"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

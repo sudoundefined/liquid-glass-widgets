@@ -57,9 +57,6 @@ import com.liquidglass.widgets.core.data.WidgetRegistry
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
-import com.liquidglass.widgets.studio.components.GlassBatteryRingPreview
-import com.liquidglass.widgets.studio.components.GlassClockWidgetPreview
-import com.liquidglass.widgets.studio.components.GlassWeatherWidgetPreview
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
 import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.StudioCard
@@ -67,6 +64,7 @@ import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.StudioSliderRow
+import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
 import com.liquidglass.widgets.studio.components.rememberReducedMotion
 import kotlin.math.roundToInt
 
@@ -171,12 +169,11 @@ fun OnboardingScreen(
                     when (currentStep) {
                         0 -> GlassMaterialsStep(
                             wallKey = activeWall.collectionKey,
-                            lightBackdrop = activeWall.isLight,
                             glassConfig = glassConfig,
                             onUpdateGlass = onChoices
                         )
                         1 -> QuickFirstWidgetStep(onPinWidget = onPinFirstWidget)
-                        2 -> ReadyStep(glassConfig, activeWall.collectionKey, activeWall.isLight, uiPrefs)
+                        2 -> ReadyStep(glassConfig, activeWall.collectionKey, uiPrefs)
                     }
                     Spacer(Modifier.height(12.dp))
                 }
@@ -272,13 +269,7 @@ private fun QuickFirstWidgetStep(
 }
 
 @Composable
-private fun HeroWidgetCluster(
-    wallKey: String,
-    lightBackdrop: Boolean,
-    opacityPercent: Int = 28,
-    blurDp: Int = 26,
-    material: GlassMaterial = GlassMaterial.ADAPTIVE
-) {
+private fun HeroWidgetCluster(wallKey: String, glassConfig: GlassStyleConfig) {
     MeshWallpaperSurface(
         wallpaperKey = wallKey,
         modifier = Modifier.clearAndSetSemantics { contentDescription = "Sample widget preview" },
@@ -288,27 +279,10 @@ private fun HeroWidgetCluster(
         previewHeight = 420
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassWeatherWidgetPreview(
-                opacityPercent = opacityPercent,
-                blurDp = blurDp,
-                material = material,
-                lightBackdrop = lightBackdrop
-            )
+            WidgetLibraryMiniPreview("digital_pill", glassConfig, Modifier.fillMaxWidth().height(88.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassClockWidgetPreview(
-                    opacityPercent = opacityPercent,
-                    blurDp = blurDp,
-                    material = material,
-                    lightBackdrop = lightBackdrop,
-                    modifier = Modifier.weight(1f)
-                )
-                GlassBatteryRingPreview(
-                    opacityPercent = opacityPercent,
-                    blurDp = blurDp,
-                    material = material,
-                    lightBackdrop = lightBackdrop,
-                    modifier = Modifier.weight(1f)
-                )
+                WidgetLibraryMiniPreview("current_weather", glassConfig, Modifier.weight(1f).height(124.dp))
+                WidgetLibraryMiniPreview("battery_rings", glassConfig, Modifier.weight(1f).height(124.dp))
             }
         }
     }
@@ -318,7 +292,6 @@ private fun HeroWidgetCluster(
 @Composable
 private fun GlassMaterialsStep(
     wallKey: String,
-    lightBackdrop: Boolean,
     glassConfig: GlassStyleConfig,
     onUpdateGlass: (OnboardingChoices) -> Unit
 ) {
@@ -339,12 +312,8 @@ private fun GlassMaterialsStep(
         previewWidth = 540,
         previewHeight = 240
     ) {
-        GlassClockWidgetPreview(
-            opacityPercent = opacityPct,
-            blurDp = glassConfig.blurRadiusPx.toInt(),
-            cornerRadius = glassConfig.cornerRadiusDp.dp,
-            material = glassConfig.glassMaterial,
-            lightBackdrop = lightBackdrop
+        WidgetLibraryMiniPreview(
+            "digital_pill", glassConfig, Modifier.fillMaxWidth().height(96.dp), testMaterial = true
         )
     }
     StudioCard {
@@ -374,12 +343,9 @@ private fun GlassMaterialsStep(
 }
 
 @Composable
-private fun ReadyStep(glassConfig: GlassStyleConfig, wallKey: String, lightBackdrop: Boolean, uiPrefs: StudioUiPrefs) {
+private fun ReadyStep(glassConfig: GlassStyleConfig, wallKey: String, uiPrefs: StudioUiPrefs) {
     val c = LocalStudioColors.current
-    HeroWidgetCluster(
-        wallKey, lightBackdrop, opacityPercent = (glassConfig.opacity * 100).toInt(),
-        blurDp = glassConfig.blurRadiusPx.toInt(), material = glassConfig.glassMaterial
-    )
+    HeroWidgetCluster(wallKey, glassConfig)
     Text("You’re ready", style = MaterialTheme.typography.headlineMedium, color = c.ink)
     Text(
         "Explore your widgets, design your glass in Studio, and personalize your home screen.",
