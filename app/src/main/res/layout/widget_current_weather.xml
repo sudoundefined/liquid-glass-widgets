@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,77 +10,94 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="14dp">
-
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="10dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
             <TextView
                 android:id="@+id/wx_city"
                 style="@style/Widget.GlassLabel"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:gravity="start|center_vertical"
+                android:textSize="11sp"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:ellipsize="end"
+                android:layout_weight="1" />
             <TextView
                 android:id="@+id/wx_badge"
                 style="@style/Widget.GlassMark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_ui_today" />
+                android:gravity="start|center_vertical"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
-
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_height="0dp"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <LinearLayout
+            android:gravity="center_vertical"
+            android:baselineAligned="false"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/wx_temp"
+                style="@style/Widget.GlassValue"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/wx_temp"
-                    style="@style/Widget.GlassValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="44sp" />
-                <TextView
-                    android:id="@+id/wx_condition"
-                    style="@style/Widget.GlassCaption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-            </LinearLayout>
+                android:layout_height="match_parent"
+                android:gravity="start|center_vertical"
+                android:textSize="48sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1.5"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="18sp"
+                android:autoSizeMaxTextSize="48sp"
+                android:autoSizeStepGranularity="1sp" />
             <ImageView
                 android:id="@+id/wx_icon"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:scaleType="fitCenter"
-                android:importantForAccessibility="no" />
+                android:importantForAccessibility="no"
+                android:layout_weight="1" />
         </LinearLayout>
-
+        <TextView
+            android:id="@+id/wx_condition"
+            style="@style/Widget.GlassText.Medium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="start|center_vertical"
+            android:textSize="15sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeMaxTextSize="15sp"
+            android:autoSizeStepGranularity="1sp" />
         <TextView
             android:id="@+id/wx_meta"
             style="@style/Widget.GlassCaption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:gravity="start|center_vertical"
+            android:textSize="12sp"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textSize="10sp" />
+            android:layout_marginTop="2dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeStepGranularity="1sp" />
     </LinearLayout>
 </FrameLayout>

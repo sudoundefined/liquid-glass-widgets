@@ -1,11 +1,11 @@
 package com.liquidglass.widgets.widgets.health
 
 import android.content.Context
-import android.graphics.Color
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -31,7 +31,7 @@ class BreathingWidget : BaseGlassWidgetProvider() {
 
         val state = prefs.getBreathingState()
         val ph = Math.floorMod(state.phase, 3)
-        val labels = arrayOf("INHALE", "HOLD", "EXHALE")
+        val tint = if (GalleryGlass.matches(config)) GalleryGlass.mint else palette.accentColor
         val seconds = intArrayOf(4, 7, 8)[ph]
         val fracs = floatArrayOf(0.42f, 0.72f, 0.96f)
 
@@ -41,9 +41,9 @@ class BreathingWidget : BaseGlassWidgetProvider() {
                 sizePx = 160,
                 progress = fracs[ph],
                 centerLabel = "${seconds}s",
-                subLabel = labels[ph],
-                accentStart = Color.parseColor("#5AC8FA"),
-                accentEnd = Color.parseColor("#A78BFA"),
+                subLabel = "",
+                accentStart = tint,
+                accentEnd = tint,
                 palette = palette
             )
         )
@@ -57,7 +57,8 @@ class BreathingWidget : BaseGlassWidgetProvider() {
             )
         )
         val cycleSuffix = if (state.completedCycles > 0) " · ${state.completedCycles} done" else " · Tap"
-        rv.setTextViewText(R.id.br_title, "4–7–8 Calm$cycleSuffix")
+        rv.setTextViewText(R.id.br_title, context.getString(accessiblePhase) + cycleSuffix)
+        applyHeaderStyle(rv, R.id.br_header, "Breathe", palette)
         rv.setTextColor(R.id.br_title, palette.secondaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,

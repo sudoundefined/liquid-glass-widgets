@@ -2,7 +2,6 @@ package com.liquidglass.widgets.widgets.utility
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.provider.Settings
 import android.view.View
 import android.widget.RemoteViews
@@ -10,6 +9,7 @@ import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConverter
@@ -33,12 +33,10 @@ class ScreenTimeWidget : BaseGlassWidgetProvider() {
 
         val summary = SystemStatsProvider(context, prefs).getScreenTimeToday()
         applyHeaderStyle(rv, R.id.scr_title, "Screen time", palette)
+        if (GalleryGlass.matches(config)) rv.setTextColor(R.id.scr_title, GalleryGlass.blue)
 
         if (!summary.hasPermission) {
-            rv.setImageViewBitmap(
-                R.id.scr_ring,
-                CanvasGaugeRenderer.renderRing(148, 0.0f, "!", "AUTH", palette.accentColor, palette.accentSecondary, palette, filledCore = true)
-            )
+            rv.setViewVisibility(R.id.scr_chart, View.GONE)
             rv.setTextViewText(R.id.scr_total, "Tap to Allow")
             rv.setTextColor(R.id.scr_total, palette.accentColor)
             rv.setTextViewText(R.id.scr_app_1, "Grant Usage Access")
@@ -52,14 +50,14 @@ class ScreenTimeWidget : BaseGlassWidgetProvider() {
             return rv
         }
 
-        val frac = (summary.totalMinutes.toFloat() / 360f).coerceIn(0f, 1f) // 6h goal ring
-        rv.setImageViewBitmap(
-            R.id.scr_ring,
-            CanvasGaugeRenderer.renderRing(
-                148, frac, "${summary.totalMinutes / 60}h", "${summary.totalMinutes % 60}m",
-                Color.parseColor("#7863E4"), Color.parseColor("#EF8A9E"), palette, filledCore = true
-            )
-        )
+        val bars = summary.topApps.take(3).map { it.minutes.toFloat() }
+        val available = bars.any { it > 0f }
+        rv.setViewVisibility(R.id.scr_chart, if (available) View.VISIBLE else View.GONE)
+        if (available) {
+            rv.setImageViewBitmap(R.id.scr_chart, CanvasGaugeRenderer.renderMiniBarChart(
+                112, 96, bars, palette.accentColor, palette
+            ))
+        }
         rv.setTextViewText(R.id.scr_total, UnitConverter.formatDurationMinutes(summary.totalMinutes))
         rv.setTextColor(R.id.scr_total, palette.primaryText)
 

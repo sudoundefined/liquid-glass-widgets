@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,62 +10,119 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="14dp">
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="8dp">
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="30dp"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
             <TextView
                 android:id="@+id/cu_mode"
-                style="@style/Widget.GlassText.Medium"
+                style="@style/Widget.GlassLabel"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_height="match_parent"
+                android:gravity="start|center_vertical"
                 android:textSize="11sp"
-                android:textColor="@color/glass_accent_cyan" />
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1" />
             <TextView
                 android:id="@+id/cu_swap"
                 style="@style/Widget.GlassText.Medium"
+                android:layout_width="78dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:background="@drawable/bg_glass_pill"
+                android:contentDescription="@string/widget_ui_swap_action"
+                android:text="@string/widget_ui_swap" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/cu_from"
+                style="@style/Widget.GlassValue"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:gravity="start|center_vertical"
+                android:textSize="24sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeStepGranularity="1sp" />
+            <TextView
+                android:id="@+id/cu_source"
+                style="@style/Widget.GlassText.Medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_glass_pill"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="2dp"
-                android:text="@string/widget_ui_swap"
-                android:textSize="10sp"
-            android:contentDescription="@string/widget_ui_swap_action" />
+                android:gravity="start|center_vertical"
+                android:textSize="13sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:maxWidth="78dp" />
         </LinearLayout>
         <TextView
-            android:id="@+id/cu_from"
-            style="@style/Widget.GlassText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textSize="13sp"
-            android:textColor="@color/ink_light_secondary" />
-        <TextView
-            android:id="@+id/cu_to"
-            style="@style/Widget.GlassText.Medium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="26sp"
-            android:textColor="@color/ink_light_primary" />
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#40B8C6DE"
+            android:importantForAccessibility="no" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/cu_to"
+                style="@style/Widget.GlassValue"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:gravity="start|center_vertical"
+                android:textSize="24sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeStepGranularity="1sp" />
+            <TextView
+                android:id="@+id/cu_target"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
+                android:textSize="13sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:maxWidth="78dp" />
+        </LinearLayout>
         <TextView
             android:id="@+id/cu_meta"
             style="@style/Widget.GlassText"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:gravity="start|center_vertical"
+            android:textSize="11sp"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textSize="9sp"
-            android:textColor="@color/ink_light_tertiary" />
+            android:ellipsize="end" />
     </LinearLayout>
 </FrameLayout>

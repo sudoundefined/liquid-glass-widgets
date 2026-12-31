@@ -2,7 +2,6 @@ package com.liquidglass.widgets.widgets.utility
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.provider.Settings
 import android.view.View
 import android.widget.RemoteViews
@@ -10,6 +9,7 @@ import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConverter
@@ -40,6 +40,7 @@ class DataUsageWidget : BaseGlassWidgetProvider() {
 
         val summary = SystemStatsProvider(context, prefs).getDataUsageSummary()
         applyHeaderStyle(rv, R.id.du_title, "Data usage", palette)
+        if (GalleryGlass.matches(config)) rv.setTextColor(R.id.du_title, GalleryGlass.blue)
         rv.setTextViewText(R.id.du_badge, "Today")
         rv.setTextColor(R.id.du_badge, palette.accentColor)
 
@@ -50,17 +51,7 @@ class DataUsageWidget : BaseGlassWidgetProvider() {
             rv.setTextColor(R.id.du_wifi, palette.accentColor)
             rv.setTextViewText(R.id.du_mobile, "Tap to open Settings")
             rv.setTextColor(R.id.du_mobile, palette.tertiaryText)
-            if (!isStrip) {
-                rv.setViewVisibility(R.id.du_spark, View.GONE)
-                rv.setImageViewBitmap(
-                    R.id.du_bar_wifi,
-                    CanvasGaugeRenderer.renderHorizontalBar(240, 12, 0.08f, palette.accentColor, palette.accentSecondary, palette)
-                )
-                rv.setImageViewBitmap(
-                    R.id.du_bar_mobile,
-                    CanvasGaugeRenderer.renderHorizontalBar(240, 12, 0.08f, Color.parseColor("#FF9F0A"), Color.parseColor("#FF453A"), palette)
-                )
-            }
+            if (!isStrip) rv.setViewVisibility(R.id.du_spark, View.GONE)
             rv.setOnClickPendingIntent(
                 R.id.widget_root,
                 launchIntentPending(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), appWidgetId)
@@ -69,7 +60,6 @@ class DataUsageWidget : BaseGlassWidgetProvider() {
         }
 
         val todayTotal = summary.wifiTodayBytes + summary.mobileTodayBytes
-        val totalMonth = (summary.wifiMonthBytes + summary.mobileMonthBytes).coerceAtLeast(1L)
 
         rv.setTextViewText(R.id.du_total, UnitConverter.formatCompactBytes(todayTotal))
         rv.setTextColor(R.id.du_total, palette.primaryText)
@@ -87,22 +77,14 @@ class DataUsageWidget : BaseGlassWidgetProvider() {
         rv.setTextColor(R.id.du_mobile, palette.secondaryText)
 
         if (!isStrip) {
-            // Hide historical sparkline until real multi-day traffic history is persisted (no fabricated values).
-            rv.setViewVisibility(R.id.du_spark, View.GONE)
-            rv.setImageViewBitmap(
-                R.id.du_bar_wifi,
-                CanvasGaugeRenderer.renderHorizontalBar(
-                    240, 12, summary.wifiMonthBytes.toFloat() / totalMonth.toFloat(),
-                    palette.accentColor, Color.parseColor("#5AC8FA"), palette
-                )
-            )
-            rv.setImageViewBitmap(
-                R.id.du_bar_mobile,
-                CanvasGaugeRenderer.renderHorizontalBar(
-                    240, 12, summary.mobileMonthBytes.toFloat() / totalMonth.toFloat(),
-                    Color.parseColor("#FFD371"), Color.parseColor("#EF8A9E"), palette
-                )
-            )
+            val bars = listOf(summary.wifiTodayBytes.toFloat(), summary.mobileTodayBytes.toFloat())
+            val available = bars.any { it > 0f }
+            rv.setViewVisibility(R.id.du_spark, if (available) View.VISIBLE else View.GONE)
+            if (available) {
+                rv.setImageViewBitmap(R.id.du_spark, CanvasGaugeRenderer.renderMiniBarChart(
+                    112, 96, bars, palette.accentColor, palette
+                ))
+            }
         }
 
         rv.setOnClickPendingIntent(

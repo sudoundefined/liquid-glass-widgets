@@ -1,7 +1,6 @@
 package com.liquidglass.widgets.widgets.system
 
 import android.content.Context
-import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.TrafficStats
@@ -9,7 +8,6 @@ import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.NetworkBaseline
-import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -60,20 +58,16 @@ class NetworkSpeedWidget : BaseGlassWidgetProvider() {
             }
         }
 
-        val isOffline = netType == "Offline"
-        rv.setImageViewBitmap(
-            R.id.net_ring,
-            CanvasGaugeRenderer.renderRing(
-                sizePx = 156,
-                progress = if (isOffline) 0.08f else 0.78f,
-                centerLabel = netType.uppercase(Locale.US),
-                subLabel = "NET",
-                accentStart = if (isOffline) Color.parseColor("#FF453A") else Color.parseColor("#30D158"),
-                accentEnd = palette.accentColor,
-                palette = palette
-            )
-        )
-        rv.setContentDescription(R.id.net_ring, context.getString(R.string.widget_ui_network_status, netType))
+        applyHeaderStyle(rv, R.id.net_header, context.getString(R.string.widget_ui_network), palette)
+        rv.setTextViewText(R.id.net_transport, netType)
+        rv.setTextColor(R.id.net_transport, palette.primaryText)
+        val isWifi = netType == "Wi-Fi"
+        rv.setImageViewResource(R.id.net_icon, when {
+            isWifi -> R.drawable.ic_widget_wifi
+            netType == "Offline" -> R.drawable.ic_widget_offline
+            else -> R.drawable.ic_widget_network
+        })
+        rv.setInt(R.id.net_icon, "setColorFilter", if (netType == "Offline") palette.secondaryText else palette.accentColor)
         rv.setTextViewText(R.id.net_label, labelText)
         rv.setTextColor(R.id.net_label, palette.secondaryText)
         rv.setOnClickPendingIntent(

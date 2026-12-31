@@ -6,6 +6,7 @@ import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.WeatherRepository
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.SunMoonCalculator
@@ -35,7 +36,7 @@ class SunMoonArcWidget : BaseGlassWidgetProvider() {
         val moon = SunMoonCalculator.moonPhase()
 
         rv.setTextViewText(R.id.sm_header, if (isDay) "Sun Path" else moon.name)
-        rv.setTextColor(R.id.sm_header, palette.secondaryText)
+        rv.setTextColor(R.id.sm_header, if (GalleryGlass.matches(config)) GalleryGlass.gold else palette.secondaryText)
         rv.setImageViewBitmap(R.id.sm_moon_icon, CanvasGaugeRenderer.renderMoonPhase(64, moon.phaseFraction, palette))
         rv.setImageViewBitmap(R.id.sm_arc, CanvasGaugeRenderer.renderSunArc(380, 148, progress, isDay, palette))
         rv.setTextViewText(R.id.sm_sunrise, "↑ ${SunMoonCalculator.formatIsoClock(today?.sunriseIso, units.use24HourClock)}")

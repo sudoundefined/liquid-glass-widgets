@@ -11,7 +11,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -28,7 +27,7 @@ object CanvasGaugeRenderer {
         accentStart: Int,
         accentEnd: Int,
         palette: GlassPalette,
-        strokeFraction: Float = 0.105f,
+        strokeFraction: Float = 0.073f,
         filledCore: Boolean = false
     ): Bitmap {
         val safe = sizePx.coerceIn(72, 320)
@@ -88,18 +87,6 @@ object CanvasGaugeRenderer {
                 )
             }
             canvas.drawArc(oval, -90f, sweep, false, arcPaint)
-
-            // Specular glowing dot at endpoint
-            val angleRad = Math.toRadians((-90f + sweep).toDouble())
-            val rx = oval.width() / 2f
-            val cx = oval.centerX() + rx * cos(angleRad).toFloat()
-            val cy = oval.centerY() + rx * sin(angleRad).toFloat()
-            canvas.drawCircle(
-                cx, cy, stroke * 0.24f,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.argb(218, 255, 255, 255)
-                }
-            )
         }
 
         // Center text
@@ -296,6 +283,7 @@ object CanvasGaugeRenderer {
             RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.trackColor }
         )
+        if (progress <= 0f) return bmp
         val fillW = (w * progress.coerceIn(0f, 1f)).coerceAtLeast(h.toFloat())
         canvas.drawRoundRect(
             RectF(0f, 0f, fillW, h.toFloat()), r, r,
@@ -313,22 +301,6 @@ object CanvasGaugeRenderer {
         val cx = s / 2f
         val cy = s / 2f
         val outerR = s * 0.44f
-
-        // Inner circular glass dial ring (HTML .analog-dial)
-        canvas.drawCircle(
-            cx, cy, outerR,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (palette.isDark) Color.argb(82, 22, 81, 105) else Color.argb(26, 255, 255, 255)
-            }
-        )
-        canvas.drawCircle(
-            cx, cy, outerR,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = s * 0.014f
-                color = palette.rimBright
-            }
-        )
 
         // 60 precision tick marks
         for (i in 0 until 60) {
@@ -355,26 +327,6 @@ object CanvasGaugeRenderer {
             )
         }
 
-        // Cardinal numerals
-        val numPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.primaryText
-            textAlign = Paint.Align.CENTER
-            textSize = s * 0.088f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            fontFeatureSettings = "tnum"
-        }
-        val numR = outerR * 0.64f
-        val labels = listOf("12" to -90.0, "3" to 0.0, "6" to 90.0, "9" to 180.0)
-        val halfH = (numPaint.descent() + numPaint.ascent()) / 2f
-        labels.forEach { (txt, deg) ->
-            val rad = Math.toRadians(deg)
-            canvas.drawText(
-                txt,
-                cx + numR * cos(rad).toFloat(),
-                cy + numR * sin(rad).toFloat() - halfH,
-                numPaint
-            )
-        }
         return bmp
     }
 
@@ -451,15 +403,16 @@ object CanvasGaugeRenderer {
         val radius = (barW * 0.36f).coerceIn(2f, 8f)
 
         values.forEachIndexed { idx, v ->
-            val frac = (v / maxVal).coerceIn(0.14f, 1f)
+            val frac = (v / maxVal).coerceIn(0f, 1f)
+            if (frac == 0f) return@forEachIndexed
             val left = idx * (barW + gap)
             val top = h * (1f - frac)
-            val alpha = if (idx % 2 == 0) 0.78f else 0.48f
+            val barColor = if (idx == values.lastIndex) accentColor else GlassPaletteResolver.withAlpha(palette.accentSecondary, 0.65f)
             canvas.drawRoundRect(
                 RectF(left, top, left + barW, h.toFloat()),
                 radius, radius,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = GlassPaletteResolver.withAlpha(accentColor, alpha)
+                    color = barColor
                 }
             )
         }

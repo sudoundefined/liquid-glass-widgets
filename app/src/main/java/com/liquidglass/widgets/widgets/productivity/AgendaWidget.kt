@@ -6,12 +6,10 @@ import android.provider.CalendarContract
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 class AgendaWidget : BaseGlassWidgetProvider() {
 
@@ -28,15 +26,12 @@ class AgendaWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_agenda)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
-        val day = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
-        rv.setTextViewText(R.id.ag_header, "AGENDA · ${day.uppercase(Locale.getDefault())}")
-        rv.setTextColor(R.id.ag_header, palette.accentColor)
-        rv.setTextViewText(R.id.ag_ev1, "Open Calendar for today's events")
-        rv.setTextColor(R.id.ag_ev1, palette.primaryText)
-        rv.setTextViewText(R.id.ag_ev2, "Zero-permission mode · no calendar read")
-        rv.setTextColor(R.id.ag_ev2, palette.secondaryText)
-        rv.setTextViewText(R.id.ag_ev3, "Tap card to launch Calendar app")
-        rv.setTextColor(R.id.ag_ev3, palette.tertiaryText)
+        val tint = if (GalleryGlass.matches(config)) GalleryGlass.lilac else palette.accentColor
+        rv.setTextColor(R.id.ag_header, tint)
+        rv.setTextColor(R.id.ag_day, palette.primaryText)
+        rv.setTextColor(R.id.ag_weekday, palette.primaryText)
+        rv.setTextColor(R.id.ag_month, palette.secondaryText)
+        rv.setTextColor(R.id.ag_link, tint)
 
         val cal = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR).takeIf {
             it.resolveActivity(context.packageManager) != null

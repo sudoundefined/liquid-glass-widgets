@@ -1,67 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:baselineAligned="false"
-    android:padding="4dp">
-    <FrameLayout
-        android:layout_width="0dp"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/glass_bg"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:layout_marginEnd="4dp">
-        <ImageView
-            android:id="@+id/flip_left_bg"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/bg_glass_fallback"
-            android:importantForAccessibility="no" />
-        <TextClock
-            android:id="@+id/flip_hour"
-            style="@style/Widget.GlassText.Medium"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:format12Hour="hh"
-            android:format24Hour="HH"
-            android:textSize="54sp"
-            android:textColor="@color/ink_light_primary" />
-        <TextClock
-            android:id="@+id/flip_day_badge"
-            style="@style/Widget.GlassText.Medium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
-            android:layout_margin="10dp"
-            android:format12Hour="EEE"
-            android:format24Hour="EEE"
-            android:textSize="10sp"
-            android:textAllCaps="true"
-            android:textColor="@color/glass_accent_cyan" />
-    </FrameLayout>
-    <FrameLayout
-        android:layout_width="0dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_glass_fallback"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:layout_marginStart="4dp">
-        <ImageView
-            android:id="@+id/flip_right_bg"
-            android:layout_width="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="13dp">
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/bg_glass_fallback"
-            android:importantForAccessibility="no" />
-        <TextClock
-            android:id="@+id/flip_minute"
-            style="@style/Widget.GlassText.Medium"
-            android:layout_width="match_parent"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:layout_weight="1"
+            android:background="@drawable/bg_gallery_flip"
+            android:layout_marginHorizontal="3dp">
+            <TextClock
+                android:id="@+id/flip_hour"
+                style="@style/Widget.GlassValue"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textSize="64sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:format12Hour="HH"
+                android:format24Hour="HH"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="20sp"
+                android:autoSizeMaxTextSize="64sp"
+                android:autoSizeStepGranularity="1sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:gravity="center"
-            android:format12Hour="mm"
-            android:format24Hour="mm"
-            android:textSize="54sp"
-            android:textColor="@color/ink_light_primary" />
-    </FrameLayout>
-</LinearLayout>
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:layout_weight="1"
+            android:background="@drawable/bg_gallery_flip"
+            android:layout_marginHorizontal="3dp">
+            <TextClock
+                android:id="@+id/flip_minute"
+                style="@style/Widget.GlassValue"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textSize="64sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="20sp"
+                android:autoSizeMaxTextSize="64sp"
+                android:autoSizeStepGranularity="1sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:layout_weight="0.68">
+            <TextClock
+                android:id="@+id/flip_day_badge"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textSize="14sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="true"
+                android:format12Hour="EEE"
+                android:format24Hour="EEE"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeStepGranularity="1sp" />
+            <TextClock
+                android:id="@+id/flip_day"
+                style="@style/Widget.GlassValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textSize="34sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:format12Hour="d"
+                android:format24Hour="d"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeMaxTextSize="34sp"
+                android:autoSizeStepGranularity="1sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,13 +1,13 @@
 package com.liquidglass.widgets.widgets.productivity
 
 import android.content.Context
-import android.graphics.Color
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -38,20 +38,12 @@ class PomodoroWidget : BaseGlassWidgetProvider() {
         val clock = String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60)
         val frac = (remMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
 
-        rv.setImageViewBitmap(
-            R.id.pomo_ring,
-            CanvasGaugeRenderer.renderRing(
-                160,
-                frac,
-                if (state.running && remMs > 0L) (if (state.isBreak) "BRK" else "LIVE") else clock,
-                if (state.isBreak) "BREAK" else "FOCUS",
-                if (state.isBreak) Color.parseColor("#30D158") else palette.accentColor,
-                palette.accentSecondary,
-                palette
-            )
-        )
-        rv.setTextViewText(R.id.pomo_kicker, if (state.isBreak) "BREAK SESSION" else "POMODORO FOCUS")
-        rv.setTextColor(R.id.pomo_kicker, palette.accentColor)
+        val tint = if (state.isBreak) palette.accentSecondary else palette.accentColor
+        rv.setImageViewBitmap(R.id.pomo_progress,
+            CanvasGaugeRenderer.renderHorizontalBar(400, 12, 1f - frac, tint, tint, palette))
+        rv.setTextViewText(R.id.pomo_kicker, context.getString(
+            if (state.isBreak) R.string.widget_ui_break else R.string.widget_ui_focus))
+        rv.setTextColor(R.id.pomo_kicker, tint)
 
         if (state.running && remMs > 0L) {
             rv.setViewVisibility(R.id.pomo_chrono, View.VISIBLE)
@@ -63,12 +55,12 @@ class PomodoroWidget : BaseGlassWidgetProvider() {
             rv.setChronometer(R.id.pomo_chrono, nowElapsed, null, false)
             rv.setViewVisibility(R.id.pomo_chrono, View.GONE)
             rv.setViewVisibility(R.id.pomo_status, View.VISIBLE)
-            rv.setTextViewText(R.id.pomo_status, if (remMs == 0L) "Done · Reset" else "$clock · Paused")
-            rv.setTextColor(R.id.pomo_status, palette.secondaryText)
+            rv.setTextViewText(R.id.pomo_status, if (remMs == 0L) context.getString(R.string.widget_ui_done) else clock)
+            rv.setTextColor(R.id.pomo_status, palette.primaryText)
         }
 
-        rv.setTextViewText(R.id.pomo_toggle, if (state.running && remMs > 0L) "Pause" else "Start")
-        rv.setTextColor(R.id.pomo_toggle, palette.primaryText)
+        rv.setTextViewText(R.id.pomo_toggle, context.getString(if (state.running && remMs > 0L) R.string.widget_ui_pause else R.string.widget_ui_start))
+        rv.setTextColor(R.id.pomo_toggle, GalleryGlass.ink)
         rv.setTextColor(R.id.pomo_reset, palette.secondaryText)
         rv.setTextViewText(R.id.pomo_mode, if (state.isBreak) "Focus" else "Break")
         rv.setTextColor(R.id.pomo_mode, palette.accentColor)

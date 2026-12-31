@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,96 +10,235 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="4dp">
+        android:paddingVertical="6dp"
+        android:paddingHorizontal="6dp">
+        <TextView
+            android:id="@+id/qt_title"
+            style="@style/Widget.GlassLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="start|center_vertical"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingStart="8dp"
+            android:text="@string/widget_ui_quick_header" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
-            <TextView
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false"
+            android:layout_weight="1">
+            <LinearLayout
                 android:id="@+id/qt_torch"
-                style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_margin="1dp"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_glass_pill"
-                android:padding="1dp"
-                android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-            <TextView
+                android:layout_weight="1"
+                android:importantForAccessibility="yes">
+                <TextView
+                    android:id="@+id/qt_torch_icon"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <TextView
+                    android:id="@+id/qt_torch_label"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/qt_dnd"
-                style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_margin="1dp"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_glass_pill"
-                android:padding="1dp"
-                android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-            <TextView
+                android:layout_weight="1"
+                android:importantForAccessibility="yes">
+                <TextView
+                    android:id="@+id/qt_dnd_icon"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <TextView
+                    android:id="@+id/qt_dnd_label"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/qt_ringer"
-                style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_margin="1dp"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_glass_pill"
-                android:padding="1dp"
-                android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
-            <TextView
+                android:layout_weight="1"
+                android:importantForAccessibility="yes">
+                <TextView
+                    android:id="@+id/qt_ringer_icon"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <TextView
+                    android:id="@+id/qt_ringer_label"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/qt_rotate"
-                style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_margin="1dp"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_glass_pill"
-                android:padding="1dp"
-                android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-            <TextView
+                android:layout_weight="1"
+                android:importantForAccessibility="yes">
+                <TextView
+                    android:id="@+id/qt_rotate_icon"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <TextView
+                    android:id="@+id/qt_rotate_label"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/qt_internet"
-                style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_margin="1dp"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_glass_pill"
-                android:padding="1dp"
-                android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-            <TextView
+                android:layout_weight="1"
+                android:importantForAccessibility="yes">
+                <TextView
+                    android:id="@+id/qt_internet_icon"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <TextView
+                    android:id="@+id/qt_internet_label"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/qt_bt"
-                style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_margin="1dp"
+                android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_glass_pill"
-                android:padding="1dp"
-                android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
+                android:layout_weight="1"
+                android:importantForAccessibility="yes">
+                <TextView
+                    android:id="@+id/qt_bt_icon"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <TextView
+                    android:id="@+id/qt_bt_label"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="4dp"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

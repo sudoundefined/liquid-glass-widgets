@@ -7,6 +7,11 @@ import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
@@ -14,6 +19,9 @@ import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -35,11 +43,14 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
     private int previews = 0;
     private int resized = 0;
     private int duplicate = 0;
+    private boolean capturePairs;
+    private int pairs;
     private final List<Integer> allocated = new ArrayList<>();
 
     @Override
     public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
+        capturePairs = arguments != null && "1".equals(arguments.getString("gallery_pairs"));
         start();
     }
 
@@ -88,6 +99,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                 Bound first = bind(host, manager, context, info, width, height);
                 try {
                     awaitUpdate(first, 0, width, height);
+                    if (capturePairs) capturePair(context, info, first.view, "initial");
                     rendered++;
                     int oldGeneration = first.view.updates.get();
                     List<SizeF> previousSizes = manager.getAppWidgetOptions(first.id)
@@ -101,6 +113,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                     require(newSizes != null && !newSizes.isEmpty() && !newSizes.equals(previousSizes),
                             "Widget options did not change for " + first.provider);
                     awaitUpdate(first, oldGeneration, newWidth, newHeight);
+                    if (capturePairs) capturePair(context, info, first.view, "resized");
                     resized++;
 
                     // Keep two instances alive at once for the representative clock.
@@ -146,6 +159,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
             result.putInt("widget_host_rendered", rendered);
             result.putInt("widget_host_resized", resized);
             result.putInt("widget_host_duplicate", duplicate);
+            if (capturePairs) result.putInt("widget_host_pairs", pairs);
             finish(resultCode, result);
         }
     }
@@ -197,6 +211,42 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
         }
         throw new AssertionError("No real RemoteViews update for " + bound.provider
                 + " id=" + bound.id + " after generation " + after);
+    }
+
+    /** Opt-in, local disposable emulator only. Never export these in the regular QA evidence. */
+    private void capturePair(Context context, AppWidgetProviderInfo info, SmokeView host,
+                             String phase) throws IOException {
+        int width = host.getWidth();
+        int height = host.getHeight();
+        require(width > 0 && height > 0, "Unmeasured host " + info.provider);
+        float scale = Math.min(1f, 768f / Math.max(width, height));
+        int w = Math.max(1, Math.round(width * scale));
+        int h = Math.max(1, Math.round(height * scale));
+        Bitmap pair = Bitmap.createBitmap(w * 2 + 12, h, Bitmap.Config.ARGB_8888);
+        Bitmap art = BitmapFactory.decodeResource(context.getResources(), info.previewImage);
+        try {
+            require(art != null, "Undecodable gallery art " + info.provider);
+            Canvas canvas = new Canvas(pair);
+            canvas.drawColor(0xff111722);
+            float fit = Math.min((float) w / art.getWidth(), (float) h / art.getHeight());
+            float dx = (w - art.getWidth() * fit) / 2f;
+            float dy = (h - art.getHeight() * fit) / 2f;
+            canvas.drawBitmap(art, null, new RectF(dx, dy, w - dx, h - dy),
+                    new Paint(Paint.FILTER_BITMAP_FLAG));
+            canvas.translate(w + 12f, 0f);
+            canvas.scale(scale, scale);
+            runOnMainSync(() -> host.draw(canvas));
+            File dir = new File(context.getCacheDir(), "gallery-pairs");
+            require(dir.isDirectory() || dir.mkdirs(), "Cannot create comparison folder");
+            String name = info.provider.getShortClassName().replace('.', '_') + "-" + phase + ".png";
+            try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+                require(pair.compress(Bitmap.CompressFormat.PNG, 100, out), "PNG write failed");
+            }
+            pairs++;
+        } finally {
+            if (art != null) art.recycle();
+            pair.recycle();
+        }
     }
 
     private void remove(SmokeHost host, int id) {

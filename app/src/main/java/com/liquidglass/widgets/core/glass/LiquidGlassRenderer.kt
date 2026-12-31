@@ -95,7 +95,11 @@ object LiquidGlassRenderer {
 
         // If the wallpaper grant was revoked or a backdrop was explicitly supplied,
         // render fresh. Never store user photo pixels in this process cache.
-        val render = {
+        val render = drawCard@{
+            // This branch participates in the same size budget, cache, and OOM fallback.
+            if (blurBackdropOverride == null && !splitCrease && GalleryGlass.matches(effectiveConfig)) {
+                return@drawCard GalleryGlass.render(dims.width, dims.height, effScale)
+            }
             val backdrop = blurBackdropOverride ?: if (effectiveConfig.wallpaperBlurEnabled) {
                 loadBlurredBackdrop(context, effectiveConfig, dims.width, dims.height, meshSpec)
             } else null

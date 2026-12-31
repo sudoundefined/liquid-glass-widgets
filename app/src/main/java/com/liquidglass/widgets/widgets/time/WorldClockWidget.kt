@@ -57,16 +57,18 @@ class WorldClockWidget : BaseGlassWidgetProvider() {
             rv.setViewVisibility(slotIds[idx], View.VISIBLE)
             val zone = runCatching { ZoneId.of(zoneStr) }.getOrDefault(ZoneId.systemDefault())
             val zdt = ZonedDateTime.now(zone)
-            val isDay = zdt.hour in 6..18
             val cityLabel = zone.id.substringAfterLast('/').replace('_', ' ')
             val offsetStr = formatUtcOffset(zdt.offset.id)
 
-            rv.setTextViewText(cityIds[idx], "${if (isDay) "☼" else "☾"} $cityLabel")
+            rv.setTextViewText(cityIds[idx], cityLabel)
             rv.setTextColor(cityIds[idx], palette.secondaryText)
             rv.setString(timeIds[idx], "setTimeZone", zone.id)
             rv.setCharSequence(timeIds[idx], "setFormat12Hour", fmtPattern)
             rv.setCharSequence(timeIds[idx], "setFormat24Hour", fmtPattern)
             rv.setTextColor(timeIds[idx], palette.primaryText)
+            val showOffset = widthDp >= 340f && context.resources.configuration.fontScale < 1.3f
+            rv.setViewVisibility(metaIds[idx], if (showOffset) View.VISIBLE else View.GONE)
+            rv.setContentDescription(cityIds[idx], "$cityLabel, $offsetStr")
             rv.setTextViewText(metaIds[idx], offsetStr)
             rv.setTextColor(metaIds[idx], palette.tertiaryText)
         }

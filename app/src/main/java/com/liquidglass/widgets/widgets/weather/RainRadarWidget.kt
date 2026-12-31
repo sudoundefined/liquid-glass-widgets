@@ -1,11 +1,11 @@
 package com.liquidglass.widgets.widgets.weather
 
 import android.content.Context
-import android.graphics.Color
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -27,6 +27,7 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
         heightDp: Float,
         isWide: Boolean
     ): RemoteViews {
+        val forecastTint = if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.accentColor
         val rv = RemoteViews(context.packageName, R.layout.widget_rain_radar)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
@@ -41,9 +42,9 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
                 sizePx = 160,
                 progress = if (hasHourly) ((maxRain ?: 0) / 100f).coerceIn(0f, 1f) else 0f,
                 centerLabel = if (hasHourly) "$maxRain%" else "—",
-                subLabel = "RAIN",
-                accentStart = Color.parseColor("#38BDF8"),
-                accentEnd = palette.accentColor,
+                subLabel = "",
+                accentStart = forecastTint,
+                accentEnd = forecastTint,
                 palette = palette
             )
         )
@@ -53,7 +54,7 @@ class RainRadarWidget : BaseGlassWidgetProvider() {
             else context.getString(R.string.widget_ui_rain_unavailable)
         )
         rv.setTextViewText(R.id.rain_kicker, "RAIN FORECAST · $cityHeader")
-        rv.setTextColor(R.id.rain_kicker, palette.accentColor)
+        rv.setTextColor(R.id.rain_kicker, forecastTint)
 
         val summary = when {
             !hasHourly -> if (!wx.lastError.isNullOrBlank()) "Offline · tap to retry" else "No rain data yet"

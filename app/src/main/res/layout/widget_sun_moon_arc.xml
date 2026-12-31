@@ -37,7 +37,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textColor="@color/ink_light_tertiary" />
             <ImageView
                 android:id="@+id/sm_moon_icon"
