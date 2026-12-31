@@ -35,10 +35,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,15 +96,17 @@ fun WidgetLibraryScreen(
     var refresh by remember { mutableIntStateOf(0) }
     RefreshOnResume { refresh++ }
     // Pin requests can be cancelled or completed outside the app. Read actual bindings off the UI thread.
-    val installed by produceState<Map<String, List<Int>>>(emptyMap(), refresh, uiPrefs.addedWidgetIds) {
-        if (refresh == 0) return@produceState
-        value = withContext(Dispatchers.IO) {
-            val manager = AppWidgetManager.getInstance(context)
-            WidgetRegistry.catalog.mapNotNull { entry ->
-                runCatching {
-                    entry.id to manager.getAppWidgetIds(ComponentName(context, entry.providerClass)).toList()
-                }.getOrNull()
-            }.toMap()
+    var installed by remember { mutableStateOf<Map<String, List<Int>>>(emptyMap()) }
+    LaunchedEffect(refresh, uiPrefs.addedWidgetIds) {
+        if (refresh > 0) {
+            installed = withContext(Dispatchers.IO) {
+                val manager = AppWidgetManager.getInstance(context)
+                WidgetRegistry.catalog.mapNotNull { entry ->
+                    runCatching {
+                        entry.id to manager.getAppWidgetIds(ComponentName(context, entry.providerClass)).toList()
+                    }.getOrNull()
+                }.toMap()
+            }
         }
     }
 
