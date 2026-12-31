@@ -48,8 +48,23 @@ fi
 bash scripts/emulator_smoke.sh "$APK" "$OUT" auto 35
 # A historical install may already have completed onboarding. Never reset its state.
 if [[ -z "${QA_BASELINE_RUN_ID:-}" ]]; then
-  python3 scripts/hotfix_setup_smoke.py | tee "$OUT/quick-setup.log"
-  echo "- Quick setup interaction and persistence: **PASS**" >> /tmp/emu-summary.md
+  if python3 scripts/hotfix_setup_smoke.py 2>&1 | tee "$OUT/quick-setup.log"; then
+    echo "- Quick setup interaction and persistence: **PASS**" >> /tmp/emu-summary.md
+  else
+    {
+      echo "- Quick setup interaction and persistence: **FAIL**"
+      echo ""
+      echo "**Top resumed activity:**"
+      echo '```text'
+      adb shell dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity|mCurrentFocus' | head -n 5 || true
+      echo '```'
+      echo "**Quick setup log tail:**"
+      echo '```text'
+      tail -n 25 "$OUT/quick-setup.log"
+      echo '```'
+    } >> /tmp/emu-summary.md
+    exit 1
+  fi
 fi
 # This is a separate stronger gate after the original UI smoke checks.
 bash scripts/widget_host_smoke.sh "$TEST_APK" "$OUT" || {
