@@ -93,8 +93,8 @@ fun OnboardingScreen(
     onChoices: (OnboardingChoices) -> Unit,
     onFinish: () -> Unit,
     onPinFirstWidget: (Class<*>, String) -> Unit,
-    onMessage: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMessage: (String) -> Unit = {}
 ) {
     val c = LocalStudioColors.current
     val totalSteps = 4

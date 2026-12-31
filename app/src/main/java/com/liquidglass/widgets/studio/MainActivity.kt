@@ -345,25 +345,14 @@ private fun LiquidGlassAppRoot(
     }
 
     AmbientGlassBackdrop {
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(bottom = if (showBottomNav) 88.dp else 8.dp)
-                )
-            }
-        ) { _ ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .imePadding()
-                    .let { if (!showBottomNav) it.navigationBarsPadding() else it }
-            ) {
-                val reducedMotion = rememberReducedMotion()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding()
+                .let { if (!showBottomNav) it.navigationBarsPadding() else it }
+        ) {
+            val reducedMotion = rememberReducedMotion()
                 AnimatedContent(
                     targetState = route,
                     transitionSpec = {
@@ -755,7 +744,6 @@ private fun LiquidGlassAppRoot(
                 }
             }
         }
-        }
         if (showBottomNav) {
             StudioNavBar(
                 active = activeNavDestination,
@@ -772,6 +760,13 @@ private fun LiquidGlassAppRoot(
                     .navigationBarsPadding()
             )
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = if (showBottomNav) 88.dp else 12.dp)
+        )
     }
 
     PresetModalHost(
