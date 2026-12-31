@@ -20,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -80,7 +82,7 @@ internal fun rememberAccessControls(
     val context = LocalContext.current
     val sys = remember(context, prefs) { SystemStatsProvider(context, prefs) }
     var granted by remember(context) { mutableStateOf(readAccess(context, sys)) }
-    var denied by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var denied by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var locationPending by rememberSaveable { mutableStateOf(false) }
     val latestLocation by rememberUpdatedState(onEnableLocation)
     val latestMessage by rememberUpdatedState(onMessage)
@@ -102,7 +104,7 @@ internal fun rememberAccessControls(
     }
     val runtime = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         result.forEach { (name, allowed) ->
-            denied = ArrayList(if (allowed) denied - name else (denied + name).distinct())
+            denied = if (allowed) denied - name else (denied + name).distinct()
         }
         refresh()
         if (result.values.any { !it }) latestMessage("Access is off. You can change it in Android settings.")
@@ -161,8 +163,10 @@ internal fun PermissionControls(controls: AccessControls) {
                     style = MaterialTheme.typography.labelMedium, color = if (granted) c.mint else c.sub)
             }
             if (!missingSensor || granted) {
+                val action = if (granted) "Manage" else if (settings) "Settings" else "Allow"
                 StudioChip(
-                    label = if (granted) "Manage" else if (settings) "Settings" else "Allow",
+                    label = action,
+                    modifier = Modifier.semantics { contentDescription = "$action · ${access.title}" },
                     selected = false,
                     onClick = { controls.request(access) }
                 )

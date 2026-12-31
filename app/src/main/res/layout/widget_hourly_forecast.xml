@@ -17,13 +17,16 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="12dp">
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="6dp">
         <TextView
             android:id="@+id/hr_header"
+            android:maxLines="1"
+            android:ellipsize="end"
             style="@style/Widget.GlassText.Medium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="2dp"
             android:textSize="11sp"
             android:textColor="@color/ink_light_secondary" />
         <LinearLayout
@@ -43,13 +46,13 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_tertiary" />
                 <ImageView
                     android:id="@+id/hr_i1"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="3dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginVertical="1dp"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/hr_v1"
@@ -63,7 +66,7 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textColor="@color/glass_accent_cyan" />
             </LinearLayout>
             <LinearLayout
@@ -77,13 +80,13 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_tertiary" />
                 <ImageView
                     android:id="@+id/hr_i2"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="3dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginVertical="1dp"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/hr_v2"
@@ -97,7 +100,7 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textColor="@color/glass_accent_cyan" />
             </LinearLayout>
             <LinearLayout
@@ -111,13 +114,13 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_tertiary" />
                 <ImageView
                     android:id="@+id/hr_i3"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="3dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginVertical="1dp"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/hr_v3"
@@ -131,7 +134,7 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textColor="@color/glass_accent_cyan" />
             </LinearLayout>
             <LinearLayout
@@ -145,13 +148,13 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_tertiary" />
                 <ImageView
                     android:id="@+id/hr_i4"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="3dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginVertical="1dp"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/hr_v4"
@@ -165,7 +168,7 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textColor="@color/glass_accent_cyan" />
             </LinearLayout>
             <LinearLayout
@@ -179,13 +182,13 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_tertiary" />
                 <ImageView
                     android:id="@+id/hr_i5"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="3dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginVertical="1dp"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/hr_v5"
@@ -199,7 +202,7 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textColor="@color/glass_accent_cyan" />
             </LinearLayout>
             <LinearLayout
@@ -213,13 +216,13 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_tertiary" />
                 <ImageView
                     android:id="@+id/hr_i6"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="3dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginVertical="1dp"
                     android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/hr_v6"
@@ -233,7 +236,7 @@
                     style="@style/Widget.GlassText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textColor="@color/glass_accent_cyan" />
             </LinearLayout>
         </LinearLayout>

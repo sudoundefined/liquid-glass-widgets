@@ -46,6 +46,11 @@ else
 fi
 # Preserve the application's data when the historical path was selected.
 bash scripts/emulator_smoke.sh "$APK" "$OUT" auto 35
+# A historical install may already have completed onboarding. Never reset its state.
+if [[ -z "${QA_BASELINE_RUN_ID:-}" ]]; then
+  python3 scripts/hotfix_setup_smoke.py | tee "$OUT/quick-setup.log"
+  echo "- Quick setup interaction and persistence: **PASS**" >> /tmp/emu-summary.md
+fi
 # This is a separate stronger gate after the original UI smoke checks.
 bash scripts/widget_host_smoke.sh "$TEST_APK" "$OUT" || {
   echo "- Bound host instrumentation: **FAIL** (see widget-host.log)" >> /tmp/emu-summary.md

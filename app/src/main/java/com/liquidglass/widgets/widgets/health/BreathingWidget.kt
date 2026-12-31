@@ -32,7 +32,7 @@ class BreathingWidget : BaseGlassWidgetProvider() {
         val state = prefs.getBreathingState()
         val ph = Math.floorMod(state.phase, 3)
         val labels = arrayOf("INHALE", "HOLD", "EXHALE")
-        val secs = arrayOf("4s", "7s", "8s")
+        val seconds = intArrayOf(4, 7, 8)[ph]
         val fracs = floatArrayOf(0.42f, 0.72f, 0.96f)
 
         rv.setImageViewBitmap(
@@ -40,7 +40,7 @@ class BreathingWidget : BaseGlassWidgetProvider() {
             CanvasGaugeRenderer.renderRing(
                 sizePx = 160,
                 progress = fracs[ph],
-                centerLabel = secs[ph],
+                centerLabel = "${seconds}s",
                 subLabel = labels[ph],
                 accentStart = Color.parseColor("#5AC8FA"),
                 accentEnd = Color.parseColor("#A78BFA"),
@@ -52,10 +52,12 @@ class BreathingWidget : BaseGlassWidgetProvider() {
         )[ph]
         rv.setContentDescription(
             R.id.br_ring,
-            context.getString(R.string.widget_ui_breathing_phase, context.getString(accessiblePhase), intArrayOf(4, 7, 8)[ph])
+            context.resources.getQuantityString(
+                R.plurals.widget_ui_breathing_phase, seconds, context.getString(accessiblePhase), seconds
+            )
         )
         val cycleSuffix = if (state.completedCycles > 0) " · ${state.completedCycles} done" else " · Tap"
-        rv.setTextViewText(R.id.br_title, "4-7-8 Calm$cycleSuffix")
+        rv.setTextViewText(R.id.br_title, "4–7–8 Calm$cycleSuffix")
         rv.setTextColor(R.id.br_title, palette.secondaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,

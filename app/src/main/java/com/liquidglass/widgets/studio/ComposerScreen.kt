@@ -18,7 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +53,7 @@ fun ComposerScreen(
 ) {
     val scope = rememberCoroutineScope()
     val c = LocalStudioColors.current
-    val savedSlots by prefs.composerSlotsFlow.collectAsState(initial = emptyList())
+    val savedSlots by prefs.composerSlotsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     var selectedWallKey by remember(glassConfig.proceduralWallpaperId) {
         mutableStateOf(ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId).collectionKey)
     }

@@ -116,7 +116,7 @@ fun WidgetDetailScreen(
     }
 
     val activeWall = remember(selectedWallKey) { ProceduralWallpaperGenerator.findByKey(selectedWallKey) }
-    var refreshId by remember(entry.providerClass) { mutableStateOf(0) }
+    var refreshId by remember(entry.providerClass) { androidx.compose.runtime.mutableIntStateOf(0) }
     RefreshOnResume { refreshId++ }
     val installedIds = remember(entry.providerClass, refreshId) {
         runCatching {

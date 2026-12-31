@@ -23,7 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -56,7 +56,7 @@ fun SmartStackScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = LocalStudioColors.current
-    val stack by prefs.smartStackFlow.collectAsState(initial = SmartStackConfig())
+    val stack by prefs.smartStackFlow.collectAsStateWithLifecycle(initialValue = SmartStackConfig())
     val activeWall = ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
     val enabledSlides = stack.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
     val activeIdx = Math.floorMod(stack.activeIndex, enabledSlides.size)

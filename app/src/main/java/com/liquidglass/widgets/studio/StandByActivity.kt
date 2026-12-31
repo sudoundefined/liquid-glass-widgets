@@ -3,7 +3,14 @@ package com.liquidglass.widgets.studio
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
-import android.os.BatteryManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.liquidglass.widgets.core.data.BatteryUpdates
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -34,7 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,8 +83,8 @@ class StandByActivity : ComponentActivity() {
 
         val prefs = GlassPreferencesRepository(applicationContext)
         setContent {
-            val uiPrefs by prefs.uiPrefsFlow.collectAsState(initial = StudioUiPrefs())
-            val units by prefs.unitsConfigFlow.collectAsState(initial = UnitsConfig())
+            val uiPrefs by prefs.uiPrefsFlow.collectAsStateWithLifecycle(initialValue = StudioUiPrefs())
+            val units by prefs.unitsConfigFlow.collectAsStateWithLifecycle(initialValue = UnitsConfig())
             var weather by remember { mutableStateOf(WeatherSnapshot()) }
             val scope = rememberCoroutineScope()
 
@@ -138,38 +145,60 @@ private fun StandByScreen(
     var today by remember { mutableStateOf(LocalDate.now()) }
     var showControls by remember { mutableStateOf(true) }
     var shiftTick by remember { mutableIntStateOf(0) }
-    var batteryPct by remember { mutableIntStateOf(-1) }
-    var charging by remember { mutableStateOf(false) }
+    var battery by remember { mutableStateOf(BatteryUpdates.phoneBattery(null)) }
+    val owner = LocalLifecycleOwner.current
 
-    LaunchedEffect(Unit) {
-        while (true) {
+    LifecycleStartEffect(context) {
+        fun updateClock() {
             now = LocalTime.now()
             today = LocalDate.now()
-            val bmIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            if (bmIntent != null) {
-                val lvl = bmIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                val scale = bmIntent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-                batteryPct = if (lvl >= 0) (lvl * 100 / scale) else -1
-                val status = bmIntent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
+                    battery = BatteryUpdates.phoneBattery(intent)
+                } else {
+                    updateClock()
+                }
             }
-            shiftTick++
-            delay(1000L)
+        }
+        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        updateClock()
+        val sticky = context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        battery = BatteryUpdates.phoneBattery(sticky)
+        onStopOrDispose { context.unregisterReceiver(receiver) }
+    }
+
+    // Keep OLED protection independent of time and battery events.
+    LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(45_000L)
+                shiftTick = (shiftTick + 1) % 9
+            }
         }
     }
 
-    LaunchedEffect(showControls) {
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(showControls, accessibility) {
         if (showControls) {
-            delay(4500L)
+            delay(accessibility?.calculateRecommendedTimeoutMillis(
+                4500L, containsText = true, containsControls = true
+            ) ?: 4500L)
             showControls = false
         }
     }
 
     val primaryColor = if (extraDim) Color(0xFFFF6E6E) else Color(0xFFF4F5FA)
-    val secondaryColor = if (extraDim) Color(0xFFB34B4B) else Color(0xFFAFB7CB)
+    val secondaryColor = if (extraDim) Color(0xFFE17C7C) else Color(0xFFAFB7CB)
     val surfaceColor = if (extraDim) Color(0xFF140707) else Color(0xFF151926)
-    val shiftX = ((shiftTick / 45) % 3 - 1) * 10
-    val shiftY = (((shiftTick / 45) / 3) % 3 - 1) * 6
+    val shiftX = (shiftTick % 3 - 1) * 10
+    val shiftY = (shiftTick / 3 % 3 - 1) * 6
 
     val timeFmt = remember(use24Hour) {
         DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm", Locale.getDefault())
@@ -181,6 +210,7 @@ private fun StandByScreen(
             .fillMaxSize()
             .background(Color.Black)
             .clickable(
+                onClickLabel = if (showControls) "Hide bedside controls" else "Show bedside controls",
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
             ) { showControls = !showControls },
@@ -255,15 +285,13 @@ private fun StandByScreen(
                         color = secondaryColor
                     )
                     Spacer(Modifier.height(18.dp))
-                    val batText = when {
-                        batteryPct < 0 -> "Battery —"
-                        charging -> "Charging · $batteryPct%"
-                        else -> "Battery $batteryPct%"
-                    }
+                    val batText = battery.levelPct?.let { percent ->
+                        "${context.getString(battery.power.label)} · $percent%"
+                    } ?: context.getString(com.liquidglass.widgets.R.string.widget_ui_phone_pending)
                     Text(
                         text = batText,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (charging && !extraDim) Color(0xFF9BE8C3) else secondaryColor
+                        color = if (battery.isCharging && !extraDim) Color(0xFF9BE8C3) else secondaryColor
                     )
                 }
             }

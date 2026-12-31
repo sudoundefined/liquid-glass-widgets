@@ -53,6 +53,7 @@
                 android:layout_height="62dp"
                 android:layout_weight="1"
                 android:scaleType="fitCenter"
+                android:contentDescription="@string/widget_ui_uv_unavailable"
                 android:importantForAccessibility="yes" />
             <ImageView
                 android:id="@+id/ua_ring_aqi"
@@ -60,6 +61,7 @@
                 android:layout_height="62dp"
                 android:layout_weight="1"
                 android:scaleType="fitCenter"
+                android:contentDescription="@string/widget_ui_aqi_unavailable"
                 android:importantForAccessibility="yes" />
         </LinearLayout>
 

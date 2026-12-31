@@ -7,7 +7,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -103,33 +114,8 @@ enum class MainNavDestination(val label: String, val icon: ImageVector) {
     WALLPAPERS("Wallpapers", Icons.Rounded.Wallpaper)
 }
 
-internal object MeshPreviewBitmapCache {
-    private val cache = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(18)
-
-    fun getOrGenerate(presetId: String, width: Int, height: Int): androidx.compose.ui.graphics.ImageBitmap {
-        val bucketW = if (width >= 420) 512 else 320
-        val bucketH = if (width >= 420) 256 else 192
-        val key = "${presetId}_${bucketW}x$bucketH"
-        synchronized(cache) {
-            cache.get(key)?.let { return it }
-        }
-        val img = ProceduralWallpaperGenerator.generate(presetId, bucketW, bucketH).asImageBitmap()
-        synchronized(cache) {
-            cache.put(key, img)
-        }
-        return img
-    }
-
-    fun clear() {
-        synchronized(cache) { cache.evictAll() }
-    }
-
-    fun prewarmThumbnails() {
-        ProceduralWallpaperGenerator.presets.forEach { preset ->
-            getOrGenerate(preset.id, 320, 192)
-        }
-    }
-}
+// Coalesce concurrent misses from tiles. Only the generator retains an LRU.
+private val meshRenderLock = Mutex()
 
 /**
  * Cached procedural mesh wallpaper surface with the subtle diagonal specular arc
@@ -146,8 +132,20 @@ fun MeshWallpaperSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val preset = remember(wallpaperKey) { ProceduralWallpaperGenerator.findByKey(wallpaperKey) }
-    val bmp = remember(preset.id, previewWidth, previewHeight) {
-        MeshPreviewBitmapCache.getOrGenerate(preset.id, previewWidth, previewHeight)
+    val wide = previewWidth >= 420 || previewHeight >= 320
+    val width = if (wide) 512 else 320
+    val height = if (wide) 256 else 192
+    var bmp by remember(preset.id, wide) {
+        mutableStateOf(ProceduralWallpaperGenerator.cachedPreset(preset.id, width, height)?.asImageBitmap())
+    }
+    LaunchedEffect(preset.id, wide) {
+        if (bmp == null) {
+            bmp = withContext(Dispatchers.Default) {
+                meshRenderLock.withLock {
+                    ProceduralWallpaperGenerator.generate(preset.id, width, height).asImageBitmap()
+                }
+            }
+        }
     }
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val arcColor = remember(preset.isLight) {
@@ -155,12 +153,17 @@ fun MeshWallpaperSurface(
     }
 
     Box(modifier = modifier.clip(shape)) {
-        Image(
-            bitmap = bmp,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize()
-        )
+        val image = bmp
+        if (image == null) {
+            Box(Modifier.matchParentSize().background(Color(preset.baseStart)))
+        } else {
+            Image(
+                bitmap = image,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+        }
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -280,10 +283,10 @@ fun LiquidGlassSurface(
 fun StudioHeader(
     title: String,
     subtitle: String,
+    modifier: Modifier = Modifier,
     showBack: Boolean = false,
     onBack: (() -> Unit)? = null,
-    onOpenSettings: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val c = LocalStudioColors.current
     Row(
@@ -323,7 +326,7 @@ fun StudioHeader(
                     color = c.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() }
                 )
                 if (!showBack && BuildConfig.APPLICATION_ID.endsWith(".nightly")) {
                     Surface(
@@ -529,7 +532,8 @@ fun StudioChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    radio: Boolean = false
 ) {
     val c = LocalStudioColors.current
     val reducedMotion = rememberReducedMotion()
@@ -558,8 +562,10 @@ fun StudioChip(
             .background(bg)
             .border(if (isFocused) 2.dp else 1.dp, if (isFocused && selected) c.onMint.copy(alpha = 0.7f) else border, shape)
             .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(
+                if (radio) Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)
+                else Modifier.clickable(role = Role.Button, onClick = onClick)
+            )
             .padding(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.sm),
         contentAlignment = Alignment.Center
     ) {
@@ -583,6 +589,7 @@ fun StudioSegmentedControl(
     val reducedMotion = rememberReducedMotion()
     val safeOptions = options.ifEmpty { return }
     val selectedIndex = safeOptions.indexOf(selected).coerceAtLeast(0)
+    val requesters = remember(safeOptions.size) { List(safeOptions.size) { FocusRequester() } }
     val gapDp = PrismaticSpace.xs
     var focusedIndex by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
 
@@ -643,18 +650,25 @@ fun StudioSegmentedControl(
                                 shape = RoundedCornerShape(PrismaticRadius.chip)
                             ) else Modifier
                         )
+                        .focusRequester(requesters[idx])
                         .androidxFocusRingTracker(
                             onFocusChange = { focused -> focusedIndex = if (focused) idx else if (focusedIndex == idx) -1 else focusedIndex },
                             onArrowLeft = {
                                 val prev = MotionPolicy.prevCarouselIndex(idx, safeOptions.size)
-                                if (prev != idx) onSelect(safeOptions[prev])
+                                if (prev != idx) {
+                                    requesters[prev].requestFocus()
+                                    onSelect(safeOptions[prev])
+                                }
                             },
                             onArrowRight = {
                                 val next = MotionPolicy.nextCarouselIndex(idx, safeOptions.size)
-                                if (next != idx) onSelect(safeOptions[next])
+                                if (next != idx) {
+                                    requesters[next].requestFocus()
+                                    onSelect(safeOptions[next])
+                                }
                             }
                         )
-                        .clickable(role = Role.RadioButton) { onSelect(option) }
+                        .selectable(isSel, role = Role.RadioButton) { onSelect(option) }
                         .padding(horizontal = PrismaticSpace.xs),
                     contentAlignment = Alignment.Center
                 ) {
@@ -691,7 +705,6 @@ private fun Modifier.androidxFocusRingTracker(
             }
         } else false
     }
-    .focusable()
 
 @Composable
 fun StudioSwitchRow(
@@ -705,7 +718,8 @@ fun StudioSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = PrismaticSize.touchMinimum),
+            .defaultMinSize(minHeight = PrismaticSize.touchMinimum)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -718,8 +732,7 @@ fun StudioSwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.semantics { contentDescription = title },
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = c.onMint,
                 checkedTrackColor = c.mint,
@@ -738,15 +751,15 @@ fun StudioSliderRow(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
-    onValueChangeFinished: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
     onChangeStarted: (() -> Unit)? = null
 ) {
     val c = LocalStudioColors.current
     var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -758,6 +771,10 @@ fun StudioSliderRow(
             )
         }
         Slider(
+            modifier = Modifier.semantics {
+                contentDescription = label
+                stateDescription = valueText
+            },
             value = value,
             onValueChange = {
                 if (!editing) { editing = true; onChangeStarted?.invoke() }
@@ -876,10 +893,10 @@ fun PaletteDotRow(colors: List<Int>, modifier: Modifier = Modifier) {
 @Composable
 fun SectionHeaderRow(
     title: String,
+    modifier: Modifier = Modifier,
     trailing: String? = null,
     trailingActionLabel: String? = null,
-    onTrailingClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onTrailingClick: (() -> Unit)? = null
 ) {
     val c = LocalStudioColors.current
     Row(
@@ -887,7 +904,8 @@ fun SectionHeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = c.ink)
+        Text(text = title, style = MaterialTheme.typography.titleMedium, color = c.ink,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() })
         when {
             trailingActionLabel != null && onTrailingClick != null -> {
                 Text(
@@ -896,7 +914,8 @@ fun SectionHeaderRow(
                     color = c.mint,
                     modifier = Modifier
                         .clip(RoundedCornerShape(PrismaticRadius.small))
-                        .clickable(onClick = onTrailingClick)
+                        .clickable(role = Role.Button, onClick = onTrailingClick)
+                        .defaultMinSize(minHeight = PrismaticSize.touchMinimum)
                         .padding(horizontal = PrismaticSpace.sm, vertical = PrismaticSpace.sm)
                 )
             }
@@ -922,9 +941,9 @@ fun MotionCarouselControls(
     count: Int,
     labels: List<String>,
     onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     prevContentDescription: String = "Previous item",
-    nextContentDescription: String = "Next item",
-    modifier: Modifier = Modifier
+    nextContentDescription: String = "Next item"
 ) {
     if (count <= 1) return
     val c = LocalStudioColors.current
