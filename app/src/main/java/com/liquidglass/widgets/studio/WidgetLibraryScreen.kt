@@ -1,16 +1,9 @@
 package com.liquidglass.widgets.studio
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,7 +35,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,10 +45,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.data.WidgetCatalogEntry
 import com.liquidglass.widgets.core.data.WidgetCategory
@@ -62,8 +70,9 @@ import com.liquidglass.widgets.studio.components.SectionHeaderRow
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioHeader
-import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WidgetLibraryScreen(
@@ -83,6 +92,24 @@ fun WidgetLibraryScreen(
         ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
     }
 
+    val context = LocalContext.current.applicationContext
+    var refresh by remember { mutableIntStateOf(0) }
+    RefreshOnResume { refresh++ }
+    // Pin requests can be cancelled or completed outside the app. Read actual bindings off the UI thread.
+    var installed by remember { mutableStateOf<Map<String, List<Int>>>(emptyMap()) }
+    LaunchedEffect(refresh, uiPrefs.addedWidgetIds) {
+        if (refresh > 0) {
+            installed = withContext(Dispatchers.IO) {
+                val manager = AppWidgetManager.getInstance(context)
+                WidgetRegistry.catalog.mapNotNull { entry ->
+                    runCatching {
+                        entry.id to manager.getAppWidgetIds(ComponentName(context, entry.providerClass)).toList()
+                    }.getOrNull()
+                }.toMap()
+            }
+        }
+    }
+
     val moreCategories = remember(category) {
         WidgetCategory.entries.filter { it != WidgetCategory.ALL && it != category }
     }
@@ -96,8 +123,8 @@ fun WidgetLibraryScreen(
             favoriteIds = uiPrefs.favoriteWidgetIds
         )
     }
-    val columns = if (LocalDensity.current.fontScale >= 1.3f ||
-        LocalConfiguration.current.screenWidthDp < 360) 1 else 2
+    val columns = if (LocalDensity.current.fontScale >= 1.2f ||
+        LocalConfiguration.current.screenWidthDp < 392) 1 else 2
     val currentPairs = remember(currentList, columns) { currentList.chunked(columns) }
     val heading = remember(category, favoritesOnly) {
         when {
@@ -110,7 +137,7 @@ fun WidgetLibraryScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
             title = "Widget Library",
-            subtitle = "Browse ${WidgetRegistry.count} native glass widgets.",
+            subtitle = stringResource(R.string.library_preview_hint, WidgetRegistry.count),
             onOpenSettings = onOpenSettings
         )
 
@@ -219,9 +246,10 @@ fun WidgetLibraryScreen(
                             WidgetLibraryTile(
                                 entry = entry,
                                 wallKey = activeWall.collectionKey,
-                                lightBackdrop = activeWall.isLight,
+                                glassConfig = glassConfig,
                                 isFavorite = entry.id in uiPrefs.favoriteWidgetIds,
-                                isAdded = entry.id in uiPrefs.addedWidgetIds,
+                                isAdded = installed[entry.id]?.isNotEmpty() ?: (entry.id in uiPrefs.addedWidgetIds),
+                                instanceId = installed[entry.id]?.singleOrNull(),
                                 onToggleFav = { onToggleFavorite(entry.id) },
                                 onAdd = { onAddWidget(entry) },
                                 onOpenDetail = { onOpenDetail(entry) },
@@ -283,9 +311,10 @@ fun WidgetLibraryScreen(
 private fun WidgetLibraryTile(
     entry: WidgetCatalogEntry,
     wallKey: String,
-    lightBackdrop: Boolean,
+    glassConfig: GlassStyleConfig,
     isFavorite: Boolean,
     isAdded: Boolean,
+    instanceId: Int?,
     onToggleFav: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
@@ -300,80 +329,79 @@ private fun WidgetLibraryTile(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(PrismaticSpace.sm)) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                MeshWallpaperSurface(
-                    wallpaperKey = wallKey,
-                    cornerRadius = PrismaticRadius.control,
-                    contentPadding = PaddingValues(PrismaticSpace.sm),
-                    previewWidth = 260,
-                    previewHeight = 200,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(118.dp)
-                        .clearAndSetSemantics { }
+            MeshWallpaperSurface(
+                wallpaperKey = wallKey,
+                cornerRadius = PrismaticRadius.control,
+                contentPadding = PaddingValues(8.dp),
+                previewWidth = 320,
+                previewHeight = 192,
+                modifier = Modifier.fillMaxWidth().height(128.dp).clearAndSetSemantics { }
+            ) {
+                WidgetLibraryMiniPreview(entry.id, glassConfig, instanceId = instanceId)
+            }
+            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
+                Text(
+                    entry.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WidgetLibraryMiniPreview(widgetId = entry.id, lightBackdrop = lightBackdrop)
+                    Text(
+                        entry.sizeLabel, style = MaterialTheme.typography.bodySmall,
+                        color = c.sub, modifier = Modifier.weight(1f)
+                    )
+                    if (isAdded) Text(
+                        stringResource(R.string.library_on_home),
+                        style = MaterialTheme.typography.labelMedium, color = c.success
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val action = stringResource(if (isAdded) R.string.library_add_again else R.string.library_add)
+                val spoken = stringResource(
+                    if (isAdded) R.string.library_add_another_description else R.string.library_add_description,
+                    entry.title
+                )
+                Surface(
+                    onClick = onAdd,
+                    shape = RoundedCornerShape(PrismaticRadius.chip),
+                    color = c.primaryContainer,
+                    contentColor = c.onPrimaryContainer,
+                    modifier = Modifier.weight(1f).heightIn(min = PrismaticSize.touchMinimum)
+                        .semantics { contentDescription = spoken }
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(6.dp)) {
+                        Text(action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clearAndSetSemantics { })
+                    }
                 }
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(PrismaticSpace.xs)
                         .size(PrismaticSize.touchMinimum)
                         .clip(CircleShape)
-                        .background(Color(0xA0101A31))
+                        .background(c.surfaceElevated)
                         .toggleable(value = isFavorite, role = Role.Checkbox) { onToggleFav() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Favorite ${entry.title}",
-                        tint = if (isFavorite) c.favoritePink else Color.White,
-                        modifier = Modifier.size(18.dp)
+                        tint = if (isFavorite) c.favoritePink else c.ink,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
-            }
-            Spacer(Modifier.height(PrismaticSpace.sm))
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = c.ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = PrismaticSpace.xs)
-            )
-            Spacer(Modifier.height(PrismaticSpace.xs / 2))
-            Text(
-                text = entry.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = c.sub,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = PrismaticSpace.xs)
-            )
-            Spacer(Modifier.height(PrismaticSpace.sm))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PrismaticSpace.xs, vertical = PrismaticSpace.xs / 2),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = entry.sizeLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.sub,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                StudioPrimaryButton(
-                    text = if (isAdded) "✓ Added" else "+ Add",
-                    minHeight = PrismaticSize.touchMinimum,
-                    modifier = Modifier.semantics { contentDescription = "Add ${entry.title} to home screen" },
-                    cornerRadius = PrismaticRadius.chip,
-                    contentPadding = PaddingValues(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.xs),
-                    onClick = onAdd
-                )
             }
         }
     }

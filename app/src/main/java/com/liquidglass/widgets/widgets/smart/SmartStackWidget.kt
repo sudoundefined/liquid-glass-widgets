@@ -1,7 +1,10 @@
 package com.liquidglass.widgets.widgets.smart
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
@@ -17,10 +20,39 @@ import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConverter
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
 import com.liquidglass.widgets.widgets.WidgetActionReceiver
+import com.liquidglass.widgets.widgets.time.ClockFaces
 import java.text.NumberFormat
 import java.util.Locale
 
 class SmartStackWidget : BaseGlassWidgetProvider() {
+
+    companion object {
+        /** Draw at a fixed logical height so font scaling never clips the page indicator. */
+        internal fun bindPosition(context: Context, rv: RemoteViews, palette: GlassPalette, count: Int, index: Int) {
+            rv.setViewVisibility(R.id.stk_dots, if (count > 1) View.VISIBLE else View.GONE)
+            if (count <= 1) return
+            val shown = minOf(count, 6)
+            val selected = index - (index - shown / 2).coerceIn(0, count - shown)
+            val marks = Bitmap.createBitmap(28 * shown + 16, 24, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(marks)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            var x = 0f
+            repeat(shown) { pos ->
+                if (pos == selected) {
+                    paint.color = ClockFaces.accent(palette)
+                    canvas.drawRoundRect(x + 6f, 5f, x + 38f, 19f, 7f, 7f, paint)
+                    x += 44f
+                } else {
+                    paint.color = palette.secondaryText
+                    paint.alpha = 145
+                    canvas.drawCircle(x + 14f, 12f, 6f, paint)
+                    x += 28f
+                }
+            }
+            rv.setImageViewBitmap(R.id.stk_dots, marks)
+            rv.setContentDescription(R.id.stk_dots, context.getString(R.string.widget_ui_stack_position, index + 1, count))
+        }
+    }
 
     override suspend fun buildRemoteViews(
         context: Context,
@@ -40,30 +72,16 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
         val idx = Math.floorMod(stack.activeIndex, deck.size)
         val slide = deck[idx]
 
-        val dots = deck.indices.joinToString(" ") { if (it == idx) "●" else "○" }
-        rv.setTextViewText(R.id.stk_dots, dots)
-        rv.setContentDescription(R.id.stk_dots, context.getString(R.string.widget_ui_stack_position, idx + 1, deck.size))
-        rv.setTextColor(R.id.stk_dots, palette.tertiaryText)
-        rv.setTextColor(R.id.stk_kicker, if (GalleryGlass.matches(config)) GalleryGlass.lilac else palette.accentColor)
-        rv.setViewVisibility(R.id.stk_visual, View.VISIBLE)
+        bindPosition(context, rv, palette, deck.size, idx)
+        rv.setTextColor(R.id.stk_kicker, if (GalleryGlass.matches(config)) GalleryGlass.lilac else ClockFaces.accent(palette))
         rv.setTextColor(R.id.stk_primary, palette.primaryText)
         rv.setTextColor(R.id.stk_secondary, palette.secondaryText)
-        rv.setTextColor(R.id.stk_next, palette.primaryText)
 
-        rv.setViewVisibility(R.id.stk_clock, if (slide == "CLOCK") View.VISIBLE else View.GONE)
-        rv.setViewVisibility(R.id.stk_primary, if (slide == "CLOCK") View.GONE else View.VISIBLE)
-
+        val isClock = slide == "CLOCK"
+        ClockFaces.stack(rv, palette, isClock, isClock && prefs.getUnitsConfig().use24HourClock,
+            context.resources.configuration.locales[0] ?: java.util.Locale.getDefault())
         when (slide) {
-            "CLOCK" -> {
-                val units = prefs.getUnitsConfig()
-                val pat = if (units.use24HourClock) "HH:mm" else "h:mm a"
-                rv.setCharSequence(R.id.stk_clock, "setFormat12Hour", pat)
-                rv.setCharSequence(R.id.stk_clock, "setFormat24Hour", pat)
-                rv.setTextColor(R.id.stk_clock, palette.primaryText)
-                rv.setImageViewBitmap(R.id.stk_visual, CanvasGaugeRenderer.renderAnalogClockDial(144, palette))
-                rv.setTextViewText(R.id.stk_kicker, "TIME")
-                rv.setTextViewText(R.id.stk_secondary, "${config.glassMaterial.label} · Tap to cycle")
-            }
+            "CLOCK" -> Unit
             "BATTERY" -> {
                 val bat = SystemStatsProvider(context, prefs).getPhoneBattery()
                 val pct = bat.levelPct
@@ -147,7 +165,7 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                 val units = prefs.getUnitsConfig()
                 val wx = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
                 val st = wx.status()
-                rv.setViewVisibility(R.id.stk_visual, if (wx.hasData) View.VISIBLE else View.GONE)
+                rv.setViewVisibility(R.id.stk_next, if (wx.hasData) View.VISIBLE else View.GONE)
                 if (wx.hasData) rv.setImageViewBitmap(
                     R.id.stk_visual,
                     AppleStyleIconSet.renderWeatherGlyph(

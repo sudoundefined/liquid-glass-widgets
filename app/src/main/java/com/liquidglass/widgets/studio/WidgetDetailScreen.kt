@@ -6,10 +6,10 @@ import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +67,6 @@ import com.liquidglass.widgets.core.data.WidgetCatalogEntry
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
-import com.liquidglass.widgets.studio.components.LiquidGlassSurface
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
 import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.StudioCard
@@ -139,8 +137,14 @@ fun WidgetDetailScreen(
         listOf("midnight_glass", "dawn_aurora", "arctic_mist", "sunset_prism", "obsidian_wave")
     }
 
-    val opacityPct = (selectedMaterial.defaultOpacity() * 100f).toInt().coerceIn(10, 85)
-    val blurDp = selectedMaterial.defaultBlurDp().coerceIn(0, 40)
+    val testing = selectedMaterial != glassConfig.glassMaterial ||
+        selectedWallKey != ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId).collectionKey
+    val previewStyle = if (!testing) glassConfig else glassConfig.copy(
+        glassMaterial = selectedMaterial, preset = selectedMaterial.toLegacyPreset(),
+        opacity = selectedMaterial.defaultOpacity(), blurRadiusPx = selectedMaterial.defaultBlurDp().toFloat(),
+        proceduralWallpaperId = activeWall.id, wallpaperUri = null,
+        customMeshSpecId = null, customMeshSignature = null
+    )
 
     fun goToPage(target: Int) {
         val safe = target.coerceIn(0, sizes.lastIndex)
@@ -261,29 +265,21 @@ fun WidgetDetailScreen(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                LiquidGlassSurface(
-                                    cornerRadius = glassConfig.cornerRadiusDp.dp,
-                                    opacityPercent = opacityPct,
-                                    blurDp = blurDp,
-                                    material = selectedMaterial,
-                                    lightBackdrop = activeWall.isLight,
-                                    contentPadding = PaddingValues(PrismaticSpace.sm),
-                                    modifier = Modifier
-                                        .widthIn(max = pageMaxWidth)
-                                        .fillMaxWidth()
-                                        .height(pageHeight)
-                                ) { _, _ ->
-                                    WidgetLibraryMiniPreview(
-                                        widgetId = entry.id,
-                                        lightBackdrop = activeWall.isLight ||
-                                            selectedMaterial == GlassMaterial.CLEAR ||
-                                            selectedMaterial == GlassMaterial.PEARL,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
+                                WidgetLibraryMiniPreview(
+                                    widgetId = entry.id,
+                                    glassConfig = previewStyle,
+                                    size = sizeForPage,
+                                    instanceId = installedIds.singleOrNull(),
+                                    testMaterial = testing,
+                                    modifier = Modifier.widthIn(max = pageMaxWidth).fillMaxWidth().height(pageHeight)
+                                )
                             }
                         }
                     }
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.liquidglass.widgets.R.string.widget_preview_caption),
+                        style = MaterialTheme.typography.bodySmall, color = c.sub
+                    )
 
                     // Anchored pagination dots + accessible Prev/Next controls (touch + keyboard)
                     if (sizes.size > 1) {
@@ -388,7 +384,8 @@ fun WidgetDetailScreen(
             // Preview material & backdrop tester (Cosmos crossfade)
             item {
                 StudioCard {
-                    Text("Test glass material & backdrop", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Text("Try a material and backdrop", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Text("Preview only. Save changes in Studio or Configure.", style = MaterialTheme.typography.bodySmall, color = c.sub)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)) {
                         items(quickMaterials) { mat ->
                             StudioChip(

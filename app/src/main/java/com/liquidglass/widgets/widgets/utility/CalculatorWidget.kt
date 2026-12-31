@@ -11,6 +11,16 @@ import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
 import com.liquidglass.widgets.widgets.WidgetActionReceiver
 
 class CalculatorWidget : BaseGlassWidgetProvider() {
+    companion object {
+        internal val keys = listOf(
+            R.id.k_ac to "AC", R.id.k_sign to "±", R.id.k_pct to "%", R.id.k_div to "÷",
+            R.id.k_7 to "7", R.id.k_8 to "8", R.id.k_9 to "9", R.id.k_mul to "×",
+            R.id.k_4 to "4", R.id.k_5 to "5", R.id.k_6 to "6", R.id.k_sub to "−",
+            R.id.k_1 to "1", R.id.k_2 to "2", R.id.k_3 to "3", R.id.k_add to "+",
+            R.id.k_0 to "0", R.id.k_dot to ".", R.id.k_del to "⌫", R.id.k_eq to "="
+        )
+    }
+
     override suspend fun buildRemoteViews(
         context: Context,
         appWidgetId: Int,
@@ -30,14 +40,6 @@ class CalculatorWidget : BaseGlassWidgetProvider() {
         rv.setTextColor(R.id.calc_expr, palette.tertiaryText)
         rv.setTextViewText(R.id.calc_display, state.display)
         rv.setTextColor(R.id.calc_display, palette.primaryText)
-
-        val keys = listOf(
-            R.id.k_ac to "AC", R.id.k_sign to "±", R.id.k_pct to "%", R.id.k_div to "÷",
-            R.id.k_7 to "7", R.id.k_8 to "8", R.id.k_9 to "9", R.id.k_mul to "×",
-            R.id.k_4 to "4", R.id.k_5 to "5", R.id.k_6 to "6", R.id.k_sub to "−",
-            R.id.k_1 to "1", R.id.k_2 to "2", R.id.k_3 to "3", R.id.k_add to "+",
-            R.id.k_0 to "0", R.id.k_dot to ".", R.id.k_del to "⌫", R.id.k_eq to "="
-        )
 
         val ops = setOf("AC", "±", "%", "÷", "×", "−", "+", "=")
 

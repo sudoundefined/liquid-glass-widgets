@@ -36,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,13 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.CountdownEvent
-import com.liquidglass.widgets.core.data.WidgetPickerPreview
 import com.liquidglass.widgets.core.data.CustomCardTemplateV2
 import com.liquidglass.widgets.core.data.GeoCity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
@@ -259,11 +257,6 @@ private fun WidgetConfigScreen(
             // Live widget preview card matching main app style
             if (widgetEntry != null) {
                 item(key = "preview") {
-                    val previewLight = when (override.preset) {
-                        GlassPreset.LIQUID_CLEAR -> true
-                        GlassPreset.SMOKED_DARK -> false
-                        else -> activeWall.isLight
-                    }
                     StudioCard {
                         MeshWallpaperSurface(
                             wallpaperKey = activeWall.collectionKey,
@@ -279,18 +272,12 @@ private fun WidgetConfigScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val art = WidgetPickerPreview.layout(widgetEntry.providerClass)
-                                if (gallerySelected && art != 0) {
-                                    AndroidView(
-                                        factory = { ctx -> android.view.LayoutInflater.from(ctx).inflate(art, null, false) },
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                } else {
-                                    WidgetLibraryMiniPreview(
-                                        widgetId = widgetEntry.id,
-                                        lightBackdrop = previewLight
-                                    )
-                                }
+                                WidgetLibraryMiniPreview(
+                                    widgetId = widgetEntry.id,
+                                    glassConfig = globalGlass,
+                                    instance = override,
+                                    instanceId = appWidgetId
+                                )
                             }
                         }
                         StudioChip(

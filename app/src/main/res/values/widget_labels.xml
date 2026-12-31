@@ -72,7 +72,6 @@
     <string name="widget_ui_second_city">2nd city</string>
     <string name="widget_ui_set_in_settings">Set in Settings</string>
     <string name="widget_ui_stack_next">Next widget in stack</string>
-    <string name="widget_ui_stack_next_symbol" translatable="false">›</string>
     <string name="widget_ui_stack_position">Slide %1$d of %2$d</string>
     <string name="widget_ui_start">Start</string>
     <string name="widget_ui_steps">STEPS TODAY</string>
@@ -114,4 +113,7 @@
     <string name="widget_ui_compare_header">CITY COMPARE</string>
     <string name="widget_ui_task_done">%1$s, completed. Tap to reopen.</string>
     <string name="widget_ui_task_pending">%1$s, pending. Tap to complete.</string>
+    <string name="widget_ui_next_alarm">Next alarm, %1$s</string>
+    <string name="widget_ui_city_count">%1$d cities</string>
+    <string name="widget_ui_city_single">1 city</string>
 </resources>

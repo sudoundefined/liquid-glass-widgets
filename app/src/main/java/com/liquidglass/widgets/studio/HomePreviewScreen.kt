@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -42,10 +41,6 @@ import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.data.WidgetRegistry
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
-import com.liquidglass.widgets.studio.components.GlassBatteryRingPreview
-import com.liquidglass.widgets.studio.components.GlassClockWidgetPreview
-import com.liquidglass.widgets.studio.components.GlassWeatherWidgetPreview
-import com.liquidglass.widgets.studio.components.LiquidGlassSurface
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
 import com.liquidglass.widgets.studio.components.MotionCarouselControls
 import com.liquidglass.widgets.studio.components.MotionPolicy
@@ -156,50 +151,11 @@ fun HomePreviewScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                when (page) {
-                                    0 -> GlassWeatherWidgetPreview(
-                                        opacityPercent = opacityPct,
-                                        blurDp = blurDp,
-                                        cornerRadius = glassConfig.cornerRadiusDp.dp,
-                                        material = glassConfig.glassMaterial,
-                                        lightBackdrop = activeWall.isLight,
-                                        modifier = Modifier.widthIn(max = 320.dp)
-                                    )
-                                    1 -> GlassClockWidgetPreview(
-                                        opacityPercent = opacityPct,
-                                        blurDp = blurDp,
-                                        cornerRadius = glassConfig.cornerRadiusDp.dp,
-                                        material = glassConfig.glassMaterial,
-                                        lightBackdrop = activeWall.isLight,
-                                        modifier = Modifier.widthIn(max = 260.dp)
-                                    )
-                                    2 -> GlassBatteryRingPreview(
-                                        opacityPercent = opacityPct,
-                                        blurDp = blurDp,
-                                        cornerRadius = glassConfig.cornerRadiusDp.dp,
-                                        material = glassConfig.glassMaterial,
-                                        lightBackdrop = activeWall.isLight,
-                                        modifier = Modifier.widthIn(max = 180.dp)
-                                    )
-                                    else -> LiquidGlassSurface(
-                                        cornerRadius = glassConfig.cornerRadiusDp.dp,
-                                        opacityPercent = opacityPct,
-                                        blurDp = blurDp,
-                                        material = glassConfig.glassMaterial,
-                                        lightBackdrop = activeWall.isLight,
-                                        contentPadding = PaddingValues(10.dp),
-                                        modifier = Modifier
-                                            .widthIn(max = 260.dp)
-                                            .fillMaxWidth()
-                                            .height(132.dp)
-                                    ) { _, _ ->
-                                        WidgetLibraryMiniPreview(
-                                            widgetId = "smart_stack",
-                                            lightBackdrop = activeWall.isLight,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                }
+                                WidgetLibraryMiniPreview(
+                                    widgetId = featuredEntries[page].id,
+                                    glassConfig = glassConfig,
+                                    size = if (featuredEntries[page].id == "battery_rings") "4×2" else null
+                                )
                             }
                         }
                     }
@@ -374,7 +330,7 @@ fun HomePreviewScreen(
                         meta = "${recommendedDigital.category.label} · ${recommendedDigital.sizeLabel}",
                         widgetId = recommendedDigital.id,
                         wallKey = activeWall.collectionKey,
-                        lightBackdrop = activeWall.isLight,
+                        glassConfig = glassConfig,
                         onClick = { onOpenDetail(recommendedDigital) },
                         modifier = Modifier.weight(1f)
                     )
@@ -383,7 +339,7 @@ fun HomePreviewScreen(
                         meta = "${recommendedWeather.category.label} · ${recommendedWeather.sizeLabel}",
                         widgetId = recommendedWeather.id,
                         wallKey = activeWall.collectionKey,
-                        lightBackdrop = activeWall.isLight,
+                        glassConfig = glassConfig,
                         onClick = { onOpenDetail(recommendedWeather) },
                         modifier = Modifier.weight(1f)
                     )
@@ -422,7 +378,7 @@ private fun RecommendedWidgetTile(
     meta: String,
     widgetId: String,
     wallKey: String,
-    lightBackdrop: Boolean,
+    glassConfig: GlassStyleConfig,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -445,7 +401,7 @@ private fun RecommendedWidgetTile(
                     .fillMaxWidth()
                     .height(112.dp)
             ) {
-                WidgetLibraryMiniPreview(widgetId = widgetId, lightBackdrop = lightBackdrop)
+                WidgetLibraryMiniPreview(widgetId = widgetId, glassConfig = glassConfig)
             }
             Spacer(Modifier.height(PrismaticSpace.sm))
             Text(
