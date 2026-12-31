@@ -50,6 +50,14 @@ class UiPolishAndPermissionsTest {
     }
 
     @Test
+    fun recommendedAccessDoesNotAskForNearbyDevices() {
+        assertTrue(missingCoreRuntimeAccess(setOf(Access.LOCATION), hasStepSensor = false).isEmpty())
+        assertEquals(listOf(Access.ACTIVITY), missingCoreRuntimeAccess(setOf(Access.LOCATION), true))
+        assertEquals(listOf(Access.LOCATION), runtimeAccessList(hasStepSensor = false, hasBluetooth = false))
+        assertEquals(listOf(Access.LOCATION, Access.BLUETOOTH), runtimeAccessList(false, true))
+    }
+
+    @Test
     fun runtimeAccessListNeverRequestsPreciseLocation() {
         val list = runtimeAccessList(hasStepSensor = true)
         assertTrue(Access.LOCATION in list)

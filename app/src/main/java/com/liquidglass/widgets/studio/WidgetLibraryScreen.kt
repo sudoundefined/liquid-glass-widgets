@@ -132,7 +132,7 @@ fun WidgetLibraryScreen(
         )
     }
     val columns = if (LocalDensity.current.fontScale >= 1.2f ||
-        LocalConfiguration.current.screenWidthDp < 392) 1 else 2
+        LocalConfiguration.current.screenWidthDp < 420) 1 else 2
     val currentPairs = remember(currentList, columns) { currentList.chunked(columns) }
     val heading = remember(category, favoritesOnly) {
         when {
@@ -422,7 +422,7 @@ private fun WidgetLibraryTile(
                                 stringResource(R.string.library_on_home),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = c.success
+                                color = c.onPrimaryContainer
                             )
                         }
                     }
@@ -454,7 +454,8 @@ private fun WidgetLibraryTile(
                     Text(
                         action,
                         style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clearAndSetSemantics { }
                     )
