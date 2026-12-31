@@ -10,18 +10,49 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -31,6 +62,8 @@ import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.studio.components.StudioChip
+import com.liquidglass.widgets.studio.components.glassFillBrush
+import com.liquidglass.widgets.studio.components.glassRimBrush
 
 @Composable
 internal fun RefreshOnResume(onResume: () -> Unit) {
@@ -47,12 +80,41 @@ internal fun RefreshOnResume(onResume: () -> Unit) {
 
 internal enum class Access(val title: String, val detail: String, val permission: String? = null) {
     LOCATION("Approximate location", "Find your weather city automatically.", Manifest.permission.ACCESS_COARSE_LOCATION),
-    BLUETOOTH("Nearby devices", "Read supported accessory batteries.", Manifest.permission.BLUETOOTH_CONNECT),
     ACTIVITY("Physical activity", "Read steps from a hardware counter.", Manifest.permission.ACTIVITY_RECOGNITION),
+    BLUETOOTH("Nearby devices", "Read supported accessory batteries.", Manifest.permission.BLUETOOTH_CONNECT),
     USAGE("Usage access", "Show screen time and data usage."),
     DND("Do Not Disturb", "Control interruptions from Quick Toggles."),
     WRITE("Modify system settings", "Control auto-rotate from Quick Toggles.")
 }
+
+internal fun accessIcon(access: Access): ImageVector = when (access) {
+    Access.LOCATION -> Icons.Rounded.LocationOn
+    Access.ACTIVITY -> Icons.Rounded.DirectionsWalk
+    Access.BLUETOOTH -> Icons.Rounded.Bluetooth
+    Access.USAGE -> Icons.Rounded.QueryStats
+    Access.DND -> Icons.Rounded.DoNotDisturbOn
+    Access.WRITE -> Icons.Rounded.Tune
+}
+
+/**
+ * Pure helper returning optional core runtime accesses (Location + hardware Activity)
+ * that are not yet granted. Never requests precise location.
+ */
+internal fun missingCoreRuntimeAccess(
+    granted: Set<Access>,
+    hasStepSensor: Boolean
+): List<Access> = buildList {
+    if (Access.LOCATION !in granted) add(Access.LOCATION)
+    if (hasStepSensor && Access.ACTIVITY !in granted) add(Access.ACTIVITY)
+}
+
+internal fun runtimeAccessList(hasStepSensor: Boolean): List<Access> = buildList {
+    add(Access.LOCATION)
+    if (hasStepSensor) add(Access.ACTIVITY)
+    add(Access.BLUETOOTH)
+}
+
+internal fun specialAccessList(): List<Access> = listOf(Access.USAGE, Access.DND, Access.WRITE)
 
 internal fun readAccess(context: Context, sys: SystemStatsProvider): Set<Access> =
     Access.entries.filterTo(mutableSetOf()) { access ->
@@ -70,6 +132,7 @@ internal data class AccessControls(
     val granted: Set<Access>,
     val settingsOnly: Set<String>,
     val request: (Access) -> Unit,
+    val requestAllRuntime: (List<Access>) -> Unit,
     val enableLocation: () -> Unit
 )
 
@@ -133,10 +196,104 @@ internal fun rememberAccessControls(
             runCatching { runtime.launch(arrayOf(name)) }.onFailure { manage(access) }
         }
     }
-    return AccessControls(granted, denied.toSet(), { request(it) }) {
-        if (Access.LOCATION in granted) latestLocation() else {
-            locationPending = true
-            request(Access.LOCATION)
+    fun requestAllRuntime(items: List<Access>) {
+        val askable = items.mapNotNull { access ->
+            val perm = access.permission ?: return@mapNotNull null
+            if (access in granted || perm in denied) null else perm
+        }.distinct()
+        if (askable.isEmpty()) {
+            val firstDenied = items.firstOrNull { it !in granted }
+            if (firstDenied != null) manage(firstDenied)
+            return
+        }
+        runCatching { runtime.launch(askable.toTypedArray()) }.onFailure {
+            val first = items.firstOrNull { it !in granted }
+            if (first != null) manage(first)
+        }
+    }
+    return AccessControls(
+        granted = granted,
+        settingsOnly = denied.toSet(),
+        request = { request(it) },
+        requestAllRuntime = { requestAllRuntime(it) },
+        enableLocation = {
+            if (Access.LOCATION in granted) latestLocation() else {
+                locationPending = true
+                request(Access.LOCATION)
+            }
+        }
+    )
+}
+
+@Composable
+internal fun PermissionRowCard(
+    access: Access,
+    granted: Boolean,
+    missingSensor: Boolean,
+    settingsOnly: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(PrismaticRadius.control)
+    val accent = if (granted) c.success else c.mint
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(glassFillBrush(c, elevated = true))
+            .border(1.dp, if (granted) c.success.copy(alpha = 0.32f) else c.glassRimTop.copy(alpha = 0.55f), shape)
+            .padding(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(PrismaticRadius.chip))
+                .background(accent.copy(alpha = if (c.isDark) 0.16f else 0.14f))
+                .border(1.dp, accent.copy(alpha = if (c.isDark) 0.30f else 0.24f), RoundedCornerShape(PrismaticRadius.chip)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (granted) Icons.Rounded.CheckCircle else accessIcon(access),
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = access.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (missingSensor) "No step counter on this device." else access.detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.sub,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (granted) "Granted" else if (missingSensor) "Unavailable" else if (settingsOnly) "Open Settings" else "Optional",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (granted) c.success else c.sub
+            )
+        }
+        if (!missingSensor || granted) {
+            val action = if (granted) "Manage" else if (settingsOnly) "Settings" else "Allow"
+            StudioChip(
+                label = action,
+                modifier = Modifier.semantics { contentDescription = "$action · ${access.title}" },
+                selected = false,
+                onClick = onClick
+            )
         }
     }
 }
@@ -146,31 +303,31 @@ internal fun PermissionControls(controls: AccessControls) {
     val c = LocalStudioColors.current
     val pm = LocalContext.current.packageManager
     val stepSensor = remember(pm) { pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER) }
-    Access.entries.forEach { access ->
-        if (access == Access.LOCATION || access == Access.USAGE) {
-            Text(if (access == Access.LOCATION) "Device permissions" else "Special access",
-                style = MaterialTheme.typography.titleSmall, color = c.mint)
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
+        Text("Device permissions", style = MaterialTheme.typography.labelLarge, color = c.mint)
+        listOf(Access.LOCATION, Access.ACTIVITY, Access.BLUETOOTH).forEach { access ->
+            val granted = access in controls.granted
+            val missingSensor = access == Access.ACTIVITY && !stepSensor
+            val settings = access.permission?.let { it in controls.settingsOnly } ?: true
+            PermissionRowCard(
+                access = access,
+                granted = granted,
+                missingSensor = missingSensor,
+                settingsOnly = settings,
+                onClick = { controls.request(access) }
+            )
         }
-        val granted = access in controls.granted
-        val missingSensor = access == Access.ACTIVITY && !stepSensor
-        val settings = access.permission?.let { it in controls.settingsOnly } ?: true
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                Text(access.title, style = MaterialTheme.typography.titleSmall, color = c.ink)
-                Text(if (missingSensor) "No step counter on this device." else access.detail,
-                    style = MaterialTheme.typography.bodySmall, color = c.sub)
-                Text(if (granted) "Granted" else "Not granted",
-                    style = MaterialTheme.typography.labelMedium, color = if (granted) c.mint else c.sub)
-            }
-            if (!missingSensor || granted) {
-                val action = if (granted) "Manage" else if (settings) "Settings" else "Allow"
-                StudioChip(
-                    label = action,
-                    modifier = Modifier.semantics { contentDescription = "$action · ${access.title}" },
-                    selected = false,
-                    onClick = { controls.request(access) }
-                )
-            }
+        Spacer(Modifier.height(PrismaticSpace.sm))
+        Text("Special access", style = MaterialTheme.typography.labelLarge, color = c.mint)
+        specialAccessList().forEach { access ->
+            val granted = access in controls.granted
+            PermissionRowCard(
+                access = access,
+                granted = granted,
+                missingSensor = false,
+                settingsOnly = true,
+                onClick = { controls.request(access) }
+            )
         }
     }
 }
@@ -180,8 +337,13 @@ fun PermissionCenterScreen() {
     val context = LocalContext.current
     val prefs = remember(context) { GlassPreferencesRepository(context.applicationContext) }
     val controls = rememberAccessControls(prefs, { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() })
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(PrismaticSize.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(PrismaticSpace.lg)
+    ) {
         Text("Permissions", style = MaterialTheme.typography.headlineSmall, color = LocalStudioColors.current.ink)
         PermissionControls(controls)
     }

@@ -13,15 +13,19 @@ A = "{http://schemas.android.com/apk/res/android}"
 
 
 class QuickSetupQualityTests(unittest.TestCase):
-    def test_single_three_step_path(self):
+    def test_single_four_step_path(self):
         screen = (STUDIO / "OnboardingScreen.kt").read_text()
+        perms = (STUDIO / "PermissionCenterScreen.kt").read_text()
         self.assertNotRegex(screen, r"(?i)tour|WelcomeStep|ThemesPaletteStep|AppearanceStep|PrivacyStep")
-        self.assertIn("val totalSteps = 3", screen)
+        self.assertIn("val totalSteps = 4", screen)
         self.assertEqual(re.findall(r"^\s*(\d+) -> (\w+Step)\(", screen, re.M),
-                         [("0", "GlassMaterialsStep"), ("1", "QuickFirstWidgetStep"), ("2", "ReadyStep")])
+                         [("0", "GlassMaterialsStep"), ("1", "PermissionsStep"),
+                          ("2", "QuickFirstWidgetStep"), ("3", "ReadyStep")])
         self.assertIn("Skip setup", screen)
         self.assertIn("Open dashboard", screen)
         self.assertIn("BackHandler(enabled = step > 0)", screen)
+        self.assertNotIn("ACCESS_FINE_LOCATION", screen)
+        self.assertNotIn("ACCESS_FINE_LOCATION", perms)
 
     def test_semantic_controls(self):
         components = (STUDIO / "components/GlassComponents.kt").read_text()

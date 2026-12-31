@@ -42,7 +42,7 @@ def locate(label, scroll=False):
             point = find(xml, label)
             if point:
                 return point
-            if scroll and attempt > 0 and find(xml, "Choose a widget"):
+            if scroll and attempt > 0 and find(xml, "Set up permissions"):
                 bounds = re.findall(rb'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
                 w = max(int(v[2]) for v in bounds)
                 h = max(int(v[3]) for v in bounds)
@@ -63,16 +63,20 @@ def main():
     if not adb("shell", "run-as", PKG, "id").startswith(b"uid="):
         raise SystemExit("Expected a debuggable installation.")
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
-    locate("Quick setup · 1 of 3")
+    locate("Quick setup · 1 of 4")
     tap("Smoked", scroll=True)
-    tap("Choose a widget")
-    locate("Quick setup · 2 of 3")
+    tap("Set up permissions")
+    locate("Quick setup · 2 of 4")
+    locate("Approximate location")
+    tap("Continue")
+    locate("Quick setup · 3 of 4")
     locate("Place your first widget")
     tap("Back")
-    locate("Quick setup · 1 of 3")
-    tap("Choose a widget")
+    locate("Quick setup · 2 of 4")
     tap("Continue")
-    locate("Quick setup · 3 of 3")
+    locate("Quick setup · 3 of 4")
+    tap("Continue")
+    locate("Quick setup · 4 of 4")
     tap("Open dashboard")
     locate("Settings")
     raw = adb("exec-out", "run-as", PKG, "cat", "files/datastore/liquid_glass_prefs.preferences_pb")

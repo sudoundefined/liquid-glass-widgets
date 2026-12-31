@@ -37,6 +37,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -225,9 +227,10 @@ fun WidgetDetailScreen(
                                 )
                             }
                         }
-                        StudioChip(
-                            label = if (isFavorite) "♥ Saved" else "♡ Save",
-                            selected = isFavorite,
+                        com.liquidglass.widgets.studio.components.StudioIconButton(
+                            icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Remove ${entry.title} from favorites" else "Save ${entry.title} to favorites",
+                            tint = if (isFavorite) c.favoritePink else c.ink,
                             onClick = onToggleFavorite
                         )
                     }
@@ -410,26 +413,16 @@ fun WidgetDetailScreen(
 
             // Launcher & interaction notes
             item {
-                Surface(
-                    shape = RoundedCornerShape(PrismaticRadius.card),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.edge),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(PrismaticSpace.lg),
-                        verticalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)
-                    ) {
-                        Text("Placement & interactions", style = MaterialTheme.typography.titleSmall, color = c.ink)
-                        Text(
-                            text = "• Swipe the preview, use Prev/Next arrows, or press Left/Right keys to compare sizes.\n" +
-                                "• Tap Add to home screen to open your launcher's pin prompt.\n" +
-                                "• Resize between ${entry.sizeLabel} directly on your launcher.\n" +
-                                "• Animations automatically snap when Android reduced motion is active.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.sub
-                        )
-                    }
+                StudioCard {
+                    Text("Placement & interactions", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Text(
+                        text = "• Swipe the preview, use Prev/Next arrows, or press Left/Right keys to compare sizes.\n" +
+                            "• Tap Add to home screen to open your launcher's pin prompt.\n" +
+                            "• Resize between ${entry.sizeLabel} directly on your launcher.\n" +
+                            "• Animations automatically snap when Android reduced motion is active.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub
+                    )
                 }
             }
 
@@ -444,12 +437,18 @@ fun WidgetDetailScreen(
             }
         }
 
-        // Anchored bottom primary CTA bar (Pool 1649654424): stays fixed regardless of scroll/size
-        Surface(
-            color = c.bg,
-            border = BorderStroke(1.dp, c.edge),
-            modifier = Modifier.fillMaxWidth()
+        // Anchored translucent glass bottom CTA bar (Pool 1649654424): stays fixed regardless of scroll/size
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(com.liquidglass.widgets.studio.components.glassFillBrush(c, elevated = true))
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(c.glassDivider)
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

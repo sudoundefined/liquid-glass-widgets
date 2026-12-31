@@ -4,12 +4,16 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,10 +29,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -57,7 +64,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.data.WidgetCatalogEntry
@@ -71,6 +77,8 @@ import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
+import com.liquidglass.widgets.studio.components.glassFillBrush
+import com.liquidglass.widgets.studio.components.glassRimBrush
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -143,58 +151,92 @@ fun WidgetLibraryScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = PrismaticSize.screenPadding,
+                end = PrismaticSize.screenPadding,
+                bottom = 112.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {
-            // Search + favorites filter toggle
+            // Search + favorites toggle aligned to identical 56dp row height & 16dp radius
             item(key = "searchBar") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
                         value = search,
                         onValueChange = { search = it },
-                        placeholder = { Text("Search widgets", color = c.sub, fontSize = 13.sp) },
+                        placeholder = {
+                            Text(
+                                "Search widgets",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.sub,
+                                maxLines = 1
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Search, contentDescription = null, tint = c.sub, modifier = Modifier.size(20.dp))
+                        },
+                        trailingIcon = if (search.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { search = "" }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = c.sub, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        } else null,
                         singleLine = true,
-                        shape = RoundedCornerShape(15.dp),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.ink),
+                        shape = RoundedCornerShape(PrismaticRadius.control),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = c.surface,
-                            unfocusedContainerColor = c.surface,
+                            focusedContainerColor = c.glassFillElevated,
+                            unfocusedContainerColor = c.glassFillTop,
                             focusedBorderColor = c.mint,
-                            unfocusedBorderColor = c.edge,
+                            unfocusedBorderColor = c.glassRimTop.copy(alpha = 0.55f),
                             focusedTextColor = c.ink,
                             unfocusedTextColor = c.ink,
                             cursorColor = c.mint
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
                     )
-                    Surface(
-                        onClick = {
-                            favoritesOnly = !favoritesOnly
-                            if (favoritesOnly) category = WidgetCategory.ALL
-                        },
-                        shape = RoundedCornerShape(15.dp),
-                        color = c.surface,
-                        border = BorderStroke(1.dp, if (favoritesOnly) c.favoritePink else c.edge),
-                        modifier = Modifier.size(52.dp).semantics { selected = favoritesOnly }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = "Filter favorites",
-                                tint = if (favoritesOnly) c.favoritePink else c.ink,
-                                modifier = Modifier.size(20.dp)
+                    val favShape = RoundedCornerShape(PrismaticRadius.control)
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(favShape)
+                            .background(if (favoritesOnly) c.favoritePink.copy(alpha = 0.16f) else c.glassFillTop)
+                            .border(
+                                width = 1.dp,
+                                color = if (favoritesOnly) c.favoritePink else c.glassRimTop.copy(alpha = 0.55f),
+                                shape = favShape
                             )
-                        }
+                            .clickable(role = Role.Button) {
+                                favoritesOnly = !favoritesOnly
+                                if (favoritesOnly) category = WidgetCategory.ALL
+                            }
+                            .semantics {
+                                selected = favoritesOnly
+                                contentDescription = "Filter favorites"
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (favoritesOnly) c.favoritePink else c.ink,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
 
             // Category FilterChips
             item(key = "categoryChips") {
-                LazyRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
+                ) {
                     items(WidgetCategory.entries, key = { it.name }) { cat ->
                         StudioChip(
                             label = cat.label,
@@ -214,11 +256,11 @@ fun WidgetLibraryScreen(
             item(key = "sectionHeading") {
                 SectionHeaderRow(
                     title = heading,
-                    trailing = "${currentList.size} ${if (currentList.size == 1) "widget" else "widgets"}"
+                    trailing = "${currentList.size}"
                 )
             }
 
-            // Virtualized 2-column rows so only visible tiles compose and lay out during scroll
+            // Equal-height virtualized 2-column rows
             if (currentPairs.isEmpty()) {
                 item(key = "emptyState") {
                     StudioEmptyState(
@@ -239,8 +281,8 @@ fun WidgetLibraryScreen(
                     key = { pair -> pair.joinToString("_") { it.id } }
                 ) { pair ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
                     ) {
                         pair.forEach { entry ->
                             WidgetLibraryTile(
@@ -253,7 +295,7 @@ fun WidgetLibraryScreen(
                                 onToggleFav = { onToggleFavorite(entry.id) },
                                 onAdd = { onAddWidget(entry) },
                                 onOpenDetail = { onOpenDetail(entry) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).fillMaxHeight()
                             )
                         }
                         if (pair.size < columns) {
@@ -263,44 +305,47 @@ fun WidgetLibraryScreen(
                 }
             }
 
-            // More categories rows
+            // More categories glass rows
             item(key = "moreCategoriesHeader") {
-                Spacer(Modifier.height(4.dp))
-                Text("More categories", style = MaterialTheme.typography.titleMedium, color = c.ink, fontSize = 16.sp)
+                Spacer(Modifier.height(PrismaticSpace.xs))
+                SectionHeaderRow(title = "More categories")
             }
             items(moreCategories, key = { "more_${it.name}" }) { cat ->
-                Surface(
-                    onClick = {
-                        category = cat
-                        favoritesOnly = false
-                        search = ""
-                    },
-                    shape = RoundedCornerShape(13.dp),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.edge),
-                    modifier = Modifier.fillMaxWidth()
+                val rowShape = RoundedCornerShape(PrismaticRadius.control)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clip(rowShape)
+                        .background(glassFillBrush(c))
+                        .border(1.dp, glassRimBrush(c), rowShape)
+                        .clickable(role = Role.Button) {
+                            category = cat
+                            favoritesOnly = false
+                            search = ""
+                        }
+                        .padding(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(cat.dotColorHex))
-                        )
-                        Text(cat.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.ink, modifier = Modifier.weight(1f))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = c.sub,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(Color(cat.dotColorHex))
+                    )
+                    Text(
+                        text = cat.label,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = c.sub,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -321,28 +366,34 @@ private fun WidgetLibraryTile(
     onOpenDetail: () -> Unit = onAdd
 ) {
     val c = LocalStudioColors.current
-    Surface(
-        onClick = onOpenDetail,
-        shape = RoundedCornerShape(PrismaticRadius.card),
-        color = c.surface,
-        border = BorderStroke(1.dp, c.edge),
+    val cardShape = RoundedCornerShape(PrismaticRadius.card)
+    Column(
         modifier = modifier
+            .clip(cardShape)
+            .background(glassFillBrush(c))
+            .border(1.dp, glassRimBrush(c), cardShape)
+            .clickable(role = Role.Button, onClick = onOpenDetail)
+            .padding(PrismaticSpace.sm),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.padding(PrismaticSpace.sm)) {
+        Column {
             MeshWallpaperSurface(
                 wallpaperKey = wallKey,
                 cornerRadius = PrismaticRadius.control,
-                contentPadding = PaddingValues(8.dp),
+                contentPadding = PaddingValues(PrismaticSpace.sm),
                 previewWidth = 320,
                 previewHeight = 192,
-                modifier = Modifier.fillMaxWidth().height(128.dp).clearAndSetSemantics { }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+                    .clearAndSetSemantics { }
             ) {
                 WidgetLibraryMiniPreview(entry.id, glassConfig, instanceId = instanceId)
             }
-            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = PrismaticSpace.sm)) {
                 Text(
                     entry.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = c.ink,
                     maxLines = 2,
@@ -351,57 +402,79 @@ private fun WidgetLibraryTile(
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        entry.sizeLabel, style = MaterialTheme.typography.bodySmall,
-                        color = c.sub, modifier = Modifier.weight(1f)
+                        entry.sizeLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.sub,
+                        modifier = Modifier.weight(1f)
                     )
-                    if (isAdded) Text(
-                        stringResource(R.string.library_on_home),
-                        style = MaterialTheme.typography.labelMedium, color = c.success
+                    if (isAdded) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(PrismaticRadius.pill))
+                                .background(c.primaryContainer.copy(alpha = 0.72f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.library_on_home),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = c.success
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val action = stringResource(if (isAdded) R.string.library_add_again else R.string.library_add)
+            val spoken = stringResource(
+                if (isAdded) R.string.library_add_another_description else R.string.library_add_description,
+                entry.title
+            )
+            Surface(
+                onClick = onAdd,
+                shape = RoundedCornerShape(PrismaticRadius.chip),
+                color = c.primaryContainer,
+                contentColor = c.onPrimaryContainer,
+                border = BorderStroke(1.dp, c.mint.copy(alpha = 0.28f)),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = PrismaticSize.touchMinimum)
+                    .semantics { contentDescription = spoken }
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                    Text(
+                        action,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(PrismaticSize.touchMinimum)
+                    .clip(CircleShape)
+                    .background(c.glassFillElevated)
+                    .border(1.dp, c.glassRimTop.copy(alpha = if (isFavorite) 0.7f else 0.45f), CircleShape)
+                    .toggleable(value = isFavorite, role = Role.Checkbox) { onToggleFav() },
+                contentAlignment = Alignment.Center
             ) {
-                val action = stringResource(if (isAdded) R.string.library_add_again else R.string.library_add)
-                val spoken = stringResource(
-                    if (isAdded) R.string.library_add_another_description else R.string.library_add_description,
-                    entry.title
+                Icon(
+                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = "Favorite ${entry.title}",
+                    tint = if (isFavorite) c.favoritePink else c.ink,
+                    modifier = Modifier.size(21.dp)
                 )
-                Surface(
-                    onClick = onAdd,
-                    shape = RoundedCornerShape(PrismaticRadius.chip),
-                    color = c.primaryContainer,
-                    contentColor = c.onPrimaryContainer,
-                    modifier = Modifier.weight(1f).heightIn(min = PrismaticSize.touchMinimum)
-                        .semantics { contentDescription = spoken }
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(6.dp)) {
-                        Text(action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clearAndSetSemantics { })
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(PrismaticSize.touchMinimum)
-                        .clip(CircleShape)
-                        .background(c.surfaceElevated)
-                        .toggleable(value = isFavorite, role = Role.Checkbox) { onToggleFav() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = "Favorite ${entry.title}",
-                        tint = if (isFavorite) c.favoritePink else c.ink,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
             }
         }
     }

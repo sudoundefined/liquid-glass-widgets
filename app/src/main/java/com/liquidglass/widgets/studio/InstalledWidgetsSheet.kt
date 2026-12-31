@@ -129,8 +129,8 @@ fun InstalledWidgetsSheet(
                         }
                         Surface(
                             shape = RoundedCornerShape(PrismaticRadius.control),
-                            color = c.surface,
-                            border = BorderStroke(1.dp, c.edge),
+                            color = c.glassFillTop,
+                            border = BorderStroke(1.dp, c.glassRimTop.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -156,7 +156,7 @@ fun InstalledWidgetsSheet(
                                     }
                                     StudioPrimaryButton(
                                         text = "Edit",
-                                        minHeight = 36.dp,
+                                        minHeight = PrismaticSize.touchMinimum,
                                         cornerRadius = PrismaticRadius.chip,
                                         contentPadding = PaddingValues(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.xs),
                                         onClick = {
@@ -171,7 +171,7 @@ fun InstalledWidgetsSheet(
                                     Row(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
                                         StudioGhostButton(
                                             text = "Reset to global",
-                                            minHeight = 36.dp,
+                                            minHeight = PrismaticSize.touchMinimum,
                                             cornerRadius = PrismaticRadius.chip,
                                             contentPadding = PaddingValues(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.xs),
                                             onClick = {
@@ -186,7 +186,7 @@ fun InstalledWidgetsSheet(
                                         )
                                         StudioGhostButton(
                                             text = "Use as global",
-                                            minHeight = 36.dp,
+                                            minHeight = PrismaticSize.touchMinimum,
                                             cornerRadius = PrismaticRadius.chip,
                                             contentPadding = PaddingValues(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.xs),
                                             onClick = {

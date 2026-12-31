@@ -247,8 +247,8 @@ fun CollectionsScreen(
                 val isSel = col.id == selected.id
                 Surface(
                     shape = RoundedCornerShape(PrismaticRadius.card),
-                    color = c.surface,
-                    border = BorderStroke(if (isSel) 2.dp else 1.dp, if (isSel) c.mint else c.edge),
+                    color = c.glassFillTop,
+                    border = BorderStroke(if (isSel) 2.dp else 1.dp, if (isSel) c.mint else c.glassRimTop.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { selected = col }

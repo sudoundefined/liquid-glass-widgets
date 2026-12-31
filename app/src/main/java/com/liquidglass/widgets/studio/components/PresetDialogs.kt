@@ -30,6 +30,8 @@ import androidx.compose.ui.window.Dialog
 import com.liquidglass.widgets.core.data.PresetValidator
 import com.liquidglass.widgets.core.data.SavedGlassPreset
 import com.liquidglass.widgets.studio.LocalStudioColors
+import com.liquidglass.widgets.studio.PrismaticRadius
+import com.liquidglass.widgets.studio.PrismaticSize
 
 sealed class PresetModalState {
     data object Save : PresetModalState()
@@ -75,18 +77,12 @@ fun PresetModalHost(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = c.surface,
-            border = BorderStroke(1.dp, c.edge),
+        StudioCard(
+            cornerRadius = PrismaticRadius.card,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(text = title, style = MaterialTheme.typography.titleLarge, color = c.ink)
-                Text(text = desc, style = MaterialTheme.typography.bodyMedium, color = c.sub)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, color = c.ink)
+            Text(text = desc, style = MaterialTheme.typography.bodyMedium, color = c.sub)
 
                 val fieldColors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = c.bg,
@@ -187,8 +183,8 @@ fun PresetModalHost(
                     )
                     StudioPrimaryButton(
                         text = actionLabel,
-                        minHeight = 42.dp,
-                        cornerRadius = 15.dp,
+                        minHeight = PrismaticSize.touchMinimum,
+                        cornerRadius = PrismaticRadius.control,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             when (state) {
@@ -216,7 +212,6 @@ fun PresetModalHost(
                         }
                     )
                 }
-            }
         }
     }
 }

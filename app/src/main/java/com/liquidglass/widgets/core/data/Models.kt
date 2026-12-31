@@ -36,7 +36,8 @@ data class StudioUiPrefs(
     val appliedThemeKey: String = "midnight",
     val favoriteWidgetIds: Set<String> = emptySet(),
     val addedWidgetIds: Set<String> = emptySet(),
-    val favoriteWallpaperKeys: Set<String> = emptySet()
+    val favoriteWallpaperKeys: Set<String> = emptySet(),
+    val permissionsBannerDismissed: Boolean = false
 )
 
 @Serializable

@@ -105,24 +105,26 @@ class WidgetConfigActivity : ComponentActivity() {
                 appearance = uiPrefs.appearance,
                 dynamicColor = uiPrefs.dynamicColor
             ) {
-                WidgetConfigScreen(
-                    appWidgetId = widgetId,
-                    prefs = prefs,
-                    onCancel = { finish() },
-                    onDone = {
-                        val mgr = AppWidgetManager.getInstance(applicationContext)
-                        val provider = mgr.getAppWidgetInfo(widgetId)?.provider
-                        if (provider != null && provider.packageName == applicationContext.packageName) {
-                            val refreshIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
-                                component = provider
-                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                com.liquidglass.widgets.studio.components.AmbientGlassBackdrop {
+                    WidgetConfigScreen(
+                        appWidgetId = widgetId,
+                        prefs = prefs,
+                        onCancel = { finish() },
+                        onDone = {
+                            val mgr = AppWidgetManager.getInstance(applicationContext)
+                            val provider = mgr.getAppWidgetInfo(widgetId)?.provider
+                            if (provider != null && provider.packageName == applicationContext.packageName) {
+                                val refreshIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
+                                    component = provider
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                                }
+                                applicationContext.sendBroadcast(refreshIntent)
                             }
-                            applicationContext.sendBroadcast(refreshIntent)
+                            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+                            finish()
                         }
-                        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-                        finish()
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -233,7 +235,6 @@ private fun WidgetConfigScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.bg)
             .statusBarsPadding()
     ) {
         StudioHeader(
@@ -633,8 +634,8 @@ private fun WidgetConfigScreen(
 
         // Pinned action bar matching main Glasora styling
         Surface(
-            color = c.surface,
-            border = BorderStroke(1.dp, c.edge),
+            color = c.glassFillElevated,
+            border = BorderStroke(1.dp, c.glassDivider),
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
