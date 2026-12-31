@@ -36,7 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,7 +98,7 @@ class WidgetConfigActivity : ComponentActivity() {
         val prefs = GlassPreferencesRepository(applicationContext)
 
         setContent {
-            val uiPrefs by prefs.uiPrefsFlow.collectAsState(initial = StudioUiPrefs())
+            val uiPrefs by prefs.uiPrefsFlow.collectAsStateWithLifecycle(initialValue = StudioUiPrefs())
             LiquidGlassStudioTheme(
                 appearance = uiPrefs.appearance,
                 dynamicColor = uiPrefs.dynamicColor
@@ -136,7 +136,7 @@ private fun WidgetConfigScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val c = LocalStudioColors.current
-    val globalGlass by prefs.glassConfigFlow.collectAsState(initial = GlassStyleConfig())
+    val globalGlass by prefs.glassConfigFlow.collectAsStateWithLifecycle(initialValue = GlassStyleConfig())
 
     val providerClassName = remember(context, appWidgetId) {
         AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className

@@ -131,6 +131,10 @@ object ProceduralWallpaperGenerator {
         } ?: presets.first()
     }
 
+    /** Non-rendering lookup for known preset IDs and normalized preview sizes. */
+    internal fun cachedPreset(id: String, width: Int, height: Int): Bitmap? =
+        bitmapCache.get("${id}_${width}x$height")?.takeUnless { it.isRecycled }
+
     fun generate(presetId: String, width: Int = 1080, height: Int = 2400): Bitmap {
         val preset = findByKey(presetId)
         val w = width.coerceIn(120, 1440)

@@ -88,7 +88,7 @@ Glascend uses **4 primary bottom-navigation tabs** (`Home`, `Widgets`, `Studio`,
 | Screen / Route | Source | Functionality |
 | :--- | :--- | :--- |
 | **Cold-Start Splash** | `MainActivity.kt` | Renders branded `GlasoraSplash` until DataStore loads so onboarding never flashes erroneously on returning users. |
-| **Onboarding** | `OnboardingScreen.kt` | 3-step **Quick setup** + optional **7-step full tour**. Persists completion atomically (`markOnboardingDone()`). |
+| **Onboarding** | `OnboardingScreen.kt` | Three steps for glass, optional widget placement and dashboard. `saveOnboarding()` persists the selection and completion together. |
 | **Home Dashboard** | `HomePreviewScreen.kt` | Swipeable **4-widget Featured Carousel**, **Active theme card** with `System`/`Dark`/`Light` sliding-pill switcher, **Quick tools** grid, and **Recommended** widgets with `48dp` touch targets. |
 | **Widget Library** | `WidgetLibraryScreen.kt` | Visual 2-column catalog of all **35 registered native widgets** with search, favorites, category chips, dynamic count, and quick pin. |
 | **Widget Detail** | `WidgetDetailScreen.kt` | Swipeable multi-size carousel (`2×2`/`4×1`/`4×2`/`4×4`) inside a fixed `262dp` stage, material/backdrop chips, keyboard stepping, and pin CTA. |

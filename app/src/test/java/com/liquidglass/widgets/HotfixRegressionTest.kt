@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RemoteViews
 import com.liquidglass.widgets.core.data.*
+import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.studio.Access
@@ -25,24 +26,25 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class)
 class HotfixRegressionTest {
     @Test fun setupPreviewAndSaveAgree() {
-        val choices = OnboardingChoices(GlassMaterial.SMOKED, 0.64f, "sunset", AppAppearance.DARK, false)
+        val choices = OnboardingChoices(GlassMaterial.SMOKED, 0.64f)
         val base = GlassStyleConfig(wallpaperUri = "content://local/photo", customMeshSpecId = "custom")
         val glass = choices.glass(base)
         assertEquals(GlassMaterial.SMOKED, glass.glassMaterial)
         assertEquals(GlassMaterial.SMOKED.toLegacyPreset(), glass.preset)
         assertEquals(0.64f, glass.opacity, 0.001f)
-        assertEquals("sunset_prism", glass.proceduralWallpaperId)
-        assertNull(glass.wallpaperUri)
-        assertNull(glass.customMeshSpecId)
+        assertEquals(base.proceduralWallpaperId, glass.proceduralWallpaperId)
+        assertEquals(base.wallpaperUri, glass.wallpaperUri)
+        assertEquals(base.customMeshSpecId, glass.customMeshSpecId)
         assertEquals(base, OnboardingChoices().glass(base))
         assertEquals(base.copy(opacity = 0.5f), OnboardingChoices(opacity = 0.5f).glass(base))
     }
 
     @Test fun pinAndFinishPreserveOtherFieldsInEitherOrder() = runBlocking {
         val repo = GlassPreferencesRepository(RuntimeEnvironment.getApplication())
-        val base = StudioUiPrefs(favoriteWidgetIds = setOf("notes"), refreshMinutes = 120)
+        val base = StudioUiPrefs(favoriteWidgetIds = setOf("notes"), refreshMinutes = 120,
+            appearance = AppAppearance.DARK, dynamicColor = false, appliedThemeKey = "sunset")
         repo.saveUiPrefs(base)
-        val choices = OnboardingChoices(GlassMaterial.CLEAR, 0.3f, appearance = AppAppearance.DARK, dynamicColor = false)
+        val choices = OnboardingChoices(GlassMaterial.CLEAR, 0.3f)
         repo.saveOnboarding(choices, finish = false)
         assertFalse(repo.getUiPrefs().onboardingDone)
         assertEquals(GlassMaterial.CLEAR, repo.getGlassConfig().glassMaterial)
@@ -50,7 +52,31 @@ class HotfixRegressionTest {
         repo.saveOnboarding(choices, finish = true)
         assertEquals(setOf("analog_clock"), repo.getUiPrefs().addedWidgetIds)
         repo.updateAddedWidgets(setOf("analog_clock", "notes"))
-        assertEquals(choices.ui(base, finish = true).copy(addedWidgetIds = setOf("analog_clock", "notes")), repo.getUiPrefs())
+        assertEquals(base.copy(onboardingDone = true, addedWidgetIds = setOf("analog_clock", "notes")), repo.getUiPrefs())
+    }
+
+    @Test fun setupCannotReopenOrOverwriteAppearance() {
+        val base = StudioUiPrefs(onboardingDone = true, appearance = AppAppearance.LIGHT,
+            dynamicColor = false, appliedThemeKey = "aurora")
+        val choices = OnboardingChoices(opacity = 5f)
+        assertEquals(base, choices.ui(base, finish = false))
+        assertEquals(base, choices.ui(base, finish = true))
+        assertEquals(0.85f, choices.glass(GlassStyleConfig()).opacity, 0.001f)
+    }
+
+    @Test fun previewCacheReadDoesNotRenderAndRespectsEviction() {
+        val generator = ProceduralWallpaperGenerator
+        val id = generator.presets.first().id
+        generator.clearCache()
+        try {
+            assertNull(generator.cachedPreset(id, 320, 192))
+            val image = generator.generate(id, 320, 192)
+            assertSame(image, generator.cachedPreset(id, 320, 192))
+            assertNull(generator.cachedPreset(id, 512, 256))
+        } finally {
+            generator.clearCache()
+        }
+        assertNull(generator.cachedPreset(id, 320, 192))
     }
 
     @Test fun permissionSnapshotReflectsGrantAndRevocation() {

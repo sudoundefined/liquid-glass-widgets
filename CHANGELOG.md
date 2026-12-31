@@ -1,6 +1,13 @@
 # Glascend — Changelog
 
-## `v1.4.3-hotfix.1` — Setup, permissions and widget fixes (candidate)
+## `v1.4.3-hotfix.2` — Quick setup and accessibility (source candidate)
+
+- Keep one three-step setup with optional placement, skip and Back. Preserve saved appearance and wallpaper choices.
+- Announce progress and selected controls, provide gauge labels, enlarge library actions and support single-column browsing.
+- Share the wallpaper renderer cache, generate missing previews off the UI thread and run Bedside Mode updates only while visible.
+- Exercise all three steps on fresh emulator runs. Leave historical upgrade data intact.
+
+## `v1.4.3-hotfix.1` — Setup, permissions and widget fixes (QA published)
 
 - Preview and save onboarding edits, preserve quick setup and tour position, and let users return to an earlier step with system Back.
 - Refresh Android access on resume and separate current status from grant and management actions.

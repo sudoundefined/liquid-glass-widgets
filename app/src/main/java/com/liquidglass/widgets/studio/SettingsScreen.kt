@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -839,7 +840,7 @@ private fun SettingsAccordionGroup(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink)
                     Spacer(Modifier.height(PrismaticSpace.xs / 2))
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub, maxLines = 1)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub)
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -883,7 +884,7 @@ private fun SettingsFieldLabel(text: String) {
 @Composable
 private fun SettingsHeading(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, color = LocalStudioColors.current.sub,
-        modifier = Modifier.padding(top = 8.dp))
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() })
 }
 
 private fun isPermissionGranted(context: Context, permission: String): Boolean =

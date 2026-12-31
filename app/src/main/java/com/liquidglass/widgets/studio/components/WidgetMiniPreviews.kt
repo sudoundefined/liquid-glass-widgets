@@ -77,6 +77,7 @@ fun SunCloudGlyph(modifier: Modifier = Modifier) {
 
 @Composable
 fun GlassWeatherWidgetPreview(
+    modifier: Modifier = Modifier,
     city: String = "BENGALURU",
     tempText: String = "26°",
     conditionText: String = "Partly cloudy · H 28° L 19°",
@@ -85,8 +86,7 @@ fun GlassWeatherWidgetPreview(
     opacityPercent: Int = 28,
     blurDp: Int = 26,
     material: GlassMaterial = GlassMaterial.ADAPTIVE,
-    lightBackdrop: Boolean = false,
-    modifier: Modifier = Modifier
+    lightBackdrop: Boolean = false
 ) {
     LiquidGlassSurface(
         modifier = modifier.fillMaxWidth(),
@@ -148,6 +148,7 @@ fun GlassWeatherWidgetPreview(
 
 @Composable
 fun GlassClockWidgetPreview(
+    modifier: Modifier = Modifier,
     timeText: String = "09:41",
     dateText: String = "WED, 23 DEC",
     compact: Boolean = false,
@@ -155,8 +156,7 @@ fun GlassClockWidgetPreview(
     opacityPercent: Int = 28,
     blurDp: Int = 26,
     material: GlassMaterial = GlassMaterial.ADAPTIVE,
-    lightBackdrop: Boolean = false,
-    modifier: Modifier = Modifier
+    lightBackdrop: Boolean = false
 ) {
     LiquidGlassSurface(
         modifier = modifier.fillMaxWidth(),
@@ -195,6 +195,7 @@ fun GlassClockWidgetPreview(
 
 @Composable
 fun GlassBatteryRingPreview(
+    modifier: Modifier = Modifier,
     percent: Int = 78,
     label: String = "BATTERY",
     compact: Boolean = false,
@@ -202,8 +203,7 @@ fun GlassBatteryRingPreview(
     opacityPercent: Int = 28,
     blurDp: Int = 26,
     material: GlassMaterial = GlassMaterial.ADAPTIVE,
-    lightBackdrop: Boolean = false,
-    modifier: Modifier = Modifier
+    lightBackdrop: Boolean = false
 ) {
     LiquidGlassSurface(
         modifier = modifier.fillMaxWidth(),
@@ -256,9 +256,9 @@ fun GlassBatteryRingPreview(
 
 @Composable
 fun GlassMediaWidgetPreview(
+    modifier: Modifier = Modifier,
     title: String = "Late night",
-    lightBackdrop: Boolean = false,
-    modifier: Modifier = Modifier
+    lightBackdrop: Boolean = false
 ) {
     LiquidGlassSurface(
         modifier = modifier.fillMaxWidth(),
@@ -290,7 +290,7 @@ fun GlassMediaWidgetPreview(
 }
 
 @Composable
-fun AnalogClockMiniPreview(lightBackdrop: Boolean = false, modifier: Modifier = Modifier) {
+fun AnalogClockMiniPreview(modifier: Modifier = Modifier, lightBackdrop: Boolean = false) {
     LiquidGlassSurface(
         modifier = modifier.fillMaxSize(),
         cornerRadius = 14.dp,
@@ -348,8 +348,8 @@ fun AnalogClockMiniPreview(lightBackdrop: Boolean = false, modifier: Modifier = 
 @Composable
 fun WidgetLibraryMiniPreview(
     widgetId: String,
-    lightBackdrop: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    lightBackdrop: Boolean = false
 ) {
     when (widgetId) {
         "analog_clock" -> AnalogClockMiniPreview(lightBackdrop = lightBackdrop, modifier = modifier)
@@ -398,9 +398,9 @@ fun WidgetLibraryMiniPreview(
         "current_weather", "hourly_forecast", "five_day", "sun_moon_arc" ->
             GlassWeatherWidgetPreview(compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
         "uv_aqi" -> MetricGlassPreview("AIR QUALITY", "42", "GOOD", lightBackdrop, modifier)
-        "battery_rings" -> GlassBatteryRingPreview(78, "BATTERY", compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
-        "storage_gauge" -> GlassBatteryRingPreview(62, "STORAGE", compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
-        "ram_monitor" -> GlassBatteryRingPreview(54, "MEMORY", compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
+        "battery_rings" -> GlassBatteryRingPreview(percent = 78, label = "BATTERY", compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
+        "storage_gauge" -> GlassBatteryRingPreview(percent = 62, label = "STORAGE", compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
+        "ram_monitor" -> GlassBatteryRingPreview(percent = 54, label = "MEMORY", compact = true, lightBackdrop = lightBackdrop, modifier = modifier.fillMaxSize())
         "quick_toggles" -> LiquidGlassSurface(
             modifier = modifier.fillMaxSize(),
             cornerRadius = 14.dp,

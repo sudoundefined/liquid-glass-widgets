@@ -32,7 +32,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,10 +89,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = GlassPreferencesRepository(applicationContext)
         setContent {
-            val loadedUiPrefs by prefs.uiPrefsFlow.collectAsState(initial = null)
-            var setup by rememberSaveable { mutableStateOf(OnboardingChoices()) }
-            val saved = loadedUiPrefs ?: StudioUiPrefs()
-            val uiPrefs = if (saved.onboardingDone) saved else setup.ui(saved)
+            val loadedUiPrefs by prefs.uiPrefsFlow.collectAsStateWithLifecycle(initialValue = null)
+            val uiPrefs = loadedUiPrefs ?: StudioUiPrefs()
             val systemDark = isSystemInDarkTheme()
             val useDark = when (uiPrefs.appearance) {
                 AppAppearance.SYSTEM -> systemDark
@@ -124,7 +121,7 @@ class MainActivity : ComponentActivity() {
                 if (readyPrefs == null) {
                     GlasoraSplash()
                 } else {
-                    LiquidGlassAppRoot(prefs, uiPrefs, setup) { setup = it }
+                    LiquidGlassAppRoot(prefs, uiPrefs)
                 }
             }
         }
@@ -161,9 +158,7 @@ private fun GlasoraSplash() {
 @Composable
 private fun LiquidGlassAppRoot(
     prefs: GlassPreferencesRepository,
-    uiPrefs: StudioUiPrefs,
-    setup: OnboardingChoices,
-    onSetup: (OnboardingChoices) -> Unit
+    uiPrefs: StudioUiPrefs
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -176,6 +171,7 @@ private fun LiquidGlassAppRoot(
         GlasoraSplash()
         return
     }
+    var setup by rememberSaveable { mutableStateOf(OnboardingChoices()) }
     var savingSetup by remember { mutableStateOf(false) }
     val unitsConfig by prefs.unitsConfigFlow.collectAsStateWithLifecycle(initialValue = UnitsConfig())
     val savedPresets by prefs.savedPresetsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -189,11 +185,6 @@ private fun LiquidGlassAppRoot(
 
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            com.liquidglass.widgets.studio.components.MeshPreviewBitmapCache.prewarmThumbnails()
-        }
-    }
     var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
     var pendingInstanceStyle by remember { mutableStateOf<GlassStyleConfig?>(null) }
     var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }
@@ -397,8 +388,7 @@ private fun LiquidGlassAppRoot(
                     AppRoute.ONBOARDING -> OnboardingScreen(
                         glassConfig = setup.glass(glassConfig),
                         uiPrefs = uiPrefs,
-                        choices = setup,
-                        onChoices = { if (!savingSetup) onSetup(it) },
+                        onChoices = { if (!savingSetup) setup = it },
                         onPinFirstWidget = { cls, id ->
                             saveSetup(finish = false) { pinWidget(cls, id) }
                         },

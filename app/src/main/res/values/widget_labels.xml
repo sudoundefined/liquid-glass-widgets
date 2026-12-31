@@ -14,9 +14,14 @@
     <string name="widget_ui_breathing_exhale">Exhale</string>
     <string name="widget_ui_breathing_hold">Hold</string>
     <string name="widget_ui_breathing_inhale">Inhale</string>
-    <string name="widget_ui_breathing_phase">%1$s, %2$d seconds. Tap to advance.</string>
-    <string name="widget_ui_breathing_prompt">4-7-8 Calm · Tap</string>
-    <string name="widget_ui_breathing_ring">4-7-8 breathing phase ring</string>
+    <plurals name="widget_ui_breathing_phase">
+        <item quantity="one">%1$s, %2$d second. Tap to advance.</item>
+        <item quantity="other">%1$s, %2$d seconds. Tap to advance.</item>
+    </plurals>
+    <string name="widget_ui_phone_pending">Phone battery level unavailable</string>
+    <string name="widget_ui_accessory_pending">Accessory battery level unavailable</string>
+    <string name="widget_ui_breathing_prompt">4–7–8 Calm · Tap</string>
+    <string name="widget_ui_breathing_ring">4–7–8 breathing phase ring</string>
     <string name="widget_ui_calc_add">Add</string>
     <string name="widget_ui_calc_clear">Clear calculator</string>
     <string name="widget_ui_calc_decimal">Decimal point</string>

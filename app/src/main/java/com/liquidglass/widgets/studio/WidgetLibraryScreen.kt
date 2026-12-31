@@ -1,14 +1,16 @@
 package com.liquidglass.widgets.studio
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,14 +58,12 @@ import com.liquidglass.widgets.core.data.WidgetRegistry
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
-import com.liquidglass.widgets.studio.components.MotionPolicy
 import com.liquidglass.widgets.studio.components.SectionHeaderRow
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
-import com.liquidglass.widgets.studio.components.rememberReducedMotion
 
 @Composable
 fun WidgetLibraryScreen(
@@ -96,7 +96,9 @@ fun WidgetLibraryScreen(
             favoriteIds = uiPrefs.favoriteWidgetIds
         )
     }
-    val currentPairs = remember(currentList) { currentList.chunked(2) }
+    val columns = if (LocalDensity.current.fontScale >= 1.3f ||
+        LocalConfiguration.current.screenWidthDp < 360) 1 else 2
+    val currentPairs = remember(currentList, columns) { currentList.chunked(columns) }
     val heading = remember(category, favoritesOnly) {
         when {
             favoritesOnly -> "Favorites"
@@ -149,7 +151,7 @@ fun WidgetLibraryScreen(
                         shape = RoundedCornerShape(15.dp),
                         color = c.surface,
                         border = BorderStroke(1.dp, if (favoritesOnly) c.favoritePink else c.edge),
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(52.dp).semantics { selected = favoritesOnly }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -165,10 +167,11 @@ fun WidgetLibraryScreen(
 
             // Category FilterChips
             item(key = "categoryChips") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(WidgetCategory.entries, key = { it.name }) { cat ->
                         StudioChip(
                             label = cat.label,
+                            radio = true,
                             selected = cat == category && !favoritesOnly,
                             onClick = {
                                 category = cat
@@ -225,7 +228,7 @@ fun WidgetLibraryScreen(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        if (pair.size == 1) {
+                        if (pair.size < columns) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -285,8 +288,8 @@ private fun WidgetLibraryTile(
     isAdded: Boolean,
     onToggleFav: () -> Unit,
     onAdd: () -> Unit,
-    onOpenDetail: () -> Unit = onAdd,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDetail: () -> Unit = onAdd
 ) {
     val c = LocalStudioColors.current
     Surface(
@@ -307,6 +310,7 @@ private fun WidgetLibraryTile(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(118.dp)
+                        .clearAndSetSemantics { }
                 ) {
                     WidgetLibraryMiniPreview(widgetId = entry.id, lightBackdrop = lightBackdrop)
                 }
@@ -314,15 +318,15 @@ private fun WidgetLibraryTile(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(PrismaticSpace.xs)
-                        .size(36.dp)
+                        .size(PrismaticSize.touchMinimum)
                         .clip(CircleShape)
                         .background(Color(0xA0101A31))
-                        .clickable(onClick = onToggleFav),
+                        .toggleable(value = isFavorite, role = Role.Checkbox) { onToggleFav() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Unfavorite ${entry.title}" else "Favorite ${entry.title}",
+                        contentDescription = "Favorite ${entry.title}",
                         tint = if (isFavorite) c.favoritePink else Color.White,
                         modifier = Modifier.size(18.dp)
                     )
@@ -333,7 +337,7 @@ private fun WidgetLibraryTile(
                 text = entry.title,
                 style = MaterialTheme.typography.titleSmall,
                 color = c.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = PrismaticSpace.xs)
             )
@@ -364,7 +368,8 @@ private fun WidgetLibraryTile(
                 )
                 StudioPrimaryButton(
                     text = if (isAdded) "✓ Added" else "+ Add",
-                    minHeight = 36.dp,
+                    minHeight = PrismaticSize.touchMinimum,
+                    modifier = Modifier.semantics { contentDescription = "Add ${entry.title} to home screen" },
                     cornerRadius = PrismaticRadius.chip,
                     contentPadding = PaddingValues(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.xs),
                     onClick = onAdd

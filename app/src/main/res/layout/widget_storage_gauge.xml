@@ -33,6 +33,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginVertical="4dp"
             android:scaleType="fitCenter"
+            android:contentDescription="@string/widget_ui_storage_unavailable"
             android:importantForAccessibility="yes" />
         <TextView
             android:id="@+id/st_detail"

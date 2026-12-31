@@ -17,7 +17,8 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="12dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp">
         <TextView
             android:id="@+id/bat_header"
             style="@style/Widget.GlassText.Medium"
@@ -44,6 +45,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
+                    android:contentDescription="@string/widget_ui_phone_pending"
                     android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_1"
@@ -53,7 +55,7 @@
                     android:layout_marginTop="4dp"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_secondary" />
             </LinearLayout>
             <LinearLayout
@@ -68,6 +70,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
+                    android:contentDescription="@string/widget_ui_accessory_pending"
                     android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_2"
@@ -77,7 +80,7 @@
                     android:layout_marginTop="4dp"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_secondary" />
             </LinearLayout>
             <LinearLayout
@@ -92,6 +95,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
+                    android:contentDescription="@string/widget_ui_accessory_pending"
                     android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_3"
@@ -101,7 +105,7 @@
                     android:layout_marginTop="4dp"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_secondary" />
             </LinearLayout>
             <LinearLayout
@@ -116,6 +120,7 @@
                     android:layout_width="58dp"
                     android:layout_height="58dp"
                     android:scaleType="fitCenter"
+                    android:contentDescription="@string/widget_ui_accessory_pending"
                     android:importantForAccessibility="yes" />
                 <TextView
                     android:id="@+id/bat_lbl_4"
@@ -125,7 +130,7 @@
                     android:layout_marginTop="4dp"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textColor="@color/ink_light_secondary" />
             </LinearLayout>
         </LinearLayout>
