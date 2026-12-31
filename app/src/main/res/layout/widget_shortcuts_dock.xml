@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,55 +10,88 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
-        android:gravity="center"
-        android:padding="10dp">
-
-        <TextView
+        android:gravity="center_vertical"
+        android:baselineAligned="false"
+        android:paddingHorizontal="8dp">
+        <LinearLayout
             android:id="@+id/sc_1"
-            style="@style/Widget.GlassLabel"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:orientation="vertical"
             android:gravity="center"
-            android:background="@drawable/bg_glass_pill"
-            android:layout_marginEnd="6dp"
-            android:text="@string/widget_ui_phone" />
-
-        <TextView
+            android:layout_weight="1"
+            android:contentDescription="@string/widget_ui_phone"
+            android:importantForAccessibility="yes">
+            <ImageView
+                android:id="@+id/sc_icon_1"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_dial"
+                android:padding="9dp"
+                android:background="@drawable/bg_glass_pill" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/sc_2"
-            style="@style/Widget.GlassLabel"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:orientation="vertical"
             android:gravity="center"
-            android:background="@drawable/bg_glass_pill"
-            android:layout_marginEnd="6dp"
-            android:text="@string/widget_ui_camera" />
-
-        <TextView
+            android:layout_weight="1"
+            android:contentDescription="@string/widget_ui_camera"
+            android:importantForAccessibility="yes">
+            <ImageView
+                android:id="@+id/sc_icon_2"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_camera"
+                android:padding="9dp"
+                android:background="@drawable/bg_glass_pill" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/sc_3"
-            style="@style/Widget.GlassLabel"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:orientation="vertical"
             android:gravity="center"
-            android:background="@drawable/bg_glass_pill"
-            android:layout_marginEnd="6dp"
-            android:text="@string/widget_ui_web" />
-
-        <TextView
+            android:layout_weight="1"
+            android:contentDescription="@string/widget_ui_web"
+            android:importantForAccessibility="yes">
+            <ImageView
+                android:id="@+id/sc_icon_3"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_web"
+                android:padding="9dp"
+                android:background="@drawable/bg_glass_pill" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/sc_4"
-            style="@style/Widget.GlassLabel"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:orientation="vertical"
             android:gravity="center"
-            android:background="@drawable/bg_glass_pill"
-            android:text="@string/widget_ui_studio" />
+            android:layout_weight="1"
+            android:contentDescription="@string/widget_ui_studio"
+            android:importantForAccessibility="yes">
+            <ImageView
+                android:id="@+id/sc_icon_4"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_studio"
+                android:padding="9dp"
+                android:background="@drawable/bg_glass_pill" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

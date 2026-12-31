@@ -6,6 +6,7 @@ import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.CurrencyRepository
 import com.liquidglass.widgets.core.data.DataState
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConversionMode
@@ -40,14 +41,16 @@ class CurrencyUnitWidget : BaseGlassWidgetProvider() {
                 DataState.STALE -> "${snap.source.ifBlank { "Cached" }} · Stale"
                 else -> st.shortBadge
             }
-            rv.setTextViewText(R.id.cu_mode, "Currency · ${snap.base} → ${snap.target}")
-            rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%,.0f %s", snap.amount, snap.base))
+            rv.setTextViewText(R.id.cu_mode, "Currency")
+            rv.setTextViewText(R.id.cu_source, snap.base)
+            rv.setTextViewText(R.id.cu_target, snap.target)
+            rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%,.0f", snap.amount))
             if (snap.hasData && rate != null) {
                 val converted = snap.amount * rate
-                rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%,.2f %s", converted, snap.target))
+                rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%,.2f", converted))
                 rv.setTextViewText(R.id.cu_meta, String.format(Locale.US, "1 %s = %.4f %s · %s", snap.base, rate, snap.target, badge))
             } else {
-                rv.setTextViewText(R.id.cu_to, "— ${snap.target}")
+                rv.setTextViewText(R.id.cu_to, "—")
                 rv.setTextViewText(R.id.cu_meta, snap.lastError ?: "Rate unavailable · tap swap to retry")
             }
         } else {
@@ -59,16 +62,20 @@ class CurrencyUnitWidget : BaseGlassWidgetProvider() {
                 UnitConversionMode.SPEED -> 100.0
                 UnitConversionMode.CURRENCY -> 100.0
             }
+            rv.setTextViewText(R.id.cu_source, ov.converterMode.fromUnit)
+            rv.setTextViewText(R.id.cu_target, ov.converterMode.toUnit)
             val result = UnitConverter.convertValue(ov.converterMode, sampleIn)
             rv.setTextViewText(R.id.cu_mode, "${ov.converterMode.label} Converter")
-            rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%.0f %s", sampleIn, ov.converterMode.fromUnit))
-            rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%.2f %s", result, ov.converterMode.toUnit))
-            rv.setTextViewText(R.id.cu_meta, "Tap mode pill to cycle units")
+            rv.setTextViewText(R.id.cu_from, String.format(Locale.US, "%.0f", sampleIn))
+            rv.setTextViewText(R.id.cu_to, String.format(Locale.US, "%.2f", result))
+            rv.setTextViewText(R.id.cu_meta, "Tap heading to cycle units")
         }
 
-        rv.setTextColor(R.id.cu_mode, palette.accentColor)
-        rv.setTextColor(R.id.cu_from, palette.secondaryText)
-        rv.setTextColor(R.id.cu_to, palette.primaryText)
+        rv.setTextColor(R.id.cu_mode, if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.accentColor)
+        rv.setTextColor(R.id.cu_source, palette.secondaryText)
+        rv.setTextColor(R.id.cu_target, palette.secondaryText)
+        rv.setTextColor(R.id.cu_from, palette.primaryText)
+        rv.setTextColor(R.id.cu_to, palette.accentColor)
         rv.setTextColor(R.id.cu_meta, palette.tertiaryText)
         rv.setTextColor(R.id.cu_swap, palette.primaryText)
 

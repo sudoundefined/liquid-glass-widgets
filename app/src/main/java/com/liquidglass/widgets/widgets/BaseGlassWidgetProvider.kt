@@ -10,6 +10,7 @@ import android.util.SizeF
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassPaletteResolver
@@ -157,7 +158,8 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
         } else {
             config
         }
-        val palette = GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
+        val resolved = GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
+        val palette = if (GalleryGlass.matches(effectiveConfig)) GalleryGlass.palette(resolved) else resolved
         val options = mgr.getAppWidgetOptions(appWidgetId)
 
         val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160).coerceAtLeast(110).toFloat()
@@ -231,7 +233,8 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
         val activeMesh = meshSpec ?: if (!config.customMeshSpecId.isNullOrBlank()) {
             GlassPreferencesRepository(context).getMeshSpecById(config.customMeshSpecId)
         } else null
-        val palette = resolvedPalette ?: GlassPaletteResolver.resolve(context, config, meshSpec = activeMesh)
+        val resolved = resolvedPalette ?: GlassPaletteResolver.resolve(context, config, meshSpec = activeMesh)
+        val palette = if (resolvedPalette == null && GalleryGlass.matches(config)) GalleryGlass.palette(resolved) else resolved
         val bmp = LiquidGlassRenderer.renderCardOrNull(
             context = context,
             widthDp = widthDp,
@@ -251,7 +254,7 @@ abstract class BaseGlassWidgetProvider : AppWidgetProvider() {
 
     protected fun applyHeaderStyle(rv: RemoteViews, labelId: Int, label: String, palette: GlassPalette) {
         rv.setTextViewText(labelId, label.uppercase())
-        rv.setTextColor(labelId, palette.secondaryText)
+        rv.setTextColor(labelId, palette.accentColor)
     }
 
     protected fun actionPendingIntent(

@@ -33,13 +33,11 @@ class DigitalPillClockWidget : BaseGlassWidgetProvider() {
         val isStrip = sizeClassOf(widthDp, heightDp) == WidgetSizeClass.COMPACT_STRIP
         val layoutRes = if (isStrip) R.layout.widget_digital_pill_clock_strip else R.layout.widget_digital_pill_clock
         val rv = RemoteViews(context.packageName, layoutRes)
-        applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = 25f)
+        applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = if (isStrip) heightDp * 0.45f else config.cornerRadiusDp)
 
         val units = prefs.getUnitsConfig()
         val timePattern = if (units.use24HourClock) "HH:mm" else "h:mm"
-        if (!isStrip) {
-            applyHeaderStyle(rv, R.id.clock_header, "Time", palette)
-        }
+        rv.setTextColor(R.id.clock_weekday, palette.accentColor)
         rv.setCharSequence(R.id.clock_time, "setFormat12Hour", timePattern)
         rv.setCharSequence(R.id.clock_time, "setFormat24Hour", timePattern)
         rv.setTextColor(R.id.clock_time, palette.primaryText)
@@ -47,6 +45,11 @@ class DigitalPillClockWidget : BaseGlassWidgetProvider() {
 
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val nextAlarm = am.nextAlarmClock
+        val compact = heightDp < 82f && nextAlarm != null
+        rv.setViewVisibility(R.id.clock_weekday, if (compact) View.GONE else View.VISIBLE)
+        val datePattern = if (compact) "EEE, MMM d" else "MMM d"
+        rv.setCharSequence(R.id.clock_date, "setFormat12Hour", datePattern)
+        rv.setCharSequence(R.id.clock_date, "setFormat24Hour", datePattern)
         if (nextAlarm != null) {
             val fmt = SimpleDateFormat(if (units.use24HourClock) "EEE HH:mm" else "EEE h:mm a", Locale.getDefault())
             rv.setViewVisibility(R.id.clock_alarm, View.VISIBLE)

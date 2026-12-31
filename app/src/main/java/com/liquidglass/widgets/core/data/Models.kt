@@ -460,6 +460,9 @@ data class WidgetConfigOverride(
     val lastRenderSuccessMs: Long = 0L,
     val visualConfig: GlassStyleConfig? = null
 ) {
+    /** Pin only this widget to the factory appearance, even over a custom global or type style. */
+    fun withGalleryStyle(): WidgetConfigOverride = withoutVisualOverrides().copy(visualConfig = GlassStyleConfig())
+
     fun withoutVisualOverrides(): WidgetConfigOverride = copy(preset = null, finish = null, opacityPct = null, blurDp = null, cornerRadiusDp = null, smartContrastOverride = null, highContrastOverride = null, visualConfig = null)
 }
 

@@ -29,21 +29,23 @@
             android:textColor="@color/ink_light_tertiary" />
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:orientation="horizontal"
             android:baselineAligned="false"
             android:gravity="center">
             <LinearLayout
                 android:id="@+id/bat_slot_1"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView
                     android:id="@+id/bat_ring_1"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
                     android:scaleType="fitCenter"
                     android:contentDescription="@string/widget_ui_phone_pending"
                     android:importantForAccessibility="yes" />
@@ -61,14 +63,15 @@
             <LinearLayout
                 android:id="@+id/bat_slot_2"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView
                     android:id="@+id/bat_ring_2"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
                     android:scaleType="fitCenter"
                     android:contentDescription="@string/widget_ui_accessory_pending"
                     android:importantForAccessibility="yes" />
@@ -86,14 +89,15 @@
             <LinearLayout
                 android:id="@+id/bat_slot_3"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView
                     android:id="@+id/bat_ring_3"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
                     android:scaleType="fitCenter"
                     android:contentDescription="@string/widget_ui_accessory_pending"
                     android:importantForAccessibility="yes" />
@@ -111,14 +115,15 @@
             <LinearLayout
                 android:id="@+id/bat_slot_4"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView
                     android:id="@+id/bat_ring_4"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
                     android:scaleType="fitCenter"
                     android:contentDescription="@string/widget_ui_accessory_pending"
                     android:importantForAccessibility="yes" />

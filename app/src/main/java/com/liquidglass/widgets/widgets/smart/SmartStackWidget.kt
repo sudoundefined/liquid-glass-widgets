@@ -11,6 +11,7 @@ import com.liquidglass.widgets.core.data.StepRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.core.glass.AppleStyleIconSet
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConverter
@@ -43,7 +44,8 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.stk_dots, dots)
         rv.setContentDescription(R.id.stk_dots, context.getString(R.string.widget_ui_stack_position, idx + 1, deck.size))
         rv.setTextColor(R.id.stk_dots, palette.tertiaryText)
-        rv.setTextColor(R.id.stk_kicker, palette.accentColor)
+        rv.setTextColor(R.id.stk_kicker, if (GalleryGlass.matches(config)) GalleryGlass.lilac else palette.accentColor)
+        rv.setViewVisibility(R.id.stk_visual, View.VISIBLE)
         rv.setTextColor(R.id.stk_primary, palette.primaryText)
         rv.setTextColor(R.id.stk_secondary, palette.secondaryText)
         rv.setTextColor(R.id.stk_next, palette.primaryText)
@@ -145,7 +147,8 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                 val units = prefs.getUnitsConfig()
                 val wx = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
                 val st = wx.status()
-                rv.setImageViewBitmap(
+                rv.setViewVisibility(R.id.stk_visual, if (wx.hasData) View.VISIBLE else View.GONE)
+                if (wx.hasData) rv.setImageViewBitmap(
                     R.id.stk_visual,
                     AppleStyleIconSet.renderWeatherGlyph(
                         AppleStyleIconSet.wmoCodeToGlyph(wx.weatherCode, wx.isDay),
@@ -156,9 +159,11 @@ class SmartStackWidget : BaseGlassWidgetProvider() {
                     DataState.FRESH, DataState.STALE -> {
                         val badge = if (st.state == DataState.STALE) " · STALE" else ""
                         rv.setTextViewText(R.id.stk_kicker, "WEATHER · ${wx.cityName.uppercase(Locale.getDefault())}$badge")
-                        rv.setTextViewText(R.id.stk_primary, "${UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit)} ${AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)}")
+                        rv.setTextViewText(R.id.stk_primary, UnitConverter.formatTemp(wx.currentTempC, units.useFahrenheit))
                         val aqiPart = wx.usAqi?.let { "US AQI $it · " } ?: ""
-                        rv.setTextViewText(R.id.stk_secondary, st.message ?: "${aqiPart}Humidity ${wx.humidityPct?.let { "$it%" } ?: "—"}")
+                        val condition = AppleStyleIconSet.wmoCodeToLabel(wx.weatherCode)
+                        val detail = st.message ?: "${aqiPart}Humidity ${wx.humidityPct?.let { "$it%" } ?: "—"}"
+                        rv.setTextViewText(R.id.stk_secondary, "$condition · $detail")
                     }
                     DataState.PERMISSION_REQUIRED -> {
                         rv.setTextViewText(R.id.stk_kicker, "WEATHER · PERMISSION")

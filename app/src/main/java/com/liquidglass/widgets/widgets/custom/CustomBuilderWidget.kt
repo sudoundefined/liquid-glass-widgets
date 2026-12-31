@@ -25,6 +25,7 @@ import com.liquidglass.widgets.core.data.CustomWidgetTapAction
 import com.liquidglass.widgets.core.data.DataState
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassPaletteResolver
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
@@ -114,7 +115,8 @@ class CustomBuilderWidget : BaseGlassWidgetProvider() {
         )
         val activeMesh = prefs.getMeshSpecById(effectiveConfig.customMeshSpecId)
         val effectivePalette = if (effectiveConfig != config) {
-            GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
+            val resolved = GlassPaletteResolver.resolve(context, effectiveConfig, meshSpec = activeMesh)
+            if (GalleryGlass.matches(effectiveConfig)) GalleryGlass.palette(resolved) else resolved
         } else {
             palette
         }

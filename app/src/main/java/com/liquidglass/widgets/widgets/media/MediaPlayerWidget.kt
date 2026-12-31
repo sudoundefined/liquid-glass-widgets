@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -37,9 +38,11 @@ class MediaPlayerWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.mp_title, context.getString(if (active) R.string.widget_ui_playing else R.string.widget_ui_media_title))
         rv.setTextViewText(R.id.mp_artist, context.getString(if (active) R.string.widget_ui_media_active_hint else R.string.widget_ui_media_idle_hint))
         rv.setTextColor(R.id.mp_title, palette.primaryText)
+        rv.setViewVisibility(R.id.mp_artist, if (heightDp >= 136f) android.view.View.VISIBLE else android.view.View.GONE)
         rv.setTextColor(R.id.mp_artist, palette.secondaryText)
         rv.setTextColor(R.id.mp_prev, palette.primaryText)
-        rv.setTextColor(R.id.mp_play, palette.accentColor)
+        rv.setTextViewText(R.id.mp_play, if (active) "Ⅱ" else "▶")
+        rv.setTextColor(R.id.mp_play, GalleryGlass.ink)
         rv.setTextColor(R.id.mp_next, palette.primaryText)
 
         val musicIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)

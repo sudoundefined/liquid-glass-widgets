@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,94 +10,114 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="14dp">
-
-        <ImageView
-            android:id="@+id/pomo_ring"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:scaleType="fitCenter"
-            android:importantForAccessibility="no" />
-
+        android:paddingHorizontal="15dp"
+        android:paddingVertical="7dp">
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="0dp">
-
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
             <TextView
                 android:id="@+id/pomo_kicker"
                 style="@style/Widget.GlassLabel"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_ui_pomodoro" />
-
+                android:gravity="start|center_vertical"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/pomo_reset"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minWidth="54dp"
+                android:minHeight="28dp"
+                android:text="@string/widget_ui_reset" />
+            <TextView
+                android:id="@+id/pomo_mode"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minWidth="54dp"
+                android:minHeight="28dp"
+                android:text="@string/widget_ui_break" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false"
+            android:layout_weight="1">
             <Chronometer
                 android:id="@+id/pomo_chrono"
-                style="@style/Widget.GlassValue.Compact"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                style="@style/Widget.GlassValue"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:gravity="start|center_vertical"
+                android:textSize="42sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1.45"
                 android:visibility="gone"
-                android:textSize="26sp" />
-
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="16sp"
+                android:autoSizeMaxTextSize="42sp"
+                android:autoSizeStepGranularity="1sp" />
             <TextView
                 android:id="@+id/pomo_status"
-                style="@style/Widget.GlassValue.Compact"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textSize="22sp"
+                style="@style/Widget.GlassValue"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:gravity="start|center_vertical"
+                android:textSize="42sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1.45"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="16sp"
+                android:autoSizeMaxTextSize="42sp"
+                android:autoSizeStepGranularity="1sp"
                 android:text="@string/widget_ui_pomodoro_default" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/pomo_toggle"
-                    style="@style/Widget.GlassLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_glass_pill"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/widget_ui_start" />
-
-                <TextView
-                    android:id="@+id/pomo_reset"
-                    style="@style/Widget.GlassLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/widget_ui_reset" />
-
-                <TextView
-                    android:id="@+id/pomo_mode"
-                    style="@style/Widget.GlassLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="5dp"
-                    android:text="@string/widget_ui_break" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/pomo_toggle"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:gravity="center"
+                android:textSize="16sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1"
+                android:background="@drawable/bg_gallery_action"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeStepGranularity="1sp"
+                android:text="@string/widget_ui_start" />
         </LinearLayout>
+        <ImageView
+            android:id="@+id/pomo_progress"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:scaleType="fitXY"
+            android:importantForAccessibility="no"
+            android:layout_marginVertical="3dp" />
     </LinearLayout>
 </FrameLayout>

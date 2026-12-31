@@ -2,13 +2,13 @@ package com.liquidglass.widgets.widgets.system
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.provider.Settings
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConverter
@@ -29,14 +29,15 @@ class StorageGaugeWidget : BaseGlassWidgetProvider() {
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val stats = SystemStatsProvider(context, prefs).getStorageStats()
+        val tint = if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.accentColor
         if (stats.isAvailable) {
             val pct = (stats.usedFraction * 100f).toInt()
             rv.setContentDescription(R.id.st_ring, context.getString(R.string.widget_ui_storage_percent, pct))
             rv.setImageViewBitmap(
                 R.id.st_ring,
                 CanvasGaugeRenderer.renderRing(
-                    172, stats.usedFraction, "$pct%", "USED",
-                    Color.parseColor("#7863E4"), Color.parseColor("#5AC8FA"), palette, filledCore = true
+                    172, stats.usedFraction, "$pct%", "",
+                    tint, tint, palette
                 )
             )
             rv.setTextViewText(R.id.st_detail, "${UnitConverter.formatCompactBytes(stats.freeBytes)} free")
@@ -44,15 +45,16 @@ class StorageGaugeWidget : BaseGlassWidgetProvider() {
             rv.setImageViewBitmap(
                 R.id.st_ring,
                 CanvasGaugeRenderer.renderRing(
-                    172, 0f, "—", "DISK",
-                    palette.trackColor, palette.trackColor, palette, filledCore = true
+                    172, 0f, "—", "",
+                    palette.trackColor, palette.trackColor, palette
                 )
             )
             rv.setContentDescription(R.id.st_ring, context.getString(R.string.widget_ui_storage_unavailable))
             rv.setTextViewText(R.id.st_detail, "Unavailable")
         }
         applyHeaderStyle(rv, R.id.st_title, "Storage", palette)
-        rv.setTextColor(R.id.st_detail, palette.primaryText)
+        rv.setTextColor(R.id.st_title, tint)
+        rv.setTextColor(R.id.st_detail, palette.secondaryText)
         rv.setOnClickPendingIntent(
             R.id.widget_root,
             launchIntentPending(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), appWidgetId)

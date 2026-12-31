@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.studio.MainActivity
@@ -27,10 +28,11 @@ class ShortcutsDockWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_shortcuts_dock)
         applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = 28f, resolvedPalette = palette)
 
-        rv.setTextColor(R.id.sc_1, palette.primaryText)
-        rv.setTextColor(R.id.sc_2, palette.primaryText)
-        rv.setTextColor(R.id.sc_3, palette.primaryText)
-        rv.setTextColor(R.id.sc_4, palette.accentColor)
+        val gallery = GalleryGlass.matches(config)
+        rv.setInt(R.id.sc_icon_1, "setColorFilter", palette.accentColor)
+        rv.setInt(R.id.sc_icon_2, "setColorFilter", if (gallery) GalleryGlass.blue else palette.primaryText)
+        rv.setInt(R.id.sc_icon_3, "setColorFilter", if (gallery) GalleryGlass.gold else palette.primaryText)
+        rv.setInt(R.id.sc_icon_4, "setColorFilter", palette.primaryText)
 
         val fallback = Intent(context, MainActivity::class.java)
         val dial = Intent(Intent.ACTION_DIAL).takeIf { it.resolveActivity(context.packageManager) != null } ?: fallback

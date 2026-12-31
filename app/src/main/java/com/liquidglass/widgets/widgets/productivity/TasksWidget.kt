@@ -29,6 +29,7 @@ class TasksWidget : BaseGlassWidgetProvider() {
         val rowIds = listOf(R.id.tsk_1, R.id.tsk_2, R.id.tsk_3)
         var doneCount = 0
         if (tasks.isEmpty()) {
+            rowIds.forEach { rv.setContentDescription(it, "") }
             rv.setTextViewText(R.id.tsk_1, "No tasks — tap header to add")
             rv.setTextColor(R.id.tsk_1, palette.tertiaryText)
             rv.setTextViewTextSize(R.id.tsk_1, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(11f, ov.textScalePct))
@@ -41,8 +42,10 @@ class TasksWidget : BaseGlassWidgetProvider() {
                 val item = tasks.getOrNull(idx)
                 if (item != null) {
                     if (item.done) doneCount++
-                    rv.setTextViewText(viewId, "${if (item.done) "☑" else "☐"}  ${item.title}")
-                    rv.setTextColor(viewId, if (item.done) palette.tertiaryText else palette.primaryText)
+                    rv.setTextViewText(viewId, "${if (item.done) "✓" else "○"}  ${item.title}")
+                    rv.setContentDescription(viewId, context.getString(
+                        if (item.done) R.string.widget_ui_task_done else R.string.widget_ui_task_pending, item.title))
+                    rv.setTextColor(viewId, if (item.done) palette.accentColor else palette.primaryText)
                     rv.setTextViewTextSize(viewId, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(12f, ov.textScalePct))
                     rv.setOnClickPendingIntent(
                         viewId,
@@ -57,12 +60,13 @@ class TasksWidget : BaseGlassWidgetProvider() {
                     )
                 } else {
                     rv.setTextViewText(viewId, "")
+                    rv.setContentDescription(viewId, "")
                 }
             }
             rv.setTextViewText(R.id.tsk_header, "TASKS · $doneCount/${tasks.take(3).size} DONE")
         }
         rv.setTextColor(R.id.tsk_header, palette.accentColor)
-        rv.setTextViewTextSize(R.id.tsk_header, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10f, ov.textScalePct))
+        rv.setTextViewTextSize(R.id.tsk_header, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(11f, ov.textScalePct))
         rv.setOnClickPendingIntent(R.id.tsk_header, configPendingIntent(context, appWidgetId))
         return rv
     }

@@ -28,8 +28,8 @@ class AnalogClockWidget : BaseGlassWidgetProvider() {
 
         val dialSize = 320
         val dial = CanvasGaugeRenderer.renderAnalogClockDial(dialSize, palette)
-        val hour = CanvasGaugeRenderer.renderClockHand(dialSize, 0.23f, 0.032f, palette.primaryText)
-        val minute = CanvasGaugeRenderer.renderClockHand(dialSize, 0.34f, 0.022f, palette.primaryText)
+        val hour = CanvasGaugeRenderer.renderClockHand(dialSize, 0.26f, 0.039f, palette.primaryText)
+        val minute = CanvasGaugeRenderer.renderClockHand(dialSize, 0.32f, 0.027f, palette.primaryText)
         val second = CanvasGaugeRenderer.renderClockHand(dialSize, 0.38f, 0.011f, palette.accentColor)
 
         rv.setIcon(R.id.analog_clock, "setDial", Icon.createWithBitmap(dial))

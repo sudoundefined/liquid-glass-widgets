@@ -95,4 +95,7 @@
     <string name="settings_support">Contact support</string>
     <string name="settings_expanded">Expanded</string>
     <string name="settings_collapsed">Collapsed</string>
+    <string name="match_gallery">Match gallery</string>
+    <string name="gallery_style_hint">Use the gallery glass and colors for this widget only. This replaces its appearance overrides when you save.</string>
+    <string name="gallery_style_sample">Gallery sample. Your widget uses live data and your layout settings. Use Reset style to inherit your theme.</string>
 </resources>

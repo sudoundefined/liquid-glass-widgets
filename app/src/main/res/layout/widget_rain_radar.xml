@@ -38,7 +38,7 @@
                 style="@style/Widget.GlassText.Medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:ellipsize="end"

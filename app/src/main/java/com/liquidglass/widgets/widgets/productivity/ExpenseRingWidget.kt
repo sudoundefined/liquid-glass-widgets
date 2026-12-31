@@ -6,6 +6,7 @@ import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.CurrencyFormatter
@@ -37,7 +38,7 @@ class ExpenseRingWidget : BaseGlassWidgetProvider() {
         val step = CurrencyFormatter.quickAddStep(code)
         val safeBudget = state.budget.coerceAtLeast(1)
         val frac = (state.spent.toFloat() / safeBudget.toFloat()).coerceIn(0f, 1f)
-        val ringStart = if (frac >= 0.9f) Color.parseColor("#FF453A") else Color.parseColor("#30D158")
+        val ringStart = if (frac >= 0.9f) Color.parseColor("#FF453A") else if (GalleryGlass.matches(config)) GalleryGlass.gold else palette.accentColor
 
         rv.setImageViewBitmap(
             R.id.exp_ring,
@@ -45,14 +46,14 @@ class ExpenseRingWidget : BaseGlassWidgetProvider() {
                 sizePx = 180,
                 progress = frac,
                 centerLabel = "${(frac * 100f).roundToInt()}%",
-                subLabel = "BUDGET",
+                subLabel = "",
                 accentStart = ringStart,
-                accentEnd = palette.accentColor,
+                accentEnd = ringStart,
                 palette = palette
             )
         )
         rv.setTextViewText(R.id.exp_kicker, "DAILY EXPENSE · ${code.uppercase()}")
-        rv.setTextColor(R.id.exp_kicker, palette.accentColor)
+        rv.setTextColor(R.id.exp_kicker, ringStart)
         rv.setTextViewText(
             R.id.exp_amount,
             "${CurrencyFormatter.formatAmount(state.spent, code)} / ${CurrencyFormatter.formatAmount(safeBudget, code)}"

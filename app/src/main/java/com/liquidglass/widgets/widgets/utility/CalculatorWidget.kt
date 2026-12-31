@@ -4,6 +4,7 @@ import android.content.Context
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -42,7 +43,11 @@ class CalculatorWidget : BaseGlassWidgetProvider() {
 
         keys.forEachIndexed { idx, (viewId, symbol) ->
             rv.setTextViewText(viewId, symbol)
-            rv.setTextColor(viewId, if (symbol in ops) palette.accentColor else palette.primaryText)
+            rv.setTextColor(viewId, when {
+                symbol == "=" -> GalleryGlass.ink
+                symbol in ops -> palette.accentColor
+                else -> palette.primaryText
+            })
             rv.setOnClickPendingIntent(
                 viewId,
                 actionPendingIntent(

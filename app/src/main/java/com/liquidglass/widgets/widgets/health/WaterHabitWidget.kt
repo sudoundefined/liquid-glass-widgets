@@ -6,6 +6,7 @@ import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.CanvasGaugeRenderer
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -29,14 +30,14 @@ class WaterHabitWidget : BaseGlassWidgetProvider() {
 
         val state = prefs.getHydrationState()
         val frac = (state.consumedMl.toFloat() / state.goalMl.coerceAtLeast(500).toFloat()).coerceIn(0f, 1f)
-        rv.setImageViewBitmap(
-            R.id.wh_ring,
-            CanvasGaugeRenderer.renderRing(
-                156, frac, "${(frac * 100).toInt()}%", "H₂O",
-                palette.accentColor, Color.parseColor("#5AC8FA"), palette, filledCore = true
-            )
-        )
-        rv.setTextViewText(R.id.wh_amount, "${state.consumedMl} / ${state.goalMl} ml")
+        val tint = if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.accentColor
+        rv.setImageViewBitmap(R.id.wh_progress, CanvasGaugeRenderer.renderHorizontalBar(300, 14, frac, tint, tint, palette))
+        val format = java.text.NumberFormat.getIntegerInstance()
+        val amount = format.format(state.consumedMl)
+        val goal = format.format(state.goalMl)
+        rv.setTextColor(R.id.wh_header, palette.accentColor)
+        rv.setTextViewText(R.id.wh_amount, "$amount ml")
+        rv.setContentDescription(R.id.wh_amount, context.getString(R.string.widget_ui_hydration_progress, amount, goal))
         rv.setTextColor(R.id.wh_amount, palette.primaryText)
         rv.setTextViewText(R.id.wh_habit, if (state.habitDoneToday) "✓ ${state.habitTitle}" else "○ ${state.habitTitle}")
         rv.setContentDescription(
@@ -45,7 +46,7 @@ class WaterHabitWidget : BaseGlassWidgetProvider() {
         )
         rv.setTextColor(R.id.wh_habit, if (state.habitDoneToday) Color.parseColor("#30D158") else palette.secondaryText)
         rv.setTextColor(R.id.wh_minus, palette.primaryText)
-        rv.setTextColor(R.id.wh_plus, palette.accentColor)
+        rv.setTextColor(R.id.wh_plus, GalleryGlass.ink)
 
         rv.setOnClickPendingIntent(R.id.wh_minus, actionPendingIntent(context, WidgetActionReceiver.ACTION_WATER_SUB, appWidgetId, requestCodeOffset = 1))
         rv.setOnClickPendingIntent(R.id.wh_plus, actionPendingIntent(context, WidgetActionReceiver.ACTION_WATER_ADD, appWidgetId, requestCodeOffset = 2))

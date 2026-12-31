@@ -98,4 +98,20 @@
     <string name="widget_ui_world_clock">WORLD CLOCK</string>
     <string name="widget_ui_world_clock_initial">Cities</string>
     <string name="widget_ui_zero" translatable="false">0</string>
+    <string name="widget_ui_open_calendar">Open calendar</string>
+    <string name="widget_ui_water">Water</string>
+    <string name="widget_ui_hydration_progress">%1$s ml of %2$s ml</string>
+    <string name="widget_ui_goal">Goal %1$s</string>
+    <string name="widget_ui_network">Network</string>
+    <string name="widget_ui_focus">Focus</string>
+    <string name="widget_ui_pause">Pause</string>
+    <string name="widget_ui_done">Done</string>
+    <string name="widget_ui_notes">Notes</string>
+    <string name="widget_ui_empty_notes">Tap the title to add a note</string>
+    <string name="widget_ui_note_position">%1$d of %2$d · Tap for next</string>
+    <string name="widget_ui_quick_header">QUICK TOGGLES</string>
+    <string name="widget_ui_enabled_tile">%1$s on</string>
+    <string name="widget_ui_compare_header">CITY COMPARE</string>
+    <string name="widget_ui_task_done">%1$s, completed. Tap to reopen.</string>
+    <string name="widget_ui_task_pending">%1$s, pending. Tap to complete.</string>
 </resources>

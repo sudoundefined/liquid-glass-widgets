@@ -45,7 +45,8 @@ class CurrentWeatherWidget : BaseGlassWidgetProvider() {
             else -> snap.cityName.ifBlank { units.cityName }
         }
 
-        rv.setImageViewBitmap(R.id.wx_icon, AppleStyleIconSet.renderWeatherGlyph(glyph, if (isStrip) 96 else 120))
+        rv.setViewVisibility(R.id.wx_icon, if (snap.hasData) View.VISIBLE else View.GONE)
+        if (snap.hasData) rv.setImageViewBitmap(R.id.wx_icon, AppleStyleIconSet.renderWeatherGlyph(glyph, if (isStrip) 96 else 120))
         applyHeaderStyle(rv, R.id.wx_city, cityLabel, palette)
         if (!isStrip) {
             rv.setViewVisibility(R.id.wx_badge, if (sizeClass == WidgetSizeClass.COMPACT_SQUARE) View.GONE else View.VISIBLE)
@@ -56,18 +57,20 @@ class CurrentWeatherWidget : BaseGlassWidgetProvider() {
             rv.setTextViewText(R.id.wx_temp, "—")
             rv.setTextColor(R.id.wx_temp, palette.primaryText)
             rv.setTextViewText(R.id.wx_condition, st.shortBadge)
-            rv.setTextColor(R.id.wx_condition, palette.secondaryText)
+            rv.setTextColor(R.id.wx_condition, palette.primaryText)
             rv.setTextViewText(R.id.wx_meta, snap.lastError ?: st.message ?: "Tap to sync")
             rv.setTextColor(R.id.wx_meta, palette.tertiaryText)
         } else {
             rv.setTextViewText(R.id.wx_temp, UnitConverter.formatTemp(snap.currentTempC, units.useFahrenheit))
             rv.setTextColor(R.id.wx_temp, palette.primaryText)
             rv.setTextViewText(R.id.wx_condition, AppleStyleIconSet.wmoCodeToLabel(snap.weatherCode))
-            rv.setTextColor(R.id.wx_condition, palette.secondaryText)
+            rv.setTextColor(R.id.wx_condition, palette.primaryText)
 
             val today = snap.daily.firstOrNull()
             val hl = if (today != null) {
-                "H:${UnitConverter.formatTemp(today.maxC, units.useFahrenheit)} L:${UnitConverter.formatTemp(today.minC, units.useFahrenheit)} · Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)}"
+                val range = "H ${UnitConverter.formatTemp(today.maxC, units.useFahrenheit)}   L ${UnitConverter.formatTemp(today.minC, units.useFahrenheit)}"
+                val feels = UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)
+                if (isWide) "$range · Feels $feels" else range
             } else {
                 "Feels ${UnitConverter.formatTemp(snap.feelsLikeC, units.useFahrenheit)} · ${snap.humidityPct?.let { "$it%" } ?: "—"}"
             }

@@ -54,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:textSize="9sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <ImageView

@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,56 +10,63 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:padding="14dp">
-
-        <LinearLayout
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="9dp">
+        <TextView
+            android:id="@+id/dq_shuffle"
+            style="@style/Widget.GlassText.Medium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <TextView
-                android:id="@+id/dq_header"
-                style="@style/Widget.GlassLabel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/widget_ui_daily_quote" />
-            <TextView
-                android:id="@+id/dq_shuffle"
-                style="@style/Widget.GlassMark"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="serif"
-                android:textSize="22sp"
-                android:text="@string/widget_ui_quote_mark" />
-        </LinearLayout>
-
+            android:gravity="start|center_vertical"
+            android:textSize="27sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:importantForAccessibility="no"
+            android:text="@string/widget_ui_quote_mark" />
         <TextView
             android:id="@+id/dq_text"
             style="@style/Widget.GlassText.Medium"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:maxLines="3"
+            android:layout_height="0dp"
+            android:gravity="start|center_vertical"
+            android:textSize="21sp"
+            android:maxLines="4"
             android:ellipsize="end"
-            android:lineSpacingMultiplier="1.15"
-            android:textSize="16sp"
-            android:textColor="#F7FAFF" />
-
-        <TextView
-            android:id="@+id/dq_author"
-            style="@style/Widget.GlassCaption"
+            android:layout_weight="1"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeMaxTextSize="21sp"
+            android:autoSizeStepGranularity="1sp" />
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textSize="10sp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+            <TextView
+                android:id="@+id/dq_header"
+                style="@style/Widget.GlassText.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/widget_ui_daily_quote" />
+            <TextView
+                android:id="@+id/dq_author"
+                style="@style/Widget.GlassText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end|center_vertical"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

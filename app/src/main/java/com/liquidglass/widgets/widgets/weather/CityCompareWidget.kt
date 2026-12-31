@@ -5,6 +5,7 @@ import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.AppleStyleIconSet
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.util.UnitConverter
@@ -30,11 +31,20 @@ class CityCompareWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_city_compare)
         applyGlassBackground(context, rv, widthDp, heightDp, config, resolvedPalette = palette)
 
+        rv.setTextColor(R.id.cc_heading, if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.accentColor)
         val units = prefs.getUnitsConfig()
         val wxA = com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId)
         val cityA = wxA.cityName.ifBlank { units.cityName }
         rv.setTextViewText(R.id.cc_city_a, cityA)
         rv.setTextColor(R.id.cc_city_a, palette.secondaryText)
+        if (wxA.hasData) {
+            rv.setViewVisibility(R.id.cc_icon_a, android.view.View.VISIBLE)
+            rv.setImageViewBitmap(R.id.cc_icon_a, AppleStyleIconSet.renderWeatherGlyph(
+                AppleStyleIconSet.wmoCodeToGlyph(wxA.weatherCode, wxA.isDay), 92
+            ))
+        } else {
+            rv.setViewVisibility(R.id.cc_icon_a, android.view.View.GONE)
+        }
         rv.setTextViewText(
             R.id.cc_temp_a,
             if (wxA.hasData) UnitConverter.formatTemp(wxA.currentTempC, units.useFahrenheit) else "—"
@@ -53,6 +63,14 @@ class CityCompareWidget : BaseGlassWidgetProvider() {
 
         rv.setTextViewText(R.id.cc_city_b, secondName.ifEmpty { "2nd city" })
         rv.setTextColor(R.id.cc_city_b, palette.secondaryText)
+        if (matchesB && wxB != null) {
+            rv.setViewVisibility(R.id.cc_icon_b, android.view.View.VISIBLE)
+            rv.setImageViewBitmap(R.id.cc_icon_b, AppleStyleIconSet.renderWeatherGlyph(
+                AppleStyleIconSet.wmoCodeToGlyph(wxB.weatherCode, wxB.isDay), 92
+            ))
+        } else {
+            rv.setViewVisibility(R.id.cc_icon_b, android.view.View.GONE)
+        }
         rv.setTextViewText(
             R.id.cc_temp_b,
             if (matchesB) UnitConverter.formatTemp(wxB!!.currentTempC, units.useFahrenheit) else "—"

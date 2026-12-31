@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,222 +10,277 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:paddingHorizontal="9dp"
-        android:paddingVertical="7dp">
-
+        android:paddingVertical="7dp"
+        android:paddingHorizontal="11dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="2dp">
+            android:baselineAligned="false">
             <TextView
                 android:id="@+id/wc_header"
                 style="@style/Widget.GlassLabel"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/widget_ui_world_clock" />
+                android:gravity="start|center_vertical"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_weight="1" />
             <TextView
                 android:id="@+id/wc_badge"
-                style="@style/Widget.GlassMark"
+                style="@style/Widget.GlassText.Medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_ui_world_clock_initial" />
+                android:gravity="start|center_vertical"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
-
-        <!-- Row 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
             android:orientation="horizontal"
+            android:gravity="center_vertical"
             android:baselineAligned="false"
-            android:gravity="center_vertical">
+            android:layout_weight="1">
             <LinearLayout
                 android:id="@+id/wc_slot_1"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="horizontal"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
                 android:gravity="center_vertical"
-                android:paddingStart="0dp"
-                android:paddingEnd="8dp">
-                <LinearLayout
-                    android:layout_width="0dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="3dp">
+                <TextView
+                    android:id="@+id/wc_city_1"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:id="@+id/wc_city_1"
-                        style="@style/Widget.GlassLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false"
+                    android:layout_weight="1">
+                    <TextClock
+                        android:id="@+id/wc_time_1"
+                        style="@style/Widget.GlassValue"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:gravity="start|center_vertical"
+                        android:textSize="21sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:textSize="11sp" />
+                        android:layout_weight="1.4"
+                        android:format12Hour="HH:mm"
+                        android:format24Hour="HH:mm"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="21sp"
+                        android:autoSizeStepGranularity="1sp" />
                     <TextView
                         android:id="@+id/wc_meta_1"
                         style="@style/Widget.GlassCaption"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="start|center_vertical"
+                        android:textSize="11sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp" />
+                        android:layout_weight="1" />
                 </LinearLayout>
-                <TextClock
-                    android:id="@+id/wc_time_1"
-                    style="@style/Widget.GlassValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:format12Hour="h:mm"
-                    android:format24Hour="HH:mm"
-                    android:textSize="18sp" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/wc_slot_2"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="horizontal"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:paddingEnd="0dp">
-                <LinearLayout
-                    android:layout_width="0dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="3dp">
+                <TextView
+                    android:id="@+id/wc_city_2"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:id="@+id/wc_city_2"
-                        style="@style/Widget.GlassLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false"
+                    android:layout_weight="1">
+                    <TextClock
+                        android:id="@+id/wc_time_2"
+                        style="@style/Widget.GlassValue"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:gravity="start|center_vertical"
+                        android:textSize="21sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:textSize="11sp" />
+                        android:layout_weight="1.4"
+                        android:format12Hour="HH:mm"
+                        android:format24Hour="HH:mm"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="21sp"
+                        android:autoSizeStepGranularity="1sp" />
                     <TextView
                         android:id="@+id/wc_meta_2"
                         style="@style/Widget.GlassCaption"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="start|center_vertical"
+                        android:textSize="11sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp" />
+                        android:layout_weight="1" />
                 </LinearLayout>
-                <TextClock
-                    android:id="@+id/wc_time_2"
-                    style="@style/Widget.GlassValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:format12Hour="h:mm"
-                    android:format24Hour="HH:mm"
-                    android:textSize="18sp" />
             </LinearLayout>
         </LinearLayout>
-
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginVertical="3dp"
-            android:background="#22FFFFFF"
-            android:importantForAccessibility="no" />
-
-        <!-- Row 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
             android:orientation="horizontal"
+            android:gravity="center_vertical"
             android:baselineAligned="false"
-            android:gravity="center_vertical">
+            android:layout_weight="1">
             <LinearLayout
                 android:id="@+id/wc_slot_3"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="horizontal"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
                 android:gravity="center_vertical"
-                android:paddingStart="0dp"
-                android:paddingEnd="8dp">
-                <LinearLayout
-                    android:layout_width="0dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="3dp">
+                <TextView
+                    android:id="@+id/wc_city_3"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:id="@+id/wc_city_3"
-                        style="@style/Widget.GlassLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false"
+                    android:layout_weight="1">
+                    <TextClock
+                        android:id="@+id/wc_time_3"
+                        style="@style/Widget.GlassValue"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:gravity="start|center_vertical"
+                        android:textSize="21sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:textSize="11sp" />
+                        android:layout_weight="1.4"
+                        android:format12Hour="HH:mm"
+                        android:format24Hour="HH:mm"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="21sp"
+                        android:autoSizeStepGranularity="1sp" />
                     <TextView
                         android:id="@+id/wc_meta_3"
                         style="@style/Widget.GlassCaption"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="start|center_vertical"
+                        android:textSize="11sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp" />
+                        android:layout_weight="1" />
                 </LinearLayout>
-                <TextClock
-                    android:id="@+id/wc_time_3"
-                    style="@style/Widget.GlassValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:format12Hour="h:mm"
-                    android:format24Hour="HH:mm"
-                    android:textSize="18sp" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/wc_slot_4"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="horizontal"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:paddingEnd="0dp">
-                <LinearLayout
-                    android:layout_width="0dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="3dp">
+                <TextView
+                    android:id="@+id/wc_city_4"
+                    style="@style/Widget.GlassText.Medium"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:id="@+id/wc_city_4"
-                        style="@style/Widget.GlassLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeStepGranularity="1sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false"
+                    android:layout_weight="1">
+                    <TextClock
+                        android:id="@+id/wc_time_4"
+                        style="@style/Widget.GlassValue"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:gravity="start|center_vertical"
+                        android:textSize="21sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:textSize="11sp" />
+                        android:layout_weight="1.4"
+                        android:format12Hour="HH:mm"
+                        android:format24Hour="HH:mm"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="21sp"
+                        android:autoSizeStepGranularity="1sp" />
                     <TextView
                         android:id="@+id/wc_meta_4"
                         style="@style/Widget.GlassCaption"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="start|center_vertical"
+                        android:textSize="11sp"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="11sp" />
+                        android:layout_weight="1" />
                 </LinearLayout>
-                <TextClock
-                    android:id="@+id/wc_time_4"
-                    style="@style/Widget.GlassValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:format12Hour="h:mm"
-                    android:format24Hour="HH:mm"
-                    android:textSize="18sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

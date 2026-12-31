@@ -8,6 +8,7 @@ import android.widget.RemoteViews
 import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.SystemStatsProvider
+import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
@@ -24,7 +25,9 @@ class QuickTogglesWidget : BaseGlassWidgetProvider() {
         heightDp: Float,
         isWide: Boolean
     ): RemoteViews {
-        val rv = RemoteViews(context.packageName, R.layout.widget_quick_toggles)
+        val compact = widthDp < 308f || heightDp < 94f || context.resources.configuration.fontScale > 1.15f
+        val layout = if (compact) R.layout.widget_quick_toggles_compact else R.layout.widget_quick_toggles
+        val rv = RemoteViews(context.packageName, layout)
         applyGlassBackground(context, rv, widthDp, heightDp, config)
 
         val sys = SystemStatsProvider(context, prefs)
@@ -37,17 +40,33 @@ class QuickTogglesWidget : BaseGlassWidgetProvider() {
             else -> "Ring"
         }
 
-        fun styleTile(id: Int, label: String, active: Boolean) {
-            rv.setTextViewText(id, label)
-            rv.setTextColor(id, if (active) palette.accentColor else palette.primaryText)
+        if (!compact) rv.setTextColor(R.id.qt_title, palette.accentColor)
+        fun styleTile(id: Int, iconId: Int, labelId: Int, symbol: String, label: String, active: Boolean) {
+            val spoken = if (active) context.getString(R.string.widget_ui_enabled_tile, label) else label
+            rv.setContentDescription(id, spoken)
+            if (compact) {
+                rv.setTextViewText(id, if (heightDp < 88f || context.resources.configuration.fontScale > 1.3f) spoken else "$symbol\n$spoken")
+                rv.setTextColor(id, if (active) palette.accentColor else palette.primaryText)
+                return
+            }
+            val highlighted = active && GalleryGlass.matches(config)
+            rv.setInt(iconId, "setBackgroundResource", if (highlighted) R.drawable.bg_gallery_action else R.drawable.bg_glass_pill)
+            rv.setTextViewText(iconId, symbol)
+            rv.setTextColor(iconId, when {
+                highlighted -> GalleryGlass.ink
+                active -> palette.accentColor
+                else -> palette.primaryText
+            })
+            rv.setTextViewText(labelId, label)
+            rv.setTextColor(labelId, palette.primaryText)
         }
 
-        styleTile(R.id.qt_torch, if (torchOn) "✦\nTorch ON" else "✧\nTorch", torchOn)
-        styleTile(R.id.qt_dnd, if (dndOn) "☾\nDND ON" else "☾\nDND", dndOn)
-        styleTile(R.id.qt_ringer, "♪\n$ringerLabel", ringerLabel != "Ring")
-        styleTile(R.id.qt_rotate, if (rotateOn) "↻\nRotate ON" else "↻\nLocked", rotateOn)
-        styleTile(R.id.qt_internet, "⇅\nInternet", false)
-        styleTile(R.id.qt_bt, "◈\nBluetooth", false)
+        styleTile(R.id.qt_torch, R.id.qt_torch_icon, R.id.qt_torch_label, "✦", "Torch", torchOn)
+        styleTile(R.id.qt_dnd, R.id.qt_dnd_icon, R.id.qt_dnd_label, "☾", "DND", dndOn)
+        styleTile(R.id.qt_ringer, R.id.qt_ringer_icon, R.id.qt_ringer_label, "♪", ringerLabel, ringerLabel != "Ring")
+        styleTile(R.id.qt_rotate, R.id.qt_rotate_icon, R.id.qt_rotate_label, "↻", if (rotateOn) "Rotate" else "Locked", rotateOn)
+        styleTile(R.id.qt_internet, R.id.qt_internet_icon, R.id.qt_internet_label, "⇅", "Internet", false)
+        styleTile(R.id.qt_bt, R.id.qt_bt_icon, R.id.qt_bt_label, "BT", "Bluetooth", false)
 
         rv.setOnClickPendingIntent(R.id.qt_torch, actionPendingIntent(context, WidgetActionReceiver.ACTION_TOGGLE_TORCH, appWidgetId, requestCodeOffset = 1))
         rv.setOnClickPendingIntent(R.id.qt_dnd, actionPendingIntent(context, WidgetActionReceiver.ACTION_TOGGLE_DND, appWidgetId, requestCodeOffset = 2))

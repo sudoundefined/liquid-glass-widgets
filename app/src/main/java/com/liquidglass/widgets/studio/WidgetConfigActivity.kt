@@ -47,7 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.viewinterop.AndroidView
+import com.liquidglass.widgets.R
 import com.liquidglass.widgets.core.data.CountdownEvent
+import com.liquidglass.widgets.core.data.WidgetPickerPreview
 import com.liquidglass.widgets.core.data.CustomCardTemplateV2
 import com.liquidglass.widgets.core.data.GeoCity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
@@ -152,6 +156,10 @@ private fun WidgetConfigScreen(
     }
 
     var override by remember { mutableStateOf(WidgetConfigOverride()) }
+    var previousAppearance by remember(appWidgetId) { mutableStateOf<WidgetConfigOverride?>(null) }
+    val gallerySelected = remember(override) {
+        override.visualConfig != null && override == override.withGalleryStyle()
+    }
     var quoteText by remember { mutableStateOf("") }
     var quoteAuthor by remember { mutableStateOf("") }
     var eventTitle by remember { mutableStateOf("") }
@@ -271,12 +279,43 @@ private fun WidgetConfigScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                WidgetLibraryMiniPreview(
-                                    widgetId = widgetEntry.id,
-                                    lightBackdrop = previewLight
-                                )
+                                val art = WidgetPickerPreview.layout(widgetEntry.providerClass)
+                                if (gallerySelected && art != 0) {
+                                    AndroidView(
+                                        factory = { ctx -> android.view.LayoutInflater.from(ctx).inflate(art, null, false) },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    WidgetLibraryMiniPreview(
+                                        widgetId = widgetEntry.id,
+                                        lightBackdrop = previewLight
+                                    )
+                                }
                             }
                         }
+                        StudioChip(
+                            label = stringResource(R.string.match_gallery),
+                            selected = gallerySelected,
+                            onClick = {
+                                if (gallerySelected) {
+                                    val previous = previousAppearance
+                                    override = if (previous == null) override.withoutVisualOverrides() else override.copy(
+                                        visualConfig = previous.visualConfig, preset = previous.preset, finish = previous.finish,
+                                        opacityPct = previous.opacityPct, blurDp = previous.blurDp, cornerRadiusDp = previous.cornerRadiusDp,
+                                        smartContrastOverride = previous.smartContrastOverride, highContrastOverride = previous.highContrastOverride
+                                    )
+                                    previousAppearance = null
+                                } else {
+                                    previousAppearance = override
+                                    override = override.withGalleryStyle()
+                                }
+                            }
+                        )
+                        Text(
+                            stringResource(if (gallerySelected) R.string.gallery_style_sample else R.string.gallery_style_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.sub
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -553,20 +592,30 @@ private fun WidgetConfigScreen(
                     Text("Glass Preset", style = MaterialTheme.typography.bodySmall, color = c.sub)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item(key = "preset_global") {
-                            StudioChip("Global", override.preset == null, { override = override.copy(preset = null) })
+                            StudioChip("Global", override.preset == null && !gallerySelected, {
+                                override = if (gallerySelected) override.withoutVisualOverrides() else override.copy(preset = null)
+                            })
                         }
                         items(GlassPreset.entries, key = { it.name }) { p ->
-                            StudioChip(p.label, override.preset == p, { override = override.copy(preset = p) })
+                            StudioChip(p.label, override.preset == p, {
+                                override = if (gallerySelected) override.withoutVisualOverrides().copy(preset = p)
+                                else override.copy(preset = p)
+                            })
                         }
                     }
 
                     Text("Surface Finish", style = MaterialTheme.typography.bodySmall, color = c.sub)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item(key = "finish_global") {
-                            StudioChip("Global", override.finish == null, { override = override.copy(finish = null) })
+                            StudioChip("Global", override.finish == null && !gallerySelected, {
+                                override = if (gallerySelected) override.withoutVisualOverrides() else override.copy(finish = null)
+                            })
                         }
                         items(SurfaceFinish.entries, key = { it.name }) { f ->
-                            StudioChip(f.label, override.finish == f, { override = override.copy(finish = f) })
+                            StudioChip(f.label, override.finish == f, {
+                                override = if (gallerySelected) override.withoutVisualOverrides().copy(finish = f)
+                                else override.copy(finish = f)
+                            })
                         }
                     }
 

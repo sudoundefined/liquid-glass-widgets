@@ -1,7 +1,6 @@
 package com.liquidglass.widgets.widgets.health
 
 import android.content.Context
-import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
@@ -12,7 +11,6 @@ import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.widgets.BaseGlassWidgetProvider
 import com.liquidglass.widgets.widgets.WidgetActionReceiver
-import com.liquidglass.widgets.widgets.WidgetSizeClass
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -37,29 +35,21 @@ class StepCounterWidget : BaseGlassWidgetProvider() {
         val pct = (summary.progress * 100).toInt().coerceIn(0, 100)
 
         applyHeaderStyle(rv, R.id.step_header, "Steps today", palette)
-        rv.setTextViewText(R.id.step_pct, "$pct%")
-        rv.setTextColor(R.id.step_pct, palette.accentColor)
-
-        rv.setImageViewBitmap(
-            R.id.step_ring,
-            CanvasGaugeRenderer.renderRing(
-                168, summary.progress, "$pct%", "GOAL",
-                palette.accentColor, Color.parseColor("#5AC8FA"), palette, filledCore = true
-            )
-        )
-        rv.setTextViewText(R.id.step_count, nf.format(summary.steps))
-        rv.setTextColor(R.id.step_count, palette.primaryText)
-        rv.setTextViewText(
-            R.id.step_meta,
-            if (summary.hasPermission) "${String.format(Locale.US, "%.1f", summary.distanceKm)} km · ${summary.caloriesKcal} kcal"
-            else "Grant Activity Access"
-        )
+        val steps = if (summary.hasPermission) nf.format(summary.steps) else "—"
+        val goal = context.getString(R.string.widget_ui_goal, nf.format(summary.goal))
+        val detail = if (summary.hasPermission) {
+            "${String.format(Locale.getDefault(), "%.1f", summary.distanceKm)} km · ${summary.caloriesKcal} kcal"
+        } else summary.sourceLabel
+        rv.setImageViewBitmap(R.id.step_ring, CanvasGaugeRenderer.renderRing(
+            192, summary.progress, steps, "", palette.accentColor, palette.accentColor, palette
+        ))
+        rv.setContentDescription(R.id.step_ring, if (summary.hasPermission) "$steps steps, $pct%, $detail" else detail)
+        rv.setTextViewText(R.id.step_meta, if (summary.hasPermission) goal else "Grant activity access")
         rv.setTextColor(R.id.step_meta, palette.secondaryText)
-        rv.setTextViewText(R.id.step_source, summary.sourceLabel)
+        val showDetail = heightDp >= 156f && summary.hasPermission
+        rv.setViewVisibility(R.id.step_source, if (showDetail) View.VISIBLE else View.GONE)
+        rv.setTextViewText(R.id.step_source, detail)
         rv.setTextColor(R.id.step_source, palette.tertiaryText)
-
-        // Hide 7-day bar strip until real multi-day step history is persisted locally (no fabricated values).
-        rv.setViewVisibility(R.id.step_bars, View.GONE)
 
         rv.setOnClickPendingIntent(
             R.id.widget_root,
