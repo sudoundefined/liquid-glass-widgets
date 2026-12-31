@@ -102,9 +102,9 @@ fun GlasoraProScreen(
 
             items(ProCatalog.features) { feat ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.edge),
+                    shape = RoundedCornerShape(PrismaticRadius.control),
+                    color = c.glassFillTop,
+                    border = BorderStroke(1.dp, c.glassRimTop.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

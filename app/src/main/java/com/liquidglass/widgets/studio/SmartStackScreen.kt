@@ -136,8 +136,8 @@ fun SmartStackScreen(
             itemsIndexed(enabledSlides) { index, slide ->
                 Surface(
                     shape = RoundedCornerShape(PrismaticRadius.control),
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.edge),
+                    color = c.glassFillTop,
+                    border = BorderStroke(1.dp, c.glassRimTop.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

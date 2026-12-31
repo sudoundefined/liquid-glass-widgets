@@ -39,7 +39,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.liquidglass.widgets.core.data.OnboardingChoices
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,6 +60,7 @@ import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.core.glass.SurfaceFinish
+import com.liquidglass.widgets.studio.components.AmbientGlassBackdrop
 import com.liquidglass.widgets.studio.components.MainNavDestination
 import com.liquidglass.widgets.studio.components.PresetModalHost
 import com.liquidglass.widgets.studio.components.PresetModalState
@@ -133,8 +136,8 @@ private fun GlasoraSplash() {
     androidx.compose.foundation.layout.Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color(0xFF101827)),
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            .background(PrismaticColors.Dark.ambientBase),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
     ) {
         androidx.compose.foundation.Image(
@@ -185,6 +188,7 @@ private fun LiquidGlassAppRoot(
 
     var route by remember { mutableStateOf(if (uiPrefs.onboardingDone) AppRoute.HOME else AppRoute.ONBOARDING) }
     var settingsBackRoute by remember { mutableStateOf(AppRoute.HOME) }
+    var settingsInitialGroup by remember { mutableStateOf<String?>(null) }
     var detailBackRoute by remember { mutableStateOf(AppRoute.WIDGETS) }
     var pendingInstanceStyle by remember { mutableStateOf<GlassStyleConfig?>(null) }
     var selectedWidgetDetail by remember { mutableStateOf<com.liquidglass.widgets.core.data.WidgetCatalogEntry?>(null) }
@@ -202,6 +206,8 @@ private fun LiquidGlassAppRoot(
     fun navigateTo(target: AppRoute) {
         if (target == AppRoute.SETTINGS) {
             settingsBackRoute = if (route == AppRoute.ONBOARDING || route == AppRoute.SETTINGS) AppRoute.HOME else route
+        } else {
+            settingsInitialGroup = null
         }
         route = target
     }
@@ -338,92 +344,90 @@ private fun LiquidGlassAppRoot(
         else -> MainNavDestination.HOME
     }
 
-    Scaffold(
-        containerColor = c.bg,
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.navigationBarsPadding()
-            )
-        },
-        bottomBar = {
-            if (showBottomNav) {
-                StudioNavBar(
-                    active = activeNavDestination,
-                    onSelect = { dest ->
-                        route = when (dest) {
-                            MainNavDestination.HOME -> AppRoute.HOME
-                            MainNavDestination.WIDGETS -> AppRoute.WIDGETS
-                            MainNavDestination.STUDIO -> AppRoute.STUDIO
-                            MainNavDestination.WALLPAPERS -> AppRoute.WALLPAPERS
-                        }
-                    },
-                    modifier = Modifier.navigationBarsPadding()
+    AmbientGlassBackdrop {
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = if (showBottomNav) 88.dp else 8.dp)
                 )
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(c.bg)
-                .statusBarsPadding()
-                .imePadding()
-                .padding(bottom = innerPadding.calculateBottomPadding())
-                .let { if (!showBottomNav) it.navigationBarsPadding() else it }
-        ) {
-            val reducedMotion = rememberReducedMotion()
-            AnimatedContent(
-                targetState = route,
-                transitionSpec = {
-                    if (reducedMotion || uiPrefs.batterySaver) {
-                        fadeIn(snap()) togetherWith fadeOut(snap())
-                    } else {
-                        fadeIn(tween(PrismaticMotion.shortMs)) togetherWith fadeOut(tween(PrismaticMotion.shortMs / 2))
-                    }
-                },
-                label = "appRoute"
-            ) { current ->
-                when (current) {
-                    AppRoute.ONBOARDING -> OnboardingScreen(
-                        glassConfig = setup.glass(glassConfig),
-                        uiPrefs = uiPrefs,
-                        onChoices = { if (!savingSetup) setup = it },
-                        onPinFirstWidget = { cls, id ->
-                            saveSetup(finish = false) { pinWidget(cls, id) }
-                        },
-                        onFinish = {
-                            saveSetup(finish = true) {
-                                route = AppRoute.HOME
-                                SyncWorkers.refreshAllWidgets(context)
-                            }
+        ) { _ ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .imePadding()
+                    .let { if (!showBottomNav) it.navigationBarsPadding() else it }
+            ) {
+                val reducedMotion = rememberReducedMotion()
+                AnimatedContent(
+                    targetState = route,
+                    transitionSpec = {
+                        if (reducedMotion || uiPrefs.batterySaver) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            fadeIn(tween(PrismaticMotion.shortMs)) togetherWith fadeOut(tween(PrismaticMotion.shortMs / 2))
                         }
-                    )
+                    },
+                    label = "appRoute"
+                ) { current ->
+                    when (current) {
+                        AppRoute.ONBOARDING -> OnboardingScreen(
+                            glassConfig = setup.glass(glassConfig),
+                            uiPrefs = uiPrefs,
+                            prefs = prefs,
+                            onChoices = { if (!savingSetup) setup = it },
+                            onPinFirstWidget = { cls, id ->
+                                saveSetup(finish = false) { pinWidget(cls, id) }
+                            },
+                            onFinish = {
+                                saveSetup(finish = true) {
+                                    route = AppRoute.HOME
+                                    SyncWorkers.refreshAllWidgets(context)
+                                }
+                            },
+                            onMessage = ::showMessage
+                        )
 
-                    AppRoute.HOME -> HomePreviewScreen(
-                        glassConfig = glassConfig,
-                        uiPrefs = uiPrefs,
-                        onUpdateAppearance = { mode ->
-                            scope.launch { prefs.saveUiPrefs(uiPrefs.copy(appearance = mode)) }
-                        },
-                        onRefreshAll = {
-                            SyncWorkers.refreshAllWidgets(context)
-                            showMessage("Refreshed all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widget providers")
-                        },
-                        onPinWidget = { cls -> pinWidget(cls) },
-                        onOpenDetail = ::openWidgetDetail,
-                        onOpenInstalled = { navigateTo(AppRoute.MY_WIDGETS) },
-                        onOpenSmartStack = { navigateTo(AppRoute.SMART_STACK) },
-                        onOpenComposer = { navigateTo(AppRoute.COMPOSER) },
-                        onOpenCustomBuilder = { navigateTo(AppRoute.CUSTOM_BUILDER) },
-                        onOpenPro = { navigateTo(AppRoute.GLASORA_PRO) },
-                        onOpenCollections = { navigateTo(AppRoute.COLLECTIONS) },
-                        onOpenWallpaperStudio = { navigateTo(AppRoute.WALLPAPER_STUDIO) },
-                        onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
-                        onOpenStudio = { navigateTo(AppRoute.STUDIO) },
-                        onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
-                        onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
-                    )
+                        AppRoute.HOME -> HomePreviewScreen(
+                            glassConfig = glassConfig,
+                            uiPrefs = uiPrefs,
+                            prefs = prefs,
+                            onUpdateAppearance = { mode ->
+                                scope.launch { prefs.saveUiPrefs(uiPrefs.copy(appearance = mode)) }
+                            },
+                            onRefreshAll = {
+                                SyncWorkers.refreshAllWidgets(context)
+                                showMessage("Refreshed all ${com.liquidglass.widgets.core.data.WidgetRegistry.count} widget providers")
+                            },
+                            onPinWidget = { cls -> pinWidget(cls) },
+                            onOpenDetail = ::openWidgetDetail,
+                            onOpenInstalled = { navigateTo(AppRoute.MY_WIDGETS) },
+                            onOpenSmartStack = { navigateTo(AppRoute.SMART_STACK) },
+                            onOpenComposer = { navigateTo(AppRoute.COMPOSER) },
+                            onOpenCustomBuilder = { navigateTo(AppRoute.CUSTOM_BUILDER) },
+                            onOpenPro = { navigateTo(AppRoute.GLASORA_PRO) },
+                            onOpenCollections = { navigateTo(AppRoute.COLLECTIONS) },
+                            onOpenWallpaperStudio = { navigateTo(AppRoute.WALLPAPER_STUDIO) },
+                            onOpenWidgets = { navigateTo(AppRoute.WIDGETS) },
+                            onOpenStudio = { navigateTo(AppRoute.STUDIO) },
+                            onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
+                            onOpenPermissions = {
+                                settingsInitialGroup = "Permissions"
+                                navigateTo(AppRoute.SETTINGS)
+                            },
+                            onDismissPermissionsBanner = {
+                                scope.launch { prefs.saveUiPrefs(uiPrefs.copy(permissionsBannerDismissed = true)) }
+                            },
+                            onOpenSettings = {
+                                settingsInitialGroup = null
+                                navigateTo(AppRoute.SETTINGS)
+                            }
+                        )
 
                     AppRoute.MY_WIDGETS -> MyWidgetsScreen(
                         prefs = prefs,
@@ -694,6 +698,7 @@ private fun LiquidGlassAppRoot(
                         unitsConfig = unitsConfig,
                         uiPrefs = uiPrefs,
                         prefs = prefs,
+                        initialOpenGroup = settingsInitialGroup,
                         onBack = { route = settingsBackRoute },
                         onOpenStudio = { navigateTo(AppRoute.STUDIO) },
                         onUpdatePrefs = { updated ->
@@ -749,6 +754,23 @@ private fun LiquidGlassAppRoot(
                     )
                 }
             }
+        }
+        }
+        if (showBottomNav) {
+            StudioNavBar(
+                active = activeNavDestination,
+                onSelect = { dest ->
+                    route = when (dest) {
+                        MainNavDestination.HOME -> AppRoute.HOME
+                        MainNavDestination.WIDGETS -> AppRoute.WIDGETS
+                        MainNavDestination.STUDIO -> AppRoute.STUDIO
+                        MainNavDestination.WALLPAPERS -> AppRoute.WALLPAPERS
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+            )
         }
     }
 

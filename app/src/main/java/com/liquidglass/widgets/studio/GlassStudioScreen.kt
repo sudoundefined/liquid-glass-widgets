@@ -6,6 +6,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,8 +29,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,9 +80,12 @@ import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioHeader
+import com.liquidglass.widgets.studio.components.StudioIconButton
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.StudioSliderRow
 import com.liquidglass.widgets.studio.components.StudioSwitchRow
+import com.liquidglass.widgets.studio.components.glassFillBrush
+import com.liquidglass.widgets.studio.components.glassRimBrush
 import com.liquidglass.widgets.studio.components.rememberReducedMotion
 import kotlinx.coroutines.launch
 
@@ -206,8 +215,12 @@ fun GlassStudioScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = PrismaticSize.screenPadding,
+                end = PrismaticSize.screenPadding,
+                bottom = 112.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {
             // Live preview status row
             item {
@@ -357,7 +370,7 @@ fun GlassStudioScreen(
 
             // Studio action toolbar
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
                     if (isDirty) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -372,64 +385,58 @@ fun GlassStudioScreen(
                             StudioGhostButton(
                                 text = "Discard",
                                 minHeight = PrismaticSize.touchMinimum,
-                                cornerRadius = 13.dp,
+                                cornerRadius = PrismaticRadius.control,
                                 onClick = onDiscard
                             )
                         }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StudioPrimaryButton(
                             text = if (isDirty) "Apply draft to all" else "Apply to all widgets",
                             minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = 13.dp,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            cornerRadius = PrismaticRadius.control,
+                            contentPadding = PaddingValues(horizontal = PrismaticSpace.md, vertical = 10.dp),
                             onClick = onApplyAll,
                             modifier = Modifier.weight(1f)
                         )
-                        StudioGhostButton(
-                            text = "↶",
-                            minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = 13.dp,
-                            contentPadding = PaddingValues(0.dp),
-                            onClick = onUndo,
-                            modifier = Modifier.width(PrismaticSize.touchMinimum)
+                        StudioIconButton(
+                            icon = Icons.AutoMirrored.Rounded.Undo,
+                            contentDescription = "Undo",
+                            onClick = onUndo
                         )
-                        StudioGhostButton(
-                            text = "↷",
-                            minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = 13.dp,
-                            contentPadding = PaddingValues(0.dp),
-                            onClick = onRedo,
-                            modifier = Modifier.width(PrismaticSize.touchMinimum)
+                        StudioIconButton(
+                            icon = Icons.AutoMirrored.Rounded.Redo,
+                            contentDescription = "Redo",
+                            enabled = hasRedo,
+                            onClick = onRedo
                         )
-                        StudioGhostButton(
-                            text = "↺",
-                            minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = 13.dp,
-                            contentPadding = PaddingValues(0.dp),
-                            onClick = onReset,
-                            modifier = Modifier.width(PrismaticSize.touchMinimum)
+                        StudioIconButton(
+                            icon = Icons.Rounded.RestartAlt,
+                            contentDescription = "Reset draft",
+                            onClick = onReset
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
                     ) {
                         StudioGhostButton(
-                            text = "+ Save preset",
+                            text = "Save preset",
+                            leadingIcon = Icons.Rounded.BookmarkAdd,
                             minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = 13.dp,
+                            cornerRadius = PrismaticRadius.control,
                             onClick = onOpenSaveModal,
                             modifier = Modifier.weight(1f)
                         )
                         StudioGhostButton(
                             text = "Per widget",
+                            leadingIcon = Icons.Rounded.Tune,
                             minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = 13.dp,
+                            cornerRadius = PrismaticRadius.control,
                             onClick = onApplyToWidget,
                             modifier = Modifier.weight(1f)
                         )
@@ -437,31 +444,39 @@ fun GlassStudioScreen(
                 }
             }
 
-            // 5-tab bar matching HTML reference
+            // Translucent glass 5-tab bar
             item {
-                PrimaryTabRow(
-                    selectedTabIndex = activeTab.ordinal,
-                    containerColor = c.bg,
-                    contentColor = c.mint,
-                    divider = {
-                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(c.edge))
-                    }
+                val tabShape = RoundedCornerShape(PrismaticRadius.control)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(tabShape)
+                        .background(glassFillBrush(c))
+                        .border(1.dp, glassRimBrush(c), tabShape)
                 ) {
-                    StudioEditorTab.entries.forEach { tab ->
-                        val selected = tab == activeTab
-                        Tab(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            text = {
-                                Text(
-                                    text = tab.label,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) c.mint else c.sub,
-                                    maxLines = 1
-                                )
-                            }
-                        )
+                    PrimaryTabRow(
+                        selectedTabIndex = activeTab.ordinal,
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        contentColor = c.mint,
+                        divider = {}
+                    ) {
+                        StudioEditorTab.entries.forEach { tab ->
+                            val selected = tab == activeTab
+                            Tab(
+                                selected = selected,
+                                onClick = { onSelectTab(tab) },
+                                text = {
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) c.mint else c.sub,
+                                        maxLines = 1
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -770,16 +785,17 @@ fun GlassStudioScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             StudioPrimaryButton(
-                                text = "+ Save current",
-                                minHeight = 42.dp,
-                                cornerRadius = 14.dp,
+                                text = "Save current",
+                                leadingIcon = Icons.Rounded.BookmarkAdd,
+                                minHeight = PrismaticSize.touchMinimum,
+                                cornerRadius = PrismaticRadius.control,
                                 onClick = onOpenSaveModal,
                                 modifier = Modifier.weight(1f)
                             )
                             StudioGhostButton(
                                 text = "Import code",
-                                minHeight = 42.dp,
-                                cornerRadius = 14.dp,
+                                minHeight = PrismaticSize.touchMinimum,
+                                cornerRadius = PrismaticRadius.control,
                                 onClick = onOpenImportModal,
                                 modifier = Modifier.weight(1f)
                             )
@@ -833,19 +849,22 @@ fun PresetCard(
     val wall = remember(preset.state.theme) { ProceduralWallpaperGenerator.findByKey(preset.state.theme) }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = c.surface,
-        border = BorderStroke(1.dp, c.edge),
-        modifier = modifier.fillMaxWidth()
+        shape = RoundedCornerShape(PrismaticRadius.card),
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(PrismaticRadius.card))
+            .background(glassFillBrush(c))
+            .border(1.dp, glassRimBrush(c), RoundedCornerShape(PrismaticRadius.card))
     ) {
         Column(
-            modifier = Modifier.padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(PrismaticSpace.md),
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
         ) {
             MeshWallpaperSurface(
                 wallpaperKey = wall.collectionKey,
-                cornerRadius = 12.dp,
-                contentPadding = PaddingValues(9.dp),
+                cornerRadius = PrismaticRadius.control,
+                contentPadding = PaddingValues(PrismaticSpace.sm),
                 previewWidth = 420,
                 previewHeight = 140,
                 modifier = Modifier

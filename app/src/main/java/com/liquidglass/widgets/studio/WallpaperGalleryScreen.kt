@@ -2,15 +2,17 @@ package com.liquidglass.widgets.studio
 
 import android.app.WallpaperManager
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,12 +24,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,22 +42,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.core.glass.WallpaperPreset
 import com.liquidglass.widgets.studio.components.MeshWallpaperSurface
 import com.liquidglass.widgets.studio.components.PaletteDotRow
 import com.liquidglass.widgets.studio.components.SectionHeaderRow
-import com.liquidglass.widgets.studio.components.StudioBannerCard
 import com.liquidglass.widgets.studio.components.StudioCard
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
+import com.liquidglass.widgets.studio.components.StudioToolTile
+import com.liquidglass.widgets.studio.components.glassFillBrush
+import com.liquidglass.widgets.studio.components.glassRimBrush
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,6 +98,7 @@ fun WallpaperGalleryScreen(
     }
     val paired = remember(filtered) { filtered.chunked(2) }
     val selectedPreset = remember(selectedWallKey) { ProceduralWallpaperGenerator.findByKey(selectedWallKey) }
+    val lavender = if (c.isDark) Color(0xFFD0B8FF) else Color(0xFF6B4FA0)
 
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
@@ -103,31 +109,40 @@ fun WallpaperGalleryScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = PrismaticSize.screenPadding,
+                end = PrismaticSize.screenPadding,
+                bottom = 112.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {
+            // Compact 2-column action tiles with distinct icons
             item {
-                StudioBannerCard(
-                    icon = Icons.Rounded.Wallpaper,
-                    title = "Mesh Wallpaper Studio",
-                    subtitle = "Drag anchor nodes, extract photo colors & export PNG.",
-                    buttonLabel = "Create",
-                    onButtonClick = onOpenWallpaperStudio
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+                ) {
+                    StudioToolTile(
+                        icon = Icons.Rounded.Palette,
+                        title = "Mesh Studio",
+                        subtitle = "Craft custom gradients",
+                        accent = c.mint,
+                        onClick = onOpenWallpaperStudio,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                    StudioToolTile(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Theme Presets",
+                        subtitle = "Coordinated looks",
+                        accent = lavender,
+                        onClick = onOpenThemes,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
             }
 
             item {
-                StudioBannerCard(
-                    icon = Icons.Rounded.Wallpaper,
-                    title = "Theme presets & bundles",
-                    subtitle = "Discover or manage coordinated glass looks.",
-                    buttonLabel = "Themes",
-                    onButtonClick = onOpenThemes
-                )
-            }
-
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
                     items(filterOptions, key = { it }) { option ->
                         StudioChip(
                             label = option,
@@ -141,7 +156,7 @@ fun WallpaperGalleryScreen(
             item {
                 SectionHeaderRow(
                     title = if (filter == "Favorites") "Favorites" else "Mesh collections",
-                    trailing = "${filtered.size} ${if (filtered.size == 1) "wallpaper" else "wallpapers"}"
+                    trailing = "${filtered.size}"
                 )
             }
 
@@ -158,8 +173,8 @@ fun WallpaperGalleryScreen(
             } else {
                 items(paired, key = { pair -> pair.joinToString("_") { it.id } }) { pair ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
                     ) {
                         pair.forEach { preset ->
                             WallpaperCollectionCard(
@@ -174,7 +189,7 @@ fun WallpaperGalleryScreen(
                                     selectedWallKey = preset.collectionKey
                                     onSelectForBlur(preset.id)
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).fillMaxHeight()
                             )
                         }
                         if (pair.size == 1) {
@@ -187,20 +202,33 @@ fun WallpaperGalleryScreen(
             // Selected wallpaper footer card
             item {
                 StudioCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text("Selected wallpaper", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                            Text(selectedPreset.name, style = MaterialTheme.typography.bodySmall, color = c.sub)
+                    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(selectedPreset.baseStart))
+                                    .border(1.5.dp, c.glassRimTop, CircleShape)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Selected wallpaper", style = MaterialTheme.typography.labelMedium, color = c.sub)
+                                Text(selectedPreset.name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
+                        ) {
                             StudioGhostButton(
                                 text = "Set home",
-                                minHeight = 40.dp,
-                                cornerRadius = 14.dp,
+                                minHeight = PrismaticSize.touchMinimum,
+                                cornerRadius = PrismaticRadius.control,
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     scope.launch {
                                         val ok = withContext(Dispatchers.IO) {
@@ -220,8 +248,9 @@ fun WallpaperGalleryScreen(
                             )
                             StudioPrimaryButton(
                                 text = "Apply",
-                                minHeight = 40.dp,
-                                cornerRadius = 14.dp,
+                                minHeight = PrismaticSize.touchMinimum,
+                                cornerRadius = PrismaticRadius.control,
+                                modifier = Modifier.weight(1f),
                                 onClick = { onSelectForBlur(selectedPreset.id) }
                             )
                         }
@@ -245,79 +274,109 @@ fun WallpaperCollectionCard(
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = c.surface,
-        border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) c.mint else c.edge),
+    val cardShape = RoundedCornerShape(PrismaticRadius.card)
+    Column(
         modifier = modifier
+            .clip(cardShape)
+            .background(glassFillBrush(c))
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                brush = if (isSelected) androidx.compose.ui.graphics.SolidColor(c.mint) else glassRimBrush(c),
+                shape = cardShape
+            )
+            .clickable(role = Role.Button, onClick = onSelect)
+            .padding(PrismaticSpace.sm),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.padding(6.dp)) {
+        Column {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MeshWallpaperSurface(
                     wallpaperKey = preset.collectionKey,
-                    cornerRadius = 14.dp,
+                    cornerRadius = PrismaticRadius.control,
                     contentPadding = PaddingValues(10.dp),
                     previewWidth = 280,
                     previewHeight = 220,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(126.dp)
-                        .clickable(onClick = onSelect)
                 ) {
                     if (isSelected) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xB0101A31))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(PrismaticRadius.pill))
+                                .background(Color(0xC0101A31))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text(badgeLabel, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text(
+                                badgeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
                         }
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(7.dp)
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xA0101A31))
-                        .clickable(onClick = onToggleFav),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Unfavorite ${preset.name}" else "Favorite ${preset.name}",
-                        tint = if (isFavorite) c.favoritePink else Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
 
             Column(
-                modifier = Modifier.padding(horizontal = 5.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = PrismaticSpace.sm),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(preset.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
-                Text("${preset.modeLabel} · ${preset.recommendedMaterial}", fontSize = 11.sp, color = c.sub, maxLines = 1)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    PaletteDotRow(colors = preset.paletteColors)
-                    Text(
-                        text = actionLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = c.mint,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable(onClick = onApply)
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
-                }
+                Text(
+                    preset.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "${preset.modeLabel} · ${preset.recommendedMaterial}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.sub,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                PaletteDotRow(colors = preset.paletteColors, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(PrismaticSize.touchMinimum)
+                    .clip(RoundedCornerShape(PrismaticRadius.chip))
+                    .background(c.primaryContainer)
+                    .border(1.dp, c.mint.copy(alpha = 0.25f), RoundedCornerShape(PrismaticRadius.chip))
+                    .clickable(role = Role.Button, onClick = onApply),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.onPrimaryContainer,
+                    maxLines = 1
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(PrismaticSize.touchMinimum)
+                    .clip(CircleShape)
+                    .background(c.glassFillElevated)
+                    .border(1.dp, c.glassRimTop.copy(alpha = 0.5f), CircleShape)
+                    .clickable(role = Role.Button, onClick = onToggleFav),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = if (isFavorite) "Unfavorite ${preset.name}" else "Favorite ${preset.name}",
+                    tint = if (isFavorite) c.favoritePink else c.ink,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

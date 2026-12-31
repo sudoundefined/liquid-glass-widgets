@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,6 +90,8 @@ import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.StudioSegmentedControl
 import com.liquidglass.widgets.studio.components.StudioSwitchRow
+import com.liquidglass.widgets.studio.components.glassFillBrush
+import com.liquidglass.widgets.studio.components.glassRimBrush
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import kotlinx.coroutines.Dispatchers
@@ -102,6 +105,7 @@ fun SettingsScreen(
     unitsConfig: UnitsConfig,
     uiPrefs: StudioUiPrefs,
     prefs: GlassPreferencesRepository,
+    initialOpenGroup: String? = null,
     onBack: () -> Unit,
     onOpenStudio: () -> Unit,
     onUpdatePrefs: (StudioUiPrefs) -> Unit,
@@ -117,7 +121,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var openGroup by rememberSaveable(initialOpenGroup) { mutableStateOf(initialOpenGroup) }
     var cityQuery by remember(unitsConfig.cityName) { mutableStateOf(unitsConfig.cityName) }
     var cityResults by remember { mutableStateOf<List<GeoCity>>(emptyList()) }
     var city2Query by remember(unitsConfig.secondaryCityName) { mutableStateOf(unitsConfig.secondaryCityName) }
@@ -557,8 +561,8 @@ fun SettingsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StudioPrimaryButton(
                             text = "Export JSON",
-                            minHeight = 42.dp,
-                            cornerRadius = 14.dp,
+                            minHeight = PrismaticSize.touchMinimum,
+                            cornerRadius = PrismaticRadius.control,
                             onClick = { exportBackupLauncher.launch("glascend-preferences.json") },
                             modifier = Modifier.weight(1f)
                         )
@@ -629,25 +633,26 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(c.bg)
-                            .padding(10.dp),
+                            .clip(RoundedCornerShape(PrismaticRadius.chip))
+                            .background(c.ambientBase.copy(alpha = if (c.isDark) 0.45f else 0.55f))
+                            .border(1.dp, c.glassDivider, RoundedCornerShape(PrismaticRadius.chip))
+                            .padding(horizontal = PrismaticSpace.md, vertical = PrismaticSpace.sm),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Preview cache", fontSize = 10.sp, color = c.sub)
+                            Text("Preview cache", style = MaterialTheme.typography.labelSmall, color = c.sub)
                             Text(
                                 text = String.format(Locale.US, "%.1f MB", cacheMb),
-                                fontSize = 16.sp,
+                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 color = c.ink
                             )
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.End) {
-                            Text("Registered providers", fontSize = 10.sp, color = c.sub)
+                            Text("Registered providers", style = MaterialTheme.typography.labelSmall, color = c.sub)
                             Text(
                                 text = WidgetRegistry.count.toString(),
-                                fontSize = 16.sp,
+                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 color = c.ink
                             )
@@ -812,59 +817,60 @@ private fun SettingsAccordionGroup(
 ) {
     val c = LocalStudioColors.current
     val expansionState = stringResource(if (expanded) R.string.settings_expanded else R.string.settings_collapsed)
-    Surface(
-        shape = RoundedCornerShape(PrismaticRadius.card),
-        color = c.surface,
-        border = BorderStroke(1.dp, c.edge),
-        modifier = Modifier.fillMaxWidth()
+    val shape = RoundedCornerShape(PrismaticRadius.card)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(glassFillBrush(c))
+            .border(1.dp, glassRimBrush(c), shape)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { stateDescription = expansionState }
+                .clickable(role = Role.Button, onClick = onToggle)
+                .padding(PrismaticSpace.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(PrismaticRadius.chip))
+                    .background(c.iconBadgeBg)
+                    .border(1.dp, c.mint.copy(alpha = 0.28f), RoundedCornerShape(PrismaticRadius.chip)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = c.mint, modifier = Modifier.size(20.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Spacer(Modifier.height(2.dp))
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub)
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = c.sub,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { stateDescription = expansionState }
-                    .clickable(role = Role.Button, onClick = onToggle)
-                    .padding(PrismaticSpace.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
+                    .padding(start = PrismaticSpace.lg, end = PrismaticSpace.lg, bottom = PrismaticSpace.lg),
+                verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(PrismaticRadius.chip))
-                        .background(c.iconBadgeBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = c.mint, modifier = Modifier.size(20.dp))
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink)
-                    Spacer(Modifier.height(PrismaticSpace.xs / 2))
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub)
-                }
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = c.sub,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = PrismaticSpace.lg, end = PrismaticSpace.lg, bottom = PrismaticSpace.lg),
-                    verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(c.edge)
-                    )
-                    content()
-                }
+                        .height(1.dp)
+                        .background(c.glassDivider)
+                )
+                content()
             }
         }
     }
@@ -875,7 +881,7 @@ private fun SettingsFieldLabel(text: String) {
     val c = LocalStudioColors.current
     Text(
         text = text,
-        fontSize = 12.sp,
+        style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = c.sub
     )

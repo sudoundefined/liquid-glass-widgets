@@ -88,7 +88,18 @@ data class StudioExtraColors(
     val favoritePink: Color,
     val errorSoft: Color,
     val bannerStart: Color,
-    val iconBadgeBg: Color
+    val iconBadgeBg: Color,
+    val glassFillTop: Color,
+    val glassFillBottom: Color,
+    val glassFillElevated: Color,
+    val glassRimTop: Color,
+    val glassRimMid: Color,
+    val glassRimBottom: Color,
+    val ambientBase: Color,
+    val ambientGlowA: Color,
+    val ambientGlowB: Color,
+    val ambientGlowC: Color,
+    val glassDivider: Color
 )
 
 private fun PrismaticColorPalette.toExtraColors(): StudioExtraColors = StudioExtraColors(
@@ -114,7 +125,18 @@ private fun PrismaticColorPalette.toExtraColors(): StudioExtraColors = StudioExt
     favoritePink = favoritePink,
     errorSoft = error,
     bannerStart = bannerStart,
-    iconBadgeBg = primaryContainer.copy(alpha = if (isDark) 0.55f else 0.72f)
+    iconBadgeBg = primaryContainer.copy(alpha = if (isDark) 0.58f else 0.78f),
+    glassFillTop = glassFillTop,
+    glassFillBottom = glassFillBottom,
+    glassFillElevated = glassFillElevated,
+    glassRimTop = glassRimTop,
+    glassRimMid = glassRimMid,
+    glassRimBottom = glassRimBottom,
+    ambientBase = ambientBase,
+    ambientGlowA = ambientGlowA,
+    ambientGlowB = ambientGlowB,
+    ambientGlowC = ambientGlowC,
+    glassDivider = glassDivider
 )
 
 private val DarkExtraColors = PrismaticColors.Dark.toExtraColors()
@@ -159,7 +181,8 @@ fun LiquidGlassStudioTheme(
             onMint = colorScheme.onPrimary,
             primaryContainer = colorScheme.primaryContainer,
             onPrimaryContainer = colorScheme.onPrimaryContainer,
-            iconBadgeBg = colorScheme.primaryContainer.copy(alpha = if (useDark) 0.55f else 0.72f)
+            iconBadgeBg = colorScheme.primaryContainer.copy(alpha = if (useDark) 0.58f else 0.78f),
+            ambientGlowB = colorScheme.primaryContainer.copy(alpha = if (useDark) 0.50f else 0.45f)
         )
     } else {
         baseExtra

@@ -1,7 +1,9 @@
 package com.liquidglass.widgets.studio
 
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,22 +26,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -48,9 +62,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.OnboardingChoices
 import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.data.WidgetRegistry
@@ -65,6 +80,8 @@ import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
 import com.liquidglass.widgets.studio.components.StudioSliderRow
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
+import com.liquidglass.widgets.studio.components.glassFillBrush
+import com.liquidglass.widgets.studio.components.glassRimBrush
 import com.liquidglass.widgets.studio.components.rememberReducedMotion
 import kotlin.math.roundToInt
 
@@ -72,74 +89,78 @@ import kotlin.math.roundToInt
 fun OnboardingScreen(
     glassConfig: GlassStyleConfig,
     uiPrefs: StudioUiPrefs,
+    prefs: GlassPreferencesRepository,
     onChoices: (OnboardingChoices) -> Unit,
     onFinish: () -> Unit,
     onPinFirstWidget: (Class<*>, String) -> Unit,
+    onMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
-    val totalSteps = 3
+    val totalSteps = 4
     var step by rememberSaveable { mutableIntStateOf(0) }
+    val access = rememberAccessControls(prefs, onMessage)
     fun back() { if (step > 0) step-- }
     BackHandler(enabled = step > 0) { back() }
     val activeWall = remember(glassConfig.proceduralWallpaperId) {
         ProceduralWallpaperGenerator.findByKey(glassConfig.proceduralWallpaperId)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(c.bg)
-    ) {
-        // Step header
+    Column(modifier = modifier.fillMaxSize()) {
+        // Step header aligned to 20dp grid
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 6.dp),
+                .padding(horizontal = PrismaticSize.screenPadding, vertical = PrismaticSpace.xs),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Quick setup · ${step + 1} of $totalSteps",
-                modifier = Modifier.weight(1f).semantics {
-                    heading()
-                    liveRegion = LiveRegionMode.Polite
-                },
-                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                style = MaterialTheme.typography.labelMedium,
                 color = c.sub
             )
-            Text(
-                text = if (step == totalSteps - 1) "Finish" else "Skip setup",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = c.mint,
+            Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .heightIn(min = PrismaticSize.touchMinimum)
+                    .clip(RoundedCornerShape(PrismaticRadius.pill))
                     .clickable(role = Role.Button, onClick = onFinish)
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 6.dp, vertical = 14.dp)
-            )
+                    .padding(horizontal = PrismaticSpace.md),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (step == totalSteps - 1) "Finish" else "Skip setup",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.mint
+                )
+            }
         }
 
-        // Segmented progress indicator
+        // Segmented glass progress indicator
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                .padding(horizontal = PrismaticSize.screenPadding, vertical = PrismaticSpace.xs),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             for (i in 0 until totalSteps) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(4.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (i <= step) c.mint else c.edge)
+                        .clip(RoundedCornerShape(PrismaticRadius.pill))
+                        .background(if (i <= step) c.mint else c.glassRimTop.copy(alpha = 0.25f))
                 )
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(PrismaticSpace.sm))
 
         // Main onboarding content
         val reducedMotion = rememberReducedMotion()
@@ -163,8 +184,8 @@ fun OnboardingScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(15.dp)
+                        .padding(horizontal = PrismaticSize.screenPadding, vertical = PrismaticSpace.sm),
+                    verticalArrangement = Arrangement.spacedBy(PrismaticSpace.lg)
                 ) {
                     when (currentStep) {
                         0 -> GlassMaterialsStep(
@@ -172,45 +193,187 @@ fun OnboardingScreen(
                             glassConfig = glassConfig,
                             onUpdateGlass = onChoices
                         )
-                        1 -> QuickFirstWidgetStep(onPinWidget = onPinFirstWidget)
-                        2 -> ReadyStep(glassConfig, activeWall.collectionKey, uiPrefs)
+                        1 -> PermissionsStep(controls = access)
+                        2 -> QuickFirstWidgetStep(onPinWidget = onPinFirstWidget)
+                        3 -> ReadyStep(glassConfig, activeWall.collectionKey, uiPrefs, access.granted.size)
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(PrismaticSpace.md))
                 }
             }
         }
 
-        // Bottom footer CTA bar
+        // Translucent glass footer bar
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(glassFillBrush(c, elevated = true))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(c.glassDivider)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PrismaticSize.screenPadding, vertical = PrismaticSpace.md),
+                horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (step > 0) {
+                    StudioGhostButton(
+                        text = "Back",
+                        minHeight = PrismaticSize.buttonHeight,
+                        cornerRadius = PrismaticRadius.pill,
+                        leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        onClick = { back() },
+                        contentPadding = PaddingValues(horizontal = PrismaticSpace.lg),
+                        modifier = Modifier.widthIn(min = 96.dp)
+                    )
+                }
+                StudioPrimaryButton(
+                    text = when (step) {
+                        0 -> "Set up permissions"
+                        totalSteps - 1 -> "Open dashboard"
+                        else -> "Continue"
+                    },
+                    minHeight = PrismaticSize.buttonHeight,
+                    cornerRadius = PrismaticRadius.pill,
+                    trailingIcon = if (step < totalSteps - 1) Icons.AutoMirrored.Rounded.ArrowForward else null,
+                    onClick = {
+                        if (step < totalSteps - 1) step += 1 else onFinish()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionsStep(
+    controls: AccessControls
+) {
+    val c = LocalStudioColors.current
+    val pm = LocalContext.current.packageManager
+    val stepSensor = remember(pm) { pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER) }
+    val runtimeList = remember(stepSensor) { runtimeAccessList(stepSensor) }
+    val missingRuntime = remember(controls.granted, runtimeList) {
+        runtimeList.filter { it !in controls.granted }
+    }
+    var showSpecial by rememberSaveable { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(PrismaticRadius.control))
+                .background(c.iconBadgeBg)
+                .border(1.dp, c.mint.copy(alpha = 0.34f), RoundedCornerShape(PrismaticRadius.control)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Shield, contentDescription = null, tint = c.mint, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(PrismaticSpace.xs))
+        Text("Enable smart widgets", style = MaterialTheme.typography.headlineMedium, color = c.ink)
+        Text(
+            "All permissions are optional. Location stays approximate only and is never used outside weather lookups.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.sub
+        )
+    }
+
+    if (missingRuntime.isNotEmpty()) {
+        val anyAskable = missingRuntime.any { acc ->
+            val p = acc.permission
+            p != null && p !in controls.settingsOnly
+        }
+        StudioPrimaryButton(
+            text = if (anyAskable) "Allow recommended" else "Review in Settings",
+            minHeight = PrismaticSize.buttonHeight,
+            cornerRadius = PrismaticRadius.control,
+            onClick = { controls.requestAllRuntime(missingRuntime) },
+            modifier = Modifier.fillMaxWidth()
+        )
+    } else {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .clip(RoundedCornerShape(PrismaticRadius.control))
+                .background(c.primaryContainer.copy(alpha = 0.55f))
+                .border(1.dp, c.success.copy(alpha = 0.35f), RoundedCornerShape(PrismaticRadius.control))
+                .padding(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
         ) {
-            if (step > 0) {
-                StudioGhostButton(
-                    text = "Back",
-                    minHeight = 48.dp,
-                    cornerRadius = 20.dp,
-                    onClick = { back() },
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.widthIn(min = 76.dp)
-                )
-            }
-            StudioPrimaryButton(
-                text = when {
-                    step == totalSteps - 1 -> "Open dashboard"
-                    step == 0 -> "Choose a widget"
-                    else -> "Continue"
-                },
-                minHeight = 48.dp,
-                cornerRadius = 20.dp,
-                onClick = {
-                    if (step < totalSteps - 1) step += 1 else onFinish()
-                },
-                modifier = Modifier.weight(1f)
+            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = c.success, modifier = Modifier.size(20.dp))
+            Text(
+                text = "Recommended permissions are enabled",
+                style = MaterialTheme.typography.labelLarge,
+                color = c.onPrimaryContainer
             )
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
+        runtimeList.forEach { access ->
+            val granted = access in controls.granted
+            val settingsOnly = access.permission?.let { it in controls.settingsOnly } ?: true
+            PermissionRowCard(
+                access = access,
+                granted = granted,
+                missingSensor = false,
+                settingsOnly = settingsOnly,
+                onClick = { controls.request(access) }
+            )
+        }
+        if (!stepSensor) {
+            PermissionRowCard(
+                access = Access.ACTIVITY,
+                granted = Access.ACTIVITY in controls.granted,
+                missingSensor = true,
+                settingsOnly = false,
+                onClick = { controls.request(Access.ACTIVITY) }
+            )
+        }
+    }
+
+    // Collapsible special access section
+    StudioCard(contentPadding = PaddingValues(PrismaticSpace.md)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = PrismaticSize.touchMinimum)
+                .clip(RoundedCornerShape(PrismaticRadius.chip))
+                .clickable(role = Role.Button) { showSpecial = !showSpecial }
+                .padding(horizontal = PrismaticSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("More access in Android Settings", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text("Usage access, Do Not Disturb & system toggles", style = MaterialTheme.typography.bodySmall, color = c.sub)
+            }
+            Icon(
+                imageVector = if (showSpecial) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = c.sub,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        AnimatedVisibility(visible = showSpecial) {
+            Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
+                specialAccessList().forEach { access ->
+                    PermissionRowCard(
+                        access = access,
+                        granted = access in controls.granted,
+                        missingSensor = false,
+                        settingsOnly = true,
+                        onClick = { controls.request(access) }
+                    )
+                }
+            }
         }
     }
 }
@@ -227,39 +390,57 @@ private fun QuickFirstWidgetStep(
             "current_weather" to R.drawable.picker_current_weather
         ).mapNotNull { (id, art) -> WidgetRegistry.resolveByIdOrAlias(id)?.let { it to art } }
     }
-    Text(
-        text = "Place your first widget",
-        style = MaterialTheme.typography.headlineSmall,
-        color = c.ink
-    )
-    Text(
-        text = "Choose Add to confirm placement on your home screen, or Continue to decide later.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = c.sub
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)) {
+        Text(
+            text = "Place your first widget",
+            style = MaterialTheme.typography.headlineMedium,
+            color = c.ink
+        )
+        Text(
+            text = "Tap Add to confirm placement on your home screen, or Continue to pick later.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.sub
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)) {
         starters.forEach { (entry, artwork) ->
-            StudioCard {
+            StudioCard(contentPadding = PaddingValues(PrismaticSpace.md)) {
                 Image(
                     painter = painterResource(artwork),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().height(80.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(84.dp)
+                        .clip(RoundedCornerShape(PrismaticRadius.control))
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text(entry.title, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                        Text("${entry.sizeLabel} · ${entry.permissionNote}", style = MaterialTheme.typography.bodySmall, color = c.sub)
+                    Column(modifier = Modifier.weight(1f).padding(end = PrismaticSpace.md)) {
+                        Text(
+                            entry.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = c.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "${entry.sizeLabel} · ${entry.permissionNote}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.sub,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     StudioPrimaryButton(
                         text = "Add",
                         modifier = Modifier.semantics { contentDescription = "Add ${entry.title} to home screen" },
-                        minHeight = 48.dp,
-                        cornerRadius = 12.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        minHeight = PrismaticSize.touchMinimum,
+                        cornerRadius = PrismaticRadius.pill,
+                        contentPadding = PaddingValues(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.sm),
                         onClick = { onPinWidget(entry.providerClass, entry.id) }
                     )
                 }
@@ -272,15 +453,17 @@ private fun QuickFirstWidgetStep(
 private fun HeroWidgetCluster(wallKey: String, glassConfig: GlassStyleConfig) {
     MeshWallpaperSurface(
         wallpaperKey = wallKey,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = "Sample widget preview" },
-        cornerRadius = 24.dp,
-        contentPadding = PaddingValues(18.dp),
+        modifier = Modifier
+            .clearAndSetSemantics { contentDescription = "Sample widget preview" }
+            .border(1.dp, glassRimBrush(LocalStudioColors.current), RoundedCornerShape(PrismaticRadius.widgetPreview)),
+        cornerRadius = PrismaticRadius.widgetPreview,
+        contentPadding = PaddingValues(PrismaticSpace.lg),
         previewWidth = 540,
         previewHeight = 420
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)) {
             WidgetLibraryMiniPreview("digital_pill", glassConfig, Modifier.fillMaxWidth().height(88.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
                 WidgetLibraryMiniPreview("current_weather", glassConfig, Modifier.weight(1f).height(124.dp))
                 WidgetLibraryMiniPreview("battery_rings", glassConfig, Modifier.weight(1f).height(124.dp))
             }
@@ -298,17 +481,21 @@ private fun GlassMaterialsStep(
     val c = LocalStudioColors.current
     val opacityPct = (glassConfig.opacity * 100f).roundToInt().coerceIn(10, 85)
 
-    Text("Choose your glass", style = MaterialTheme.typography.headlineMedium, color = c.ink)
-    Text(
-        "Pick a material and adjust the opacity to preview your first widget.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = c.sub
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)) {
+        Text("Choose your glass", style = MaterialTheme.typography.headlineMedium, color = c.ink)
+        Text(
+            "Pick a material and adjust opacity to preview your first widget.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.sub
+        )
+    }
     MeshWallpaperSurface(
         wallpaperKey = wallKey,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = "Sample widget preview" },
-        cornerRadius = 24.dp,
-        contentPadding = PaddingValues(18.dp),
+        modifier = Modifier
+            .clearAndSetSemantics { contentDescription = "Sample widget preview" }
+            .border(1.dp, glassRimBrush(c), RoundedCornerShape(PrismaticRadius.widgetPreview)),
+        cornerRadius = PrismaticRadius.widgetPreview,
+        contentPadding = PaddingValues(PrismaticSpace.lg),
         previewWidth = 540,
         previewHeight = 240
     ) {
@@ -317,11 +504,11 @@ private fun GlassMaterialsStep(
         )
     }
     StudioCard {
-        Text("Glass material", style = MaterialTheme.typography.titleMedium, color = c.ink)
+        Text("Glass material", style = MaterialTheme.typography.titleSmall, color = c.ink)
         FlowRow(
             modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm),
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
         ) {
             listOf(GlassMaterial.ADAPTIVE, GlassMaterial.CLEAR, GlassMaterial.FROSTED, GlassMaterial.SMOKED).forEach { mat ->
                 StudioChip(
@@ -343,18 +530,39 @@ private fun GlassMaterialsStep(
 }
 
 @Composable
-private fun ReadyStep(glassConfig: GlassStyleConfig, wallKey: String, uiPrefs: StudioUiPrefs) {
+private fun ReadyStep(
+    glassConfig: GlassStyleConfig,
+    wallKey: String,
+    uiPrefs: StudioUiPrefs,
+    grantedPermissionCount: Int
+) {
     val c = LocalStudioColors.current
     HeroWidgetCluster(wallKey, glassConfig)
-    Text("You’re ready", style = MaterialTheme.typography.headlineMedium, color = c.ink)
-    Text(
-        "Explore your widgets, design your glass in Studio, and personalize your home screen.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = c.sub
-    )
-    Text(
-        text = "${uiPrefs.appearance.label} appearance · Dynamic color ${if (uiPrefs.dynamicColor) "on" else "off"}",
-        fontSize = 12.sp,
-        color = c.sub
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.xs)) {
+        Text("You’re ready", style = MaterialTheme.typography.headlineMedium, color = c.ink)
+        Text(
+            "Explore your widgets, tune your glass in Studio, and personalize your home screen.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.sub
+        )
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(PrismaticRadius.pill))
+            .background(glassFillBrush(c, elevated = true))
+            .border(1.dp, glassRimBrush(c), RoundedCornerShape(PrismaticRadius.pill))
+            .padding(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
+    ) {
+        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = c.mint, modifier = Modifier.size(16.dp))
+        Text(
+            text = "${uiPrefs.appearance.label} · ${glassConfig.glassMaterial.label} · $grantedPermissionCount granted",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = c.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }

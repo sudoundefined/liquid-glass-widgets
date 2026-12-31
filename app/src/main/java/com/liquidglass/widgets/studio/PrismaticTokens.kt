@@ -102,7 +102,11 @@ object PrismaticRadius {
 object PrismaticSize {
     val touchMinimum = 48.dp
     val buttonHeight = 52.dp
+    val controlHeight = 52.dp
     val navigationHeight = 80.dp
+    val navPillHeight = 64.dp
+    val navBottomMargin = 12.dp
+    val navHorizontalMargin = 16.dp
     val icon = 24.dp
     val screenPadding = 20.dp
     val widgetPaddingCompact = 12.dp
@@ -141,24 +145,35 @@ data class PrismaticColorPalette(
     val widgetSecondary: Color,
     val widgetAccent: Color,
     val favoritePink: Color,
-    val bannerStart: Color
+    val bannerStart: Color,
+    val glassFillTop: Color,
+    val glassFillBottom: Color,
+    val glassFillElevated: Color,
+    val glassRimTop: Color,
+    val glassRimMid: Color,
+    val glassRimBottom: Color,
+    val ambientBase: Color,
+    val ambientGlowA: Color,
+    val ambientGlowB: Color,
+    val ambientGlowC: Color,
+    val glassDivider: Color
 )
 
 object PrismaticColors {
     val Dark = PrismaticColorPalette(
         isDark = true,
-        background = Color(0xFF11141E),
-        surface = Color(0xFF1B2030),
-        surfaceRaised = Color(0xFF252C3E),
-        outline = Color(0xFF343C50),
-        outlineStrong = Color(0xFF78849B),
+        background = Color(0xFF0E1320),
+        surface = Color(0xFF171E2E),
+        surfaceRaised = Color(0xFF222B40),
+        outline = Color(0xFF33405A),
+        outlineStrong = Color(0xFF7B8AA6),
         primary = Color(0xFFB8F3DF),
-        onPrimary = Color(0xFF102D32),
-        primaryContainer = Color(0xFF244F49),
-        onPrimaryContainer = Color(0xFFC9F8E8),
-        onBackground = Color(0xFFF4F5FA),
-        onSurface = Color(0xFFF4F5FA),
-        onSurfaceVariant = Color(0xFFAFB7CB),
+        onPrimary = Color(0xFF0C2A2E),
+        primaryContainer = Color(0xFF1F4B47),
+        onPrimaryContainer = Color(0xFFCFFAEA),
+        onBackground = Color(0xFFF5F7FC),
+        onSurface = Color(0xFFF5F7FC),
+        onSurfaceVariant = Color(0xFFB3BDD3),
         success = Color(0xFF9BE8C3),
         warning = Color(0xFFFFD37D),
         error = Color(0xFFFFB4AB),
@@ -167,32 +182,54 @@ object PrismaticColors {
         widgetSecondary = Color(0xFFD7E5F4),
         widgetAccent = Color(0xFFB8F3DF),
         favoritePink = Color(0xFFFFC6DF),
-        bannerStart = Color(0xFF273956)
+        bannerStart = Color(0xFF243B5C),
+        glassFillTop = Color(0xCC1E283D),
+        glassFillBottom = Color(0xA6141B2B),
+        glassFillElevated = Color(0xD9253149),
+        glassRimTop = Color(0x52FFFFFF),
+        glassRimMid = Color(0x18FFFFFF),
+        glassRimBottom = Color(0x36A8C8FF),
+        ambientBase = Color(0xFF0C101B),
+        ambientGlowA = Color(0xFF1A3762),
+        ambientGlowB = Color(0xFF144242),
+        ambientGlowC = Color(0xFF2B234A),
+        glassDivider = Color(0x22FFFFFF)
     )
 
     val Light = PrismaticColorPalette(
         isDark = false,
-        background = Color(0xFFF0F3F6),
+        background = Color(0xFFEDF2F8),
         surface = Color(0xFFFFFFFF),
-        surfaceRaised = Color(0xFFE1E6EE),
-        outline = Color(0xFFC9D1DE),
-        outlineStrong = Color(0xFF68768C),
-        primary = Color(0xFF236A5A),
+        surfaceRaised = Color(0xFFE3EAF3),
+        outline = Color(0xFFC6D1E0),
+        outlineStrong = Color(0xFF64748B),
+        primary = Color(0xFF1D6656),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFC9EBDF),
-        onPrimaryContainer = Color(0xFF123C34),
-        onBackground = Color(0xFF172335),
-        onSurface = Color(0xFF172335),
-        onSurfaceVariant = Color(0xFF4D5A70),
-        success = Color(0xFF236A5A),
+        primaryContainer = Color(0xFFC6EBE0),
+        onPrimaryContainer = Color(0xFF0F3930),
+        onBackground = Color(0xFF142033),
+        onSurface = Color(0xFF142033),
+        onSurfaceVariant = Color(0xFF47556B),
+        success = Color(0xFF1D6656),
         warning = Color(0xFF835600),
         error = Color(0xFFA52D27),
-        info = Color(0xFF265E9C),
+        info = Color(0xFF235B99),
         widgetText = Color(0xFF102D46),
         widgetSecondary = Color(0xFF2D4D68),
         widgetAccent = Color(0xFF156B5D),
         favoritePink = Color(0xFFD94A7B),
-        bannerStart = Color(0xFFD5E2EF)
+        bannerStart = Color(0xFFD3E4F3),
+        glassFillTop = Color(0xDBFFFFFF),
+        glassFillBottom = Color(0xB8F2F6FC),
+        glassFillElevated = Color(0xEBFFFFFF),
+        glassRimTop = Color(0xE6FFFFFF),
+        glassRimMid = Color(0x66FFFFFF),
+        glassRimBottom = Color(0x529AB4D6),
+        ambientBase = Color(0xFFECF2F9),
+        ambientGlowA = Color(0xFFD3E7FA),
+        ambientGlowB = Color(0xFFD1F0E7),
+        ambientGlowC = Color(0xFFE6DFF7),
+        glassDivider = Color(0x1F142033)
     )
 
     val DarkColorScheme: ColorScheme = darkColorScheme(
@@ -267,6 +304,10 @@ object PrismaticTypography {
             fontFamily = bodyFont, fontSize = 14.sp, lineHeight = 20.sp,
             fontWeight = FontWeight(400), letterSpacing = 0.sp
         )
+        val labelLarge = TextStyle(
+            fontFamily = bodyFont, fontSize = 14.sp, lineHeight = 18.sp,
+            fontWeight = FontWeight(600), letterSpacing = 0.1.sp
+        )
         val label = TextStyle(
             fontFamily = bodyFont, fontSize = 12.sp, lineHeight = 16.sp,
             fontWeight = FontWeight(600), letterSpacing = 0.2.sp
@@ -288,7 +329,7 @@ object PrismaticTypography {
             bodyLarge = bodyLarge,
             bodyMedium = body,
             bodySmall = caption,
-            labelLarge = label,
+            labelLarge = labelLarge,
             labelMedium = label,
             labelSmall = caption
         )
