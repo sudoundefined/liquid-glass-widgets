@@ -48,7 +48,7 @@ fi
 bash scripts/emulator_smoke.sh "$APK" "$OUT" auto 35
 # A historical install may already have completed onboarding. Never reset its state.
 if [[ -z "${QA_BASELINE_RUN_ID:-}" ]]; then
-  if python3 scripts/hotfix_setup_smoke.py 2>&1 | tee "$OUT/quick-setup.log"; then
+  if python3 scripts/hotfix_setup_smoke.py --screenshots "$OUT" 2>&1 | tee "$OUT/quick-setup.log"; then
     echo "- Quick setup interaction and persistence: **PASS**" >> /tmp/emu-summary.md
   else
     {

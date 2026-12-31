@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -35,27 +33,28 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.liquidglass.widgets.core.data.OnboardingChoices
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.liquidglass.widgets.core.data.AppAppearance
 import com.liquidglass.widgets.core.data.AppearanceSnapshot
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.GlassPresetSnapshot
+import com.liquidglass.widgets.core.data.OnboardingChoices
 import com.liquidglass.widgets.core.data.SavedGlassPreset
 import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.UnitsConfig
 import com.liquidglass.widgets.core.data.WeatherRepository
-import com.liquidglass.widgets.core.data.WidgetPinReceiver
 import com.liquidglass.widgets.core.data.WidgetPickerPreview
+import com.liquidglass.widgets.core.data.WidgetPinReceiver
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
@@ -203,8 +202,9 @@ private fun LiquidGlassAppRoot(
         }
     }
 
-    fun navigateTo(target: AppRoute) {
+    fun navigateTo(target: AppRoute, group: String? = null) {
         if (target == AppRoute.SETTINGS) {
+            settingsInitialGroup = group
             settingsBackRoute = if (route == AppRoute.ONBOARDING || route == AppRoute.SETTINGS) AppRoute.HOME else route
         } else {
             settingsInitialGroup = null
@@ -350,7 +350,7 @@ private fun LiquidGlassAppRoot(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .imePadding()
-                .let { if (!showBottomNav) it.navigationBarsPadding() else it }
+                .navigationBarsPadding()
         ) {
             val reducedMotion = rememberReducedMotion()
                 AnimatedContent(
@@ -406,14 +406,12 @@ private fun LiquidGlassAppRoot(
                             onOpenStudio = { navigateTo(AppRoute.STUDIO) },
                             onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
                             onOpenPermissions = {
-                                settingsInitialGroup = "Permissions"
-                                navigateTo(AppRoute.SETTINGS)
+                                navigateTo(AppRoute.SETTINGS, group = "Permissions")
                             },
                             onDismissPermissionsBanner = {
                                 scope.launch { prefs.saveUiPrefs(uiPrefs.copy(permissionsBannerDismissed = true)) }
                             },
                             onOpenSettings = {
-                                settingsInitialGroup = null
                                 navigateTo(AppRoute.SETTINGS)
                             }
                         )

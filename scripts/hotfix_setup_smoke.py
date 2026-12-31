@@ -4,6 +4,8 @@
 Advances onboarding and verifies the saved material. Never clears app data,
 changes system permissions, approves launcher prompts or logs preference values.
 """
+import argparse
+from pathlib import Path
 import re
 import subprocess
 import time
@@ -57,28 +59,59 @@ def tap(label, scroll=False):
     time.sleep(0.6)
 
 
+def capture_foreground():
+    activity = adb("shell", "dumpsys", "activity", "activities")
+    top = next((line for line in activity.splitlines()
+                if b"topResumedActivity" in line or b"mResumedActivity" in line), b"")
+    if PKG.encode() + b"/" not in top:
+        raise RuntimeError("Glascend is not the foreground activity")
+    png = adb("exec-out", "screencap", "-p")
+    if not png.startswith(b"\x89PNG\r\n\x1a\n") or b"IEND" not in png[-12:]:
+        raise RuntimeError("Invalid emulator screenshot")
+    return png
+
+
 def main():
     if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
         raise SystemExit("Use a disposable emulator with a fresh debug install.")
     if not adb("shell", "run-as", PKG, "id").startswith(b"uid="):
         raise SystemExit("Expected a debuggable installation.")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--screenshots", type=Path)
+    out = parser.parse_args().screenshots
+
+    def capture(name):
+        if out is None:
+            return
+        png = capture_foreground()
+        out.mkdir(parents=True, exist_ok=True)
+        (out / ("setup_" + name + ".png")).write_bytes(png)
+
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     locate("Quick setup · 1 of 4")
     tap("Smoked", scroll=True)
     tap("Set up permissions")
     locate("Quick setup · 2 of 4")
     locate("Approximate location")
+    capture("02_permissions")
     tap("Continue")
     locate("Quick setup · 3 of 4")
     locate("Place your first widget")
+    capture("03_starters")
     tap("Back")
     locate("Quick setup · 2 of 4")
     tap("Continue")
     locate("Quick setup · 3 of 4")
     tap("Continue")
     locate("Quick setup · 4 of 4")
+    capture("04_ready")
     tap("Open dashboard")
     locate("Settings")
+    capture("05_home")
+    if out is not None:
+        tap("Widgets")
+        locate("Widget Library")
+        capture("06_library")
     raw = adb("exec-out", "run-as", PKG, "cat", "files/datastore/liquid_glass_prefs.preferences_pb")
     values = parse(raw)
     if values["studio_ui_prefs"].get("onboardingDone") is not True or values["glass_config"].get("glassMaterial") != "SMOKED":
@@ -88,6 +121,7 @@ def main():
     tap("Settings")
     tap("Permissions")
     locate("Approximate location")
+    capture("07_access_settings")
     print("HOTFIX_SETUP=PASS (selection, forward/back, finish, persisted material, relaunch, permissions entry)")
 
 
