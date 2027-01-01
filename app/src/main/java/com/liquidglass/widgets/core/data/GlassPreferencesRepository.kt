@@ -298,10 +298,34 @@ class GlassPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun getWidgetOverride(appWidgetId: Int): WidgetConfigOverride {
-        val prefs = context.glassDataStore.data.first()
-        return decode(prefs[Keys.widgetOverride(appWidgetId)], WidgetConfigOverride())
+    /** One immutable DataStore read per native sample. Keep this frame-local, never cache user state. */
+    internal suspend fun widgetPreferencesSnapshot() = WidgetPreferencesSnapshot(context.glassDataStore.data.first())
+
+    internal inner class WidgetPreferencesSnapshot(private val snapshot: Preferences) {
+        fun getWidgetOverride(id: Int) = decode(snapshot[Keys.widgetOverride(id)], WidgetConfigOverride())
+
+        fun getTypeDefault(typeId: String) =
+            snapshot[Keys.widgetTypeDefault(typeId)]?.let { decode(it, WidgetConfigOverride()) }
+
+        fun getUnitsConfig() = decode(snapshot[Keys.UNITS_CONFIG], defaultUnitsForLocale())
+
+        fun getSmartStackConfig(id: Int? = null): SmartStackConfig {
+            val global = decode(snapshot[Keys.SMART_STACK], SmartStackConfig())
+            return if (id != null && WidgetOwnershipValidator.isValidId(id)) {
+                decode(snapshot[Keys.widgetSmartStack(id)], global)
+            } else global
+        }
+
+        fun getMeshSpecById(id: String?): com.liquidglass.widgets.core.glass.MeshWallpaperSpec? {
+            if (id.isNullOrBlank()) return null
+            return decode<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>>(
+                snapshot[Keys.CUSTOM_MESH_SPECS], emptyList()
+            ).firstOrNull { it.id == id }
+        }
     }
+
+    suspend fun getWidgetOverride(appWidgetId: Int): WidgetConfigOverride =
+        widgetPreferencesSnapshot().getWidgetOverride(appWidgetId)
 
     suspend fun saveWidgetOverride(appWidgetId: Int, override: WidgetConfigOverride) {
         if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return
@@ -395,10 +419,7 @@ class GlassPreferencesRepository(private val context: Context) {
     suspend fun getRenderStyle(appWidgetId: Int, widgetTypeId: String?): Pair<GlassStyleConfig, com.liquidglass.widgets.core.glass.MeshWallpaperSpec?> {
         val prefs = context.glassDataStore.data.first()
         val style = resolveGlassStyle(prefs, appWidgetId, widgetTypeId).config
-        val mesh = style.customMeshSpecId?.let { id ->
-            decode<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>>(prefs[Keys.CUSTOM_MESH_SPECS], emptyList())
-                .firstOrNull { it.id == id }
-        }
+        val mesh = WidgetPreferencesSnapshot(prefs).getMeshSpecById(style.customMeshSpecId)
         return style to mesh
     }
 
@@ -611,12 +632,8 @@ class GlassPreferencesRepository(private val context: Context) {
     }
 
     suspend fun getSmartStackConfig(): SmartStackConfig = smartStackFlow.first()
-    suspend fun getSmartStackConfig(appWidgetId: Int): SmartStackConfig {
-        if (!WidgetOwnershipValidator.isValidId(appWidgetId)) return getSmartStackConfig()
-        val prefs = context.glassDataStore.data.first()
-        val global = decode(prefs[Keys.SMART_STACK], SmartStackConfig())
-        return decode(prefs[Keys.widgetSmartStack(appWidgetId)], global)
-    }
+    suspend fun getSmartStackConfig(appWidgetId: Int): SmartStackConfig =
+        widgetPreferencesSnapshot().getSmartStackConfig(appWidgetId)
 
     suspend fun saveSmartStackConfig(config: SmartStackConfig) {
         val safeSlides = config.slides.ifEmpty { listOf("WEATHER", "CLOCK") }
@@ -881,10 +898,8 @@ class GlassPreferencesRepository(private val context: Context) {
 
     // --- v1.3 Collections, Custom Builder 2.0, Wallpaper Studio & Multi-Instance APIs ---
 
-    suspend fun getTypeDefault(widgetTypeId: String): WidgetConfigOverride? {
-        val raw = context.glassDataStore.data.first()[Keys.widgetTypeDefault(widgetTypeId)] ?: return null
-        return decode(raw, WidgetConfigOverride())
-    }
+    suspend fun getTypeDefault(widgetTypeId: String): WidgetConfigOverride? =
+        widgetPreferencesSnapshot().getTypeDefault(widgetTypeId)
 
     suspend fun getAllTypeDefaults(): Map<String, WidgetConfigOverride> {
         val prefs = context.glassDataStore.data.first()

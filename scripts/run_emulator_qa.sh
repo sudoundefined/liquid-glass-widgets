@@ -5,7 +5,9 @@ TEST_ARTIFACTS="${2:?Test APK artifacts directory required}"
 OUT="${3:-/tmp/emu-screenshots}"
 mkdir -p "$OUT"
 # Never retain a PASS identity from a prior invocation that failed.
-rm -f "$OUT/qa-identity.log"
+rm -f "$OUT/qa-identity.log" "$OUT/quick-setup.log" "$OUT/upgrade-identity.log" \
+  "$OUT/widget-host-large.log" "$OUT/large-type.log" "$OUT/large_"*.png \
+  "$OUT/metrics.log" "$OUT/metrics-large.log" "$OUT/setup_"*.png
 PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
 [[ "$PAGE_SIZE" =~ ^[0-9]+$ && "$PAGE_SIZE" -gt 0 ]]
 echo "RUNTIME_PAGE_SIZE=$PAGE_SIZE" | tee "$OUT/runtime-page-size.log"
@@ -83,6 +85,11 @@ bash scripts/widget_host_smoke.sh "$TEST_APK" "$OUT" || {
   exit 1
 }
 echo "- Bound host instrumentation: **PASS** (35 bindings and resize updates; simultaneous duplicate clock)" >> /tmp/emu-summary.md
+python3 scripts/widget_metrics.py "$OUT/widget-host.log" 1.0 | tee "$OUT/metrics.log" >> /tmp/emu-summary.md
+if [[ "${GITHUB_ACTIONS:-}" == true && -z "${QA_BASELINE_RUN_ID:-}" && "${QA_PERMISSION_JOURNEY:-false}" != true ]]; then
+  python3 scripts/large_type_qa.py "$OUT" "$TEST_APK" | tee "$OUT/large-type.log" >> /tmp/emu-summary.md
+  python3 scripts/widget_metrics.py "$OUT/widget-host-large.log" 2.0 | tee "$OUT/metrics-large.log" >> /tmp/emu-summary.md
+fi
 echo "- $(tail -n 1 "$OUT/historical-upgrade.log")" >> /tmp/emu-summary.md
 adb logcat -d -s AndroidRuntime:E ActivityManager:E > "$OUT/widget-host-logcat.log"
 if grep -E 'FATAL EXCEPTION|ANR in com.liquidglass.widgets' "$OUT/widget-host-logcat.log"; then
@@ -90,7 +97,19 @@ if grep -E 'FATAL EXCEPTION|ANR in com.liquidglass.widgets' "$OUT/widget-host-lo
   exit 1
 fi
 echo "- Runtime page size: $PAGE_SIZE bytes (16 KB runtime only if 16384)" >> /tmp/emu-summary.md
-echo "- Complete emulator QA: **PASS**" >> /tmp/emu-summary.md
-# Only written after all checks pass; seal the exact input binary and device API.
+# Seal the input binary and API, then verify the expected journey before reporting success.
 printf 'CANDIDATE_SHA256=%s\nDEVICE_API=%s\nCOMPLETE_EMULATOR_QA=PASS\n' \
   "$CANDIDATE_SHA256" "$DEVICE_API" > "$OUT/qa-identity.log"
+expected=fresh
+if [[ -n "${QA_BASELINE_RUN_ID:-}" ]]; then
+  expected="upgrade-${QA_BASELINE_SHA256,,}"
+elif [[ "${QA_PERMISSION_JOURNEY:-false}" == true ]]; then
+  expected=permission
+fi
+if ! measured="$(python3 scripts/verify_qa_evidence.py --classify --directory "$OUT" \
+    --api "$DEVICE_API" --apk-sha256 "$CANDIDATE_SHA256")" || [[ "$measured" != "$expected" ]]; then
+  rm -f "$OUT/qa-identity.log"
+  echo "Expected $expected evidence for API $DEVICE_API" >&2
+  exit 1
+fi
+echo "- Complete emulator QA: **PASS** ($measured)" >> /tmp/emu-summary.md

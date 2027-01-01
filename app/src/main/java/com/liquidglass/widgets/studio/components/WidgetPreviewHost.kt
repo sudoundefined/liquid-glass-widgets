@@ -115,7 +115,7 @@ internal fun WidgetLibraryMiniPreview(
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val bounds = PreviewBounds.forSize(size ?: entry.supportedSizes.first())
-    val prefs = remember(context) { GlassPreferencesRepository(context.applicationContext) }
+    val repository = remember(context) { GlassPreferencesRepository(context.applicationContext) }
     val fallback = WidgetPickerPreview.layout(entry.providerClass)
     var generation by remember { mutableIntStateOf(0) }
     // Wait for the initial lifecycle callback instead of rendering twice on entry.
@@ -130,22 +130,26 @@ internal fun WidgetLibraryMiniPreview(
                         val owned = instanceId?.takeIf {
                             WidgetOwnershipValidator.isOwnedWidget(context, it, entry.providerClass)
                         }
-                        val draft = instance ?: owned?.let { prefs.getWidgetOverride(it) }
-                        val dimensions = if (owned != null && size == null) measuredBounds(context, owned, bounds) else bounds
-                        val style = if (testMaterial) glassConfig else ConfigHierarchyResolver.resolve(
-                            draft, prefs.getTypeDefault(entry.id), glassConfig
-                        ).config
-                        val mesh = prefs.getMeshSpecById(style.customMeshSpecId)
-                        val use24 = when (entry.id) {
-                            "analog_clock", "digital_pill", "world_clock", "flip_date", "smart_stack", "custom_builder" ->
-                                prefs.getUnitsConfig().use24HourClock
+                        // Pure material swatches need no preferences. Read all other inputs together.
+                        val needsClock = when (entry.id) {
+                            "analog_clock", "digital_pill", "world_clock", "flip_date", "smart_stack", "custom_builder" -> true
                             else -> false
                         }
+                        val prefs = if (!testMaterial || needsClock || owned != null ||
+                            !glassConfig.customMeshSpecId.isNullOrBlank()
+                        ) repository.widgetPreferencesSnapshot() else null
+                        val draft = instance ?: owned?.let { prefs?.getWidgetOverride(it) }
+                        val dimensions = if (owned != null && size == null) measuredBounds(context, owned, bounds) else bounds
+                        val style = if (testMaterial) glassConfig else ConfigHierarchyResolver.resolve(
+                            draft, prefs?.getTypeDefault(entry.id), glassConfig
+                        ).config
+                        val mesh = prefs?.getMeshSpecById(style.customMeshSpecId)
+                        val use24 = needsClock && prefs?.getUnitsConfig()?.use24HourClock == true
                         val alarm = if (entry.id == "digital_pill") {
                             context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
                         } else null
                         val stack = when {
-                            entry.id != "smart_stack" -> SmartStackConfig()
+                            entry.id != "smart_stack" || prefs == null -> SmartStackConfig()
                             owned != null -> prefs.getSmartStackConfig(owned)
                             else -> prefs.getSmartStackConfig()
                         }

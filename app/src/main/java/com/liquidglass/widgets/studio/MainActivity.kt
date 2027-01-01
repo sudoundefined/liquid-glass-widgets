@@ -384,7 +384,10 @@ private fun LiquidGlassAppRoot(
                                     SyncWorkers.refreshAllWidgets(context)
                                 }
                             },
-                            onMessage = ::showMessage
+                            onMessage = ::showMessage,
+                            feedback = {
+                                if (route == AppRoute.ONBOARDING) SnackbarHost(snackbarHostState)
+                            }
                         )
 
                         AppRoute.HOME -> HomePreviewScreen(
@@ -746,7 +749,7 @@ private fun LiquidGlassAppRoot(
                     )
                     }
                 }
-                SnackbarHost(
+                if (route != AppRoute.ONBOARDING) SnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = PrismaticSpace.md)
                 )

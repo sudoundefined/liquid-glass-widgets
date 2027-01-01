@@ -28,6 +28,7 @@ if [[ "${REQUIRE_HISTORICAL_UPGRADE:-0}" == 1 ]]; then
     exit 1
   }
 fi
+# A complete lane must come from one successful dispatch. Group only by APK bytes.
 for run in $RUNS; do
   JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
     --jq '.jobs[] | select(.conclusion == "success") | .name')"
@@ -50,6 +51,7 @@ for run in $RUNS; do
     echo "Run $run tested a different APK digest; skipping." >&2
     continue
   fi
+  lane=""
   complete=1
   for api in 34 35 36; do
     evidence="$TMP/$run/api-$api"
@@ -59,21 +61,37 @@ for run in $RUNS; do
       args+=(--baseline-sha256 "$QA_BASELINE_SHA256")
     fi
     if ! gh run download "$run" -R "$GITHUB_REPOSITORY" -n "glasora-emulator-screenshots-api-$api" -D "$evidence" ||
-       ! python3 scripts/verify_qa_evidence.py "${args[@]}"; then
+       ! kind="$(python3 scripts/verify_qa_evidence.py --classify "${args[@]}")"; then
       complete=0
       break
     fi
+    if [[ -n "$lane" && "$lane" != "$kind" ]]; then
+      complete=0
+      break
+    fi
+    lane="$kind"
   done
   [[ "$complete" == 1 ]] || continue
   if python3 scripts/verify_qa_apk.py --build-tools "$BUILD_TOOLS" --apk "${apks[0]}" \
       --expected-signer "$QA_CERT_SHA256" --tag "$QA_TAG"; then
+    case "$lane" in
+      fresh|permission) ;;
+      upgrade-*) lane=upgrade ;;
+      *) continue ;;
+    esac
+    group="$TMP/by-digest/$APK_SHA256"
+    mkdir -p "$group"
+    echo "$run" > "$group/$lane"
+    echo "QA evidence: $lane run=$run sha256=$APK_SHA256"
+    [[ -s "$group/fresh" && -s "$group/permission" && -s "$group/upgrade" ]] || continue
+    [[ "$(sort -u "$group"/{fresh,permission,upgrade} | wc -l)" -eq 3 ]] || continue
     if [[ -n "${QA_VERIFIED_APK_OUT:-}" ]]; then
       cp -- "${apks[0]}" "$QA_VERIFIED_APK_OUT"
       [[ "$(sha256sum "$QA_VERIFIED_APK_OUT" | awk '{print $1}')" == "$APK_SHA256" ]]
     fi
-    echo "QA_MATRIX_GATE=PASS (stable-signed APK, API 34/35/36, exact commit, run $run, SHA-256 $APK_SHA256)"
+    echo "QA_MATRIX_GATE=PASS (stable-signed APK, API 34/35/36, exact commit, fresh $(cat "$group/fresh"), permission $(cat "$group/permission"), upgrade $(cat "$group/upgrade"), SHA-256 $APK_SHA256)"
     exit 0
   fi
 done
-echo "QA_MATRIX_GATE=FAIL: run the full manual emulator matrix with stable QA signing on this exact commit first." >&2
+echo "QA_MATRIX_GATE=FAIL: need fresh, permission and historical upgrade runs for the same stable QA APK and commit." >&2
 exit 1

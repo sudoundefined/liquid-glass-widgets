@@ -426,8 +426,8 @@ fun StudioNavBar(
 ) {
     val c = LocalStudioColors.current
     val reducedMotion = rememberReducedMotion()
-    val pillShape = RoundedCornerShape(PrismaticRadius.pill)
-    Box(
+    val scale = LocalDensity.current.fontScale
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(
@@ -436,7 +436,10 @@ fun StudioNavBar(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        // Keep four tabs on wide screens. Large text on phones needs two full-width rows.
+        val paired = scale >= 1.3f && maxHeight >= 420.dp && maxWidth.value < 320f * scale
+        val pillShape = RoundedCornerShape(if (paired) PrismaticRadius.control else PrismaticRadius.pill)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = PrismaticSize.navPillHeight)
@@ -451,53 +454,61 @@ fun StudioNavBar(
                 .border(1.dp, glassRimBrush(c), pillShape)
                 .padding(horizontal = PrismaticSpace.sm, vertical = 6.dp)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(PrismaticSpace.xs, Alignment.CenterVertically)
         ) {
-            MainNavDestination.entries.forEach { dest ->
-                val selected = dest == active
-                val pillBg by animateColorAsState(
-                    targetValue = if (selected) c.primaryContainer else Color.Transparent,
-                    animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
-                    label = "navPillBg"
-                )
-                val pillBorder by animateColorAsState(
-                    targetValue = if (selected) c.mint.copy(alpha = 0.40f) else Color.Transparent,
-                    animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
-                    label = "navPillBorder"
-                )
-                val fg by animateColorAsState(
-                    targetValue = if (selected) c.onPrimaryContainer else c.sub,
-                    animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
-                    label = "navPillFg"
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = PrismaticSize.touchMinimum)
-                        .clip(pillShape)
-                        .background(pillBg)
-                        .border(1.dp, pillBorder, pillShape)
-                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(dest) })
-                        .padding(horizontal = 4.dp, vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+            MainNavDestination.entries.chunked(if (paired) 2 else 4).forEach { destinations ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = dest.icon,
-                        contentDescription = null,
-                        tint = fg,
-                        modifier = Modifier.size(21.dp)
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = dest.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = fg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    destinations.forEach { dest ->
+                        val selected = dest == active
+                        val pillBg by animateColorAsState(
+                            targetValue = if (selected) c.primaryContainer else Color.Transparent,
+                            animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                            label = "navPillBg"
+                        )
+                        val pillBorder by animateColorAsState(
+                            targetValue = if (selected) c.mint.copy(alpha = 0.40f) else Color.Transparent,
+                            animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                            label = "navPillBorder"
+                        )
+                        val fg by animateColorAsState(
+                            targetValue = if (selected) c.onPrimaryContainer else c.sub,
+                            animationSpec = MotionPolicy.colorCrossfadeSpec(reducedMotion),
+                            label = "navPillFg"
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = PrismaticSize.touchMinimum)
+                                .clip(pillShape)
+                                .background(pillBg)
+                                .border(1.dp, pillBorder, pillShape)
+                                .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(dest) })
+                                .padding(horizontal = 4.dp, vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = dest.icon,
+                                contentDescription = null,
+                                tint = fg,
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = dest.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = fg,
+                                textAlign = TextAlign.Center,
+                                maxLines = if (scale >= 1.3f) 2 else 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }

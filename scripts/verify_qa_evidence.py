@@ -52,14 +52,52 @@ def verify(directory, apk_sha, api, baseline_sha=None):
                     "HISTORICAL_UPGRADE=PASS (lower versionCode, stable signer, private-data probe retained)")
 
 
+def classify(directory, apk_sha, api, baseline_sha=None):
+    """Classify one complete lane from evidence, never from a run name."""
+    verify(directory, apk_sha, api)
+    history = directory / "historical-upgrade.log"
+    setup = directory / "quick-setup.log"
+    upgrade = directory / "upgrade-identity.log"
+    if upgrade.exists():
+        if setup.exists():
+            raise ValueError("Mixed setup and upgrade evidence")
+        hashes = claims(upgrade, "BASELINE_SHA256_OK ")
+        if len(hashes) != 1:
+            raise ValueError("Missing or ambiguous upgrade identity")
+        old = normalize_fingerprint(hashes[0].split(" ", 1)[1])
+        if old == normalize_fingerprint(apk_sha):
+            raise ValueError("Upgrade baseline matches candidate")
+        verify(directory, apk_sha, api, baseline_sha or old)
+        return "upgrade-" + old
+
+    require_one(history, "HISTORICAL_UPGRADE=",
+                "HISTORICAL_UPGRADE=NOT_RUN (no historical run ID supplied)")
+    require_one(setup, "HOTFIX_SETUP=", "HOTFIX_SETUP=PASS (selection, forward/back, finish, persisted material, relaunch, permissions entry)")
+    if not claims(setup, "LOCATION_"):
+        return "fresh"
+    expected = [f"LOCATION_DIALOG=PASS API={api} granted={api != 34} settings_return=PASS"]
+    if api != 34:
+        expected.append(f"LOCATION_REVOKE=PASS API={api} cold_relaunch=PASS")
+    if claims(setup, "LOCATION_") != expected:
+        raise ValueError("Missing, conflicting or incorrect permission journey evidence")
+    return "permission"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", required=True, type=Path)
     parser.add_argument("--apk-sha256", required=True)
     parser.add_argument("--api", required=True, type=int)
     parser.add_argument("--baseline-sha256")
+    parser.add_argument("--classify", action="store_true")
+    parser.add_argument("--require-16k", action="store_true")
     args = parser.parse_args()
     try:
+        if args.require_16k:
+            require_one(args.directory / "runtime-page-size.log", "RUNTIME_PAGE_SIZE=", "RUNTIME_PAGE_SIZE=16384")
+        if args.classify:
+            print(classify(args.directory, args.apk_sha256, args.api, args.baseline_sha256))
+            return 0
         verify(args.directory, args.apk_sha256, args.api, args.baseline_sha256)
     except (OSError, ValueError) as exc:
         print(f"QA evidence rejected: {exc}", file=sys.stderr)

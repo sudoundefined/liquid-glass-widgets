@@ -1,9 +1,9 @@
 # Glascend — Google Play Store launch checklist
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1) (code 17, `15a1f09`) passed fresh and 16 → 17 upgrade matrices on Android 14–16. **Source candidate** `1.4.4-hotfix.2` (code 18) needs Android validation. See [current QA instructions](QUICK_SETUP_QA.md). Earlier release sections are historical.
+> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
 
 **Working Brand:** Glascend (`Glascend: Glass Widgets`) — **pending owner approval & trademark clearance**
-**Package ID** `com.liquidglass.widgets` · **Target SDK** 36 · **Code 17** ZIP and ELF alignment passed. The emulator runs used 4096-byte pages. A 16 KB runtime check is still pending.
+**Package ID** `com.liquidglass.widgets` · **Target SDK** 36 · **Code 18** ZIP and ELF alignment passed. The emulator runs used 4096-byte pages. A 16 KB runtime check is still pending.
 
 ---
 
@@ -46,7 +46,7 @@
 - [ ] **Generate production upload keystore** offline (do NOT commit keystore to git; never reuse debug keys).
 - [ ] **Configure protected production-signing environment:** `RELEASE_KEYSTORE_B64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, `RELEASE_CERT_SHA256`, `QA_CERT_SHA256`; set public `PRIVACY_POLICY_URL`, `SUPPORT_EMAIL`, `BUNDLETOOL_SHA256`, and `PRODUCTION_BASELINE_SHA256` variables. Local builds use `RELEASE_STORE_FILE`.
 - [ ] Verify in-app About & Privacy links on the release build and keep provider legal decisions in the launch record.
-- [ ] **Run the exact-commit stable-signed historical QA matrix first;** manually dispatch production-candidate on main, then inspect signed AAB, signer pin, manifest parity, bundletool validation, ELF and 16 KB configuration. Artifact only; do not publish until approval.
+- [ ] **Run all three stable-signed matrices on the final commit, including the pinned historical upgrade, and review 16 KB runtime evidence.** Manually dispatch production-candidate on main, then inspect signed AAB, signer pin, manifest parity, bundletool validation, ELF and 16 KB configuration. Artifact only; do not publish until approval.
 - [ ] **Enroll in Google Play App Signing** and upload signed `.aab` to **Internal / Closed Testing**.
 - [ ] **Complete Physical Device QA Matrix** ([PHYSICAL_DEVICE_QA.md](PHYSICAL_DEVICE_QA.md)) across Pixel, One UI, and Nova launchers (Android 14–16).
 - [ ] **Closed Testing Requirement:** If publishing from a personal Google Play developer account, run **12 testers opted in for 14 consecutive days**.

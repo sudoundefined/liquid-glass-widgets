@@ -111,6 +111,12 @@ internal fun missingCoreRuntimeAccess(
     if (hasStepSensor && Access.ACTIVITY !in granted) add(Access.ACTIVITY)
 }
 
+/** Denied permissions stay individually manageable. Only ask for missing, eligible access. */
+internal fun requestableAccess(items: List<Access>, granted: Set<Access>, settingsOnly: Collection<String>) =
+    items.distinct().filter { access ->
+        access !in granted && access.permission?.let { it !in settingsOnly } == true
+    }
+
 internal fun PackageManager.hasBluetoothHardware() =
     hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) || hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
 
@@ -146,6 +152,7 @@ internal data class AccessControls(
 internal fun rememberAccessControls(
     prefs: GlassPreferencesRepository,
     onMessage: (String) -> Unit,
+    showDenialMessage: Boolean = true,
     onEnableLocation: () -> Unit = {}
 ): AccessControls {
     val context = LocalContext.current
@@ -181,7 +188,7 @@ internal fun rememberAccessControls(
             denied = if (allowed) denied - name else (denied + name).distinct()
         }
         refresh()
-        if (result.values.any { !it }) latestMessage("Access is off. You can change it in Android settings.")
+        if (showDenialMessage && result.values.any { !it }) latestMessage("Access is off. You can change it in Android settings.")
         locationPending = false
     }
     fun manage(access: Access) {
@@ -208,10 +215,7 @@ internal fun rememberAccessControls(
         }
     }
     fun requestAllRuntime(items: List<Access>) {
-        val askable = items.mapNotNull { access ->
-            val perm = access.permission ?: return@mapNotNull null
-            if (access in granted || perm in denied) null else perm
-        }.distinct()
+        val askable = requestableAccess(items, granted, denied).mapNotNull { it.permission }
         if (askable.isEmpty()) {
             val firstDenied = items.firstOrNull { it !in granted }
             if (firstDenied != null) manage(firstDenied)
@@ -262,7 +266,7 @@ internal fun PermissionRowCard(
                 val action = if (granted) "Manage" else if (settingsOnly) "Settings" else "Allow"
                 StudioChip(
                     label = action,
-                    modifier = Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$action · ${access.title}" },
+                    modifier = (if (compact) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp)).semantics { contentDescription = "$action · ${access.title}" },
                     selected = false,
                     onClick = onClick
                 )
@@ -281,7 +285,13 @@ internal fun PermissionRowCard(
                     color = c.sub,
                 )
                 Text(
-                    text = if (granted) "Granted" else if (missingSensor) "Unavailable" else if (settingsOnly) "Open Settings" else "Optional",
+                    text = when {
+                        missingSensor -> "Unavailable"
+                        granted -> "Granted"
+                        settingsOnly && access.permission != null -> "Off · Change in Settings"
+                        settingsOnly -> "Open Settings"
+                        else -> "Optional"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

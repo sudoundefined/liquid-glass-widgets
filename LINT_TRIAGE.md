@@ -1,8 +1,8 @@
 # Glascend — Android lint triage
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1) (code 17, `15a1f09`) passed fresh and 16 → 17 upgrade matrices on Android 14–16. **Source candidate** `1.4.4-hotfix.2` (code 18) needs Android validation. See [current QA instructions](QUICK_SETUP_QA.md). Earlier release sections are historical.
+> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
 
-[Code 17 CI](https://github.com/sudoundefined/liquid-glass-widgets/commit/15a1f09a9cc8023a077f7e5792718a78b237a349#commitcomment-218059720) reports zero errors and 77 warnings. These comprise 37 NestedWeights, 21 UnusedResources, 10 GradleDependency, 3 RtlSymmetry, 2 PluralsCandidate, 2 IconXmlAndPng, 1 DiscouragedApi and 1 ObsoleteSdkInt. Code 18 addresses RTL padding pairs and plural resources. Count changes require a fresh lint report. No lint suppression was added.
+[Code 18 CI](https://github.com/sudoundefined/liquid-glass-widgets/commit/df956135cd860e88b998da933dfa65a7e2df4ba7#commitcomment-218154656) reports zero errors and 72 warnings, down from 77. The three RTL and two plural warnings are gone. Remaining counts are 37 NestedWeights, 21 UnusedResources, 10 GradleDependency, 2 IconXmlAndPng, 1 DiscouragedApi and 1 ObsoleteSdkInt. Compare the code 19 host metrics and launcher layouts before changing nested weights.
 
 ## Historical reports
 

@@ -17,6 +17,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.util.SizeF;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.RemoteViews;
 
 import java.io.File;
@@ -96,11 +98,14 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                     require(info.loadPreviewImage(context, 0) != null, "Missing gallery image " + info.provider);
                 });
                 previews++;
+                long started = SystemClock.elapsedRealtime();
                 Bound first = bind(host, manager, context, info, width, height);
                 try {
                     awaitUpdate(first, 0, width, height);
+                    recordMetrics(result, info, first.view, "initial", started);
                     if (capturePairs) capturePair(context, info, first.view, "initial");
                     rendered++;
+                    started = SystemClock.elapsedRealtime();
                     int oldGeneration = first.view.updates.get();
                     List<SizeF> previousSizes = manager.getAppWidgetOptions(first.id)
                             .getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
@@ -113,6 +118,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                     require(newSizes != null && !newSizes.isEmpty() && !newSizes.equals(previousSizes),
                             "Widget options did not change for " + first.provider);
                     awaitUpdate(first, oldGeneration, newWidth, newHeight);
+                    recordMetrics(result, info, first.view, "resized", started);
                     if (capturePairs) capturePair(context, info, first.view, "resized");
                     resized++;
 
@@ -155,6 +161,7 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
                     result.putString("widget_host_cleanup_error", Log.getStackTraceString(error));
                 }
             }
+            result.putFloat("widget_host_font_scale", getTargetContext().getResources().getConfiguration().fontScale);
             result.putInt("widget_host_previews", previews);
             result.putInt("widget_host_rendered", rendered);
             result.putInt("widget_host_resized", resized);
@@ -211,6 +218,37 @@ public final class WidgetHostSmokeInstrumentation extends Instrumentation {
         }
         throw new AssertionError("No real RemoteViews update for " + bound.provider
                 + " id=" + bound.id + " after generation " + after);
+    }
+
+    // Never emit labels or app content. Ellipses can be intentional, so report them for review.
+    private void recordMetrics(Bundle result, AppWidgetProviderInfo info, SmokeView host,
+                               String phase, long started) {
+        long latency = SystemClock.elapsedRealtime() - started;
+        int[] counts = new int[3]; // measured labels, ellipsized labels, vertical overflow
+        runOnMainSync(() -> inspectLabels(host, counts));
+        String key = "widget_metrics_" + info.provider.getClassName() + "_" + phase;
+        result.putString(key, latency + "," + counts[0] + "," + counts[1] + "," + counts[2]);
+    }
+
+    private static void inspectLabels(View view, int[] counts) {
+        if (view.getVisibility() != View.VISIBLE || view.getAlpha() == 0f) return;
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            android.text.Layout layout = text.getLayout();
+            if (layout == null || text.length() == 0) return;
+            counts[0]++;
+            for (int line = 0; line < layout.getLineCount(); line++) {
+                if (layout.getEllipsisCount(line) > 0) {
+                    counts[1]++;
+                    break;
+                }
+            }
+            if (layout.getHeight() > text.getHeight() - text.getCompoundPaddingTop()
+                    - text.getCompoundPaddingBottom()) counts[2]++;
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) inspectLabels(group.getChildAt(i), counts);
+        }
     }
 
     /** Opt-in, local disposable emulator only. Never export these in the regular QA evidence. */

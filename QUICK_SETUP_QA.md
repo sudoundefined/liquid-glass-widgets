@@ -1,34 +1,56 @@
-# Glascend · Code 18 verification
+# Glascend code 19 verification
 
-The published baseline is [1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1), version code 17. Candidate 18 requires its own build and evidence. Keep the stable QA signer, package ID, preference keys and 35 native providers.
+The published baseline is [1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1), version code 18. The new code 19 source requires independent checks. Preserve com.liquidglass.widgets and the stable QA signer. Never supply production keys to debug builds.
 
-## Build
+## Build and verify
 
-Run Python checks, then Android unit tests, lint and both debug APK builds with JDK 17, Gradle 8.8 and SDK 36.
+Use JDK 17, Android SDK 36 and Gradle 8.8. Check the Python tests, Android tests, lint and debug artifacts.
 
 ```bash
 python3 -m unittest discover -s scripts/tests -v
 gradle --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 ```
 
-## Manual Android CI dispatches
+## Run three Android CI dispatches
 
-Use the same final source commit for each dispatch. Set run_emulator to true. The permission journey runs only when explicitly selected. Use disposable English-language Google APIs images with no personal accounts.
+Once the reviewed workflow is on main, keep main at one commit for all three dispatches. Confirm the run SHA in Actions. Use disposable English-language emulators. The following commands use GitHub CLI from an authenticated checkout. Each dispatch creates jobs for API 34, 35 and 36.
 
-| Run | permission_journey | baseline_run_id | baseline_sha256 |
-| --- | --- | --- | --- |
-| Fresh optional skip | false | empty | empty |
-| Android location dialog | true | empty | empty |
-| Stable QA upgrade 17 → 18 | false | 52963562936 | 40e8121464834d06f4195e09420f2492842b0820e16b92245f55521e962637e8 |
+```bash
+gh workflow run android-ci.yml --ref main -f run_emulator=true -f runtime_16k=true
+gh workflow run android-ci.yml --ref main -f run_emulator=true -f permission_journey=true
+gh workflow run android-ci.yml --ref main -f run_emulator=true -f baseline_run_id=53105313051 -f baseline_sha256=6f8c0f7defb6a30a14d3e0c4e8c1414c6b9512c2e479234d0bb58002a96487aa
+```
 
-The baseline run must still contain the matching liquid-glass-debug-artifacts archive. If it expires, locate a retained run with the same trusted signed APK and verify its digest. Never substitute a different certificate.
+| Run | Required evidence |
+| --- | --- |
+| Fresh | Complete setup without grants, retain Smoked and completion after relaunch, inspect Home, Library and Permissions at 1× and 2×. Check three cold starts and both widget reports. The recommended first command uses the 16 KB image only for API 35. |
+| Permissions | API 34 denies approximate location. Off should display inline without covering Back or Continue. APIs 35 and 36 grant foreground access, return from app settings and revoke before cold launch. Check LOCATION_DIALOG on all three, LOCATION_REVOKE on 35 and 36. |
+| Upgrade | Confirm version 18 → 19, the exact historical APK digest, expected certificate and retained private-data probe. Do not use a same-version reinstall or reset app data. |
 
-- Fresh setup must retain Smoked and completion after relaunch. Inspect permission, starter, ready, home, library and settings screenshots. Confirm balanced material choices, a full permission reminder title and no text behind the dock.
-- The opt-in run selects **Approximate location** individually. API 34 denies the request. APIs 35 and 36 grant foreground use, verify Manage, return from app information, confirm persistence and revoke the test grant before a cold launch. Check LOCATION_DIALOG markers on every API and LOCATION_REVOKE on 35 and 36. A missing or ambiguous system action must fail. Never dismiss foreign dialogs automatically. Inspect foreground diagnostics and rerun an interrupted job.
-- The upgrade run must retain the private-data probe, report the exact signer, lower baseline version and 35 bound previews, renders and resizes. This does not compare every saved setting.
-- Keep the six real-device checks separate. Exercise the combined location and activity action on step hardware, Bluetooth accessory readings, TalkBack and D-pad, 2× font and dark mode, launcher pin/resize and battery transitions, and reboot with time zone changes. Check RTL day/date spacing and singular and plural city labels.
-- On a separate compatible Android runtime, verify that adb shell getconf PAGE_SIZE returns 16384. Run the existing QA runner with REQUIRE_16K_RUNTIME=1. A 4096 result cannot close this gate.
+All three runs must use byte-identical candidate APKs. The tag and production workflows reject missing journeys, mixed API evidence, different APK digests and differing baselines between APIs. Production additionally pins the historical digest via PRODUCTION_BASELINE_SHA256. Confirm the historical run still retains its liquid-glass-debug-artifacts archive. If expired, select a retained run of the identical signed baseline. Never substitute an unverified digest.
 
-## Release
+The 16 KB input selects google_apis_ps16k and requires getconf PAGE_SIZE to return 16384. If unavailable, keep that check open. Standard 4096-byte jobs still validate the ordinary matrix. The release script enforces three journeys and does not require a 16 KB job. Review this extra runtime result before production.
 
-The fresh and upgrade matrices for code 17 passed with 4096-byte runtime pages. Its 115 Android tests and 77 lint warnings are historical baseline numbers. Gate a new tag on new exact-APK evidence. Never publish a QA signing key to Play.
+## Read performance and accessibility findings
+
+- Review large-type.log, large_home.png, large_library.png and large_permissions.png. The debug cold-start median is Android am start -W TotalTime across three force-stopped Home starts after setup. Compare matched hardware and images only.
+- Review metrics.log and metrics-large.log. Host time includes service delivery, idle waits, 150 ms polling and layout. The median and p95 summarize 35 different providers. Inspect the named ellipsized or height-constrained labels. Some are intentional, so the counts are diagnostic. A missing provider, phase or wrong actual font scale fails the run.
+- Inspect all three emulator screenshot sets. Confirm readable labels, no dock overlap and a single completion action. Keep both large text and accessibility service testing in scope.
+
+## Physical devices and visual parity
+
+Connect one authorized test device or set ANDROID_SERIAL. The first command collects only redacted system indicators. It never changes permissions or settings. Repeat before and after a manual change. The optional second command explicitly requires 16 KB. The third changes the foreground and force-stops the app on a designated performance device.
+
+```bash
+python3 scripts/device_review.py --expected-code 19
+python3 scripts/device_review.py --expected-code 19 --require-16k
+bash scripts/measure_device_baseline.sh
+```
+
+1. On hardware with a counter, test both combinations of accepting location and denying activity, then the reverse. Confirm single-permission recovery, Settings return and optional skip. Walk with the device and check step updates. Check Bluetooth with a real connected accessory.
+2. With TalkBack and D-pad, visit every setup action and tab in order, including Back, Continue and Settings. Verify spoken names, current status, focus after denial and no clipped controls at 1×, 1.3× and 2×. A listed service alone does not verify traversal.
+3. Compare the same widget at the same size and material in Library, Add to Home, the phone gallery and the launcher. Use Pixel, One UI and Nova. Check two clocks side by side, resize, change a single instance and verify independence. Exercise alarm, battery and Smart Stack text on light and dark wallpaper. Compare geometry and hierarchy separately from sample values.
+4. For all 35 side-by-side initial and resized pairs, use GALLERY_PAIRS=1 with scripts/widget_host_smoke.sh on an isolated local test emulator only. Keep the resulting 70 comparisons private. Do not upload live personal data.
+5. Connect and disconnect power and check the status against Android. Include a plugged-in device with charging paused. Verify reboot, time zone and storage picker behavior. Record launcher version, device, app build, result and redacted observations.
+
+Only create a new QA tag after reviewing the exact build's evidence. A QA APK does not replace protected production signing or a Play installation test.
