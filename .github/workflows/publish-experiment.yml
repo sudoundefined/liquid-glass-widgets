@@ -1,0 +1,53 @@
+name: Publish Experiment APK (Non-Main)
+
+on:
+  push:
+    tags:
+      - "exp-*"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-exp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified matrix-tested APK from run 53132015494
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/exp-apk
+          gh run download 53132015494 -R "${{ github.repository }}" \
+            -n Glascend-v1.5.0-proto.1-qa1 -D /tmp/exp-apk
+          APK="/tmp/exp-apk/Glascend-v1.5.0-proto.1-qa1.apk"
+          EXPECTED="fff533731bc68ef16928652598f8f0db5498abe648e84986a3e9beac5bd122cb"
+          ACTUAL="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "EXPECTED=$EXPECTED"
+          echo "ACTUAL=$ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+          SIZE="$(stat -c %s "$APK")"
+          cat > /tmp/exp-notes.md <<EOF
+          **Isolated experiment APK — NOT merged into \`main\`.**
+
+          - **Branch:** \`experiment/timtim-prototype-ui\` @ \`7f6343286df277fcee86ed5a52560e8695a85386\`
+          - **Version:** \`1.5.0-proto.1\` (\`versionCode = 20\`) — \`main\` remains untouched at \`v1.4.4-hotfix.3-qa1\` (\`versionCode = 19\`, \`b32fee5\`).
+          - **Verified CI run:** https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53132015494 (all 4 jobs PASS: \`verify\` + API 34/35/36 fresh smoke tests; \`120/120\` Android unit tests, \`115/115\` Python tests, \`0\` lint errors / \`72\` warnings, \`35/35\` merged widget providers, \`0\` fatals, \`0\` ANRs)
+          - **File:** \`Glascend-v1.5.0-proto.1-qa1.apk\` (\`${SIZE}\` bytes)
+          - **SHA-256:** \`${ACTUAL}\`
+          - **Signing:** Stable QA V2 cert (\`589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc\`) — **sideload QA only**, not for Google Play.
+
+          ### How to Try Timtim Style
+          1. Install this APK (updates cleanly over existing Stable QA builds).
+          2. Open **Settings → Appearance → App style → Timtim** (Prismatic stays the default).
+          3. Toggle **Dark | Light** from the top of **Home** or **Settings**, and turn **Dynamic color** off to inspect all 6 Timtim theme accents.
+          4. Explore the **5-tab floating dock** (\`Home\`, \`Widgets\`, \`Studio\`, \`Themes\`, \`Settings\`) and mixed-span **Widget Library** (\`2×2\` pairs, full-width \`4×2\` / \`4×1\`).
+          EOF
+          gh release create "${{ github.ref_name }}" "$APK" \
+            -R "${{ github.repository }}" \
+            --prerelease \
+            --latest=false \
+            --title "Glascend Experiment: Timtim Prototype UI (1.5.0-proto.1, NOT on main)" \
+            --notes-file /tmp/exp-notes.md
