@@ -27,8 +27,8 @@ android {
         applicationId = "com.liquidglass.widgets"
         minSdk = 34
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.4.4-hotfix.3"
+        versionCode = 20
+        versionName = "1.5.0-proto.1"
 
         buildConfigField("String", "PRIVACY_POLICY_URL", publicString(if (validPolicyUrl) privacyPolicyUrl else ""))
         buildConfigField("String", "SUPPORT_EMAIL", publicString(if (validSupportEmail) supportEmail else ""))

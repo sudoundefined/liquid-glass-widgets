@@ -99,10 +99,16 @@ data class StudioExtraColors(
     val ambientGlowA: Color,
     val ambientGlowB: Color,
     val ambientGlowC: Color,
-    val glassDivider: Color
+    val glassDivider: Color,
+    val ctaBg: Color = mint,
+    val ctaFg: Color = onMint,
+    val isTimtim: Boolean = false,
+    val proGradientStart: Color = TimtimColors.ProGradientStart,
+    val proGradientMid: Color = TimtimColors.ProGradientMid,
+    val proGradientEnd: Color = TimtimColors.ProGradientEnd
 )
 
-private fun PrismaticColorPalette.toExtraColors(): StudioExtraColors = StudioExtraColors(
+private fun PrismaticColorPalette.toExtraColors(timtim: Boolean = false): StudioExtraColors = StudioExtraColors(
     isDark = isDark,
     bg = background,
     surface = surface,
@@ -136,11 +142,24 @@ private fun PrismaticColorPalette.toExtraColors(): StudioExtraColors = StudioExt
     ambientGlowA = ambientGlowA,
     ambientGlowB = ambientGlowB,
     ambientGlowC = ambientGlowC,
-    glassDivider = glassDivider
+    glassDivider = glassDivider,
+    ctaBg = when {
+        timtim && isDark -> TimtimColors.DarkCtaBg
+        timtim -> TimtimColors.LightCtaBg
+        else -> primary
+    },
+    ctaFg = when {
+        timtim && isDark -> TimtimColors.DarkCtaFg
+        timtim -> TimtimColors.LightCtaFg
+        else -> onPrimary
+    },
+    isTimtim = timtim
 )
 
 private val DarkExtraColors = PrismaticColors.Dark.toExtraColors()
 private val LightExtraColors = PrismaticColors.Light.toExtraColors()
+private val TimtimDarkExtraColors = TimtimColors.Dark.toExtraColors(timtim = true)
+private val TimtimLightExtraColors = TimtimColors.Light.toExtraColors(timtim = true)
 
 val LocalStudioColors = staticCompositionLocalOf { DarkExtraColors }
 
@@ -150,6 +169,8 @@ private val StudioTypography: Typography = PrismaticTypography.build()
 fun LiquidGlassStudioTheme(
     appearance: AppAppearance = AppAppearance.DARK,
     dynamicColor: Boolean = false,
+    uiStyle: String = com.liquidglass.widgets.core.data.StudioUiStyle.PRISMATIC.key,
+    activeThemeKey: String = "midnight",
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -158,8 +179,15 @@ fun LiquidGlassStudioTheme(
         AppAppearance.DARK -> true
         AppAppearance.LIGHT -> false
     }
+    val timtim = com.liquidglass.widgets.core.data.StudioUiStyle.fromKey(uiStyle) ==
+        com.liquidglass.widgets.core.data.StudioUiStyle.TIMTIM
     val context = LocalContext.current
-    val baseScheme = if (useDark) PrismaticColors.DarkColorScheme else PrismaticColors.LightColorScheme
+    val baseScheme = when {
+        timtim && useDark -> TimtimColors.DarkColorScheme
+        timtim -> TimtimColors.LightColorScheme
+        useDark -> PrismaticColors.DarkColorScheme
+        else -> PrismaticColors.LightColorScheme
+    }
     val colorScheme = if (dynamicColor) {
         val dyn = if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         baseScheme.copy(
@@ -170,11 +198,24 @@ fun LiquidGlassStudioTheme(
             secondary = dyn.secondary,
             tertiary = dyn.tertiary
         )
+    } else if (timtim) {
+        val acc = TimtimColors.accentForTheme(activeThemeKey, useDark)
+        baseScheme.copy(
+            primary = acc,
+            onPrimary = if (useDark) Color(0xFF0B1220) else Color.White,
+            primaryContainer = acc.copy(alpha = if (useDark) 0.22f else 0.16f),
+            onPrimaryContainer = acc
+        )
     } else {
         baseScheme
     }
 
-    val baseExtra = if (useDark) DarkExtraColors else LightExtraColors
+    val baseExtra = when {
+        timtim && useDark -> TimtimDarkExtraColors
+        timtim -> TimtimLightExtraColors
+        useDark -> DarkExtraColors
+        else -> LightExtraColors
+    }
     val extra = if (dynamicColor) {
         baseExtra.copy(
             mint = colorScheme.primary,
@@ -182,7 +223,24 @@ fun LiquidGlassStudioTheme(
             primaryContainer = colorScheme.primaryContainer,
             onPrimaryContainer = colorScheme.onPrimaryContainer,
             iconBadgeBg = colorScheme.primaryContainer.copy(alpha = if (useDark) 0.58f else 0.78f),
-            ambientGlowB = colorScheme.primaryContainer.copy(alpha = if (useDark) 0.50f else 0.45f)
+            ambientGlowB = colorScheme.primaryContainer.copy(alpha = if (useDark) 0.50f else 0.45f),
+            ctaBg = if (timtim) baseExtra.ctaBg else colorScheme.primary,
+            ctaFg = if (timtim) baseExtra.ctaFg else colorScheme.onPrimary
+        )
+    } else if (timtim) {
+        val acc = TimtimColors.accentForTheme(activeThemeKey, useDark)
+        val selBg = if (useDark) acc.copy(alpha = 0.22f) else androidx.compose.ui.graphics.lerp(Color.White, acc, 0.16f)
+        val selInk = if (useDark) androidx.compose.ui.graphics.lerp(acc, Color.White, 0.35f) else acc
+        baseExtra.copy(
+            mint = acc,
+            onMint = if (useDark) Color(0xFF0B1220) else Color.White,
+            primaryContainer = selBg,
+            onPrimaryContainer = selInk,
+            widgetAccent = selInk,
+            info = selInk,
+            iconBadgeBg = selBg,
+            glassRimBottom = acc.copy(alpha = if (useDark) 0.34f else 0.38f),
+            ambientGlowB = acc.copy(alpha = if (useDark) 0.28f else 0.22f)
         )
     } else {
         baseExtra

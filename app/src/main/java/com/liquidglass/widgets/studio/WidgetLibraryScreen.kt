@@ -77,11 +77,54 @@ import com.liquidglass.widgets.studio.components.SectionHeaderRow
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
 import com.liquidglass.widgets.studio.components.StudioHeader
+import com.liquidglass.widgets.studio.components.StudioSizeTag
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
 import com.liquidglass.widgets.studio.components.glassFillBrush
 import com.liquidglass.widgets.studio.components.glassRimBrush
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+internal fun primaryDisplaySize(entry: WidgetCatalogEntry): String {
+    val raw = entry.supportedSizes.firstOrNull()?.replace('×', 'x')?.lowercase() ?: "4x2"
+    return when {
+        raw.startsWith("2x2") -> "2×2"
+        raw.startsWith("4x1") -> "4×1"
+        else -> "4×2"
+    }
+}
+
+/**
+ * Mixed-span grid packer matching the Timtim prototype:
+ * - When multi-column is disallowed (narrow phone or fontScale >= 1.2f), emit 1 item per row.
+ * - Otherwise, pair consecutive 2×2 cards side-by-side and give 4×2 / 4×1 cards full-width rows.
+ */
+internal fun packMixedSpanRows(
+    entries: List<WidgetCatalogEntry>,
+    allowMultiColumn: Boolean
+): List<List<WidgetCatalogEntry>> {
+    if (!allowMultiColumn) return entries.map { listOf(it) }
+    val rows = mutableListOf<List<WidgetCatalogEntry>>()
+    val pendingSquare = mutableListOf<WidgetCatalogEntry>()
+    for (entry in entries) {
+        if (primaryDisplaySize(entry) == "2×2") {
+            pendingSquare.add(entry)
+            if (pendingSquare.size == 2) {
+                rows.add(pendingSquare.toList())
+                pendingSquare.clear()
+            }
+        } else {
+            if (pendingSquare.isNotEmpty()) {
+                rows.add(pendingSquare.toList())
+                pendingSquare.clear()
+            }
+            rows.add(listOf(entry))
+        }
+    }
+    if (pendingSquare.isNotEmpty()) {
+        rows.add(pendingSquare.toList())
+    }
+    return rows
+}
 
 @Composable
 fun WidgetLibraryScreen(
@@ -132,9 +175,11 @@ fun WidgetLibraryScreen(
             favoriteIds = uiPrefs.favoriteWidgetIds
         )
     }
-    val columns = if (LocalDensity.current.fontScale >= 1.2f ||
-        LocalConfiguration.current.screenWidthDp < 420) 1 else 2
-    val currentPairs = remember(currentList, columns) { currentList.chunked(columns) }
+    val allowMultiColumn = LocalDensity.current.fontScale < 1.2f &&
+        LocalConfiguration.current.screenWidthDp >= 420
+    val currentPairs = remember(currentList, allowMultiColumn) {
+        packMixedSpanRows(currentList, allowMultiColumn)
+    }
     val heading = remember(category, favoritesOnly) {
         when {
             favoritesOnly -> "Favorites"
@@ -261,7 +306,7 @@ fun WidgetLibraryScreen(
                 )
             }
 
-            // Equal-height virtualized 2-column rows
+            // Mixed-span virtualized rows (2×2 pairs, full-width 4×2 / 4×1; single-column on narrow/large text)
             if (currentPairs.isEmpty()) {
                 item(key = "emptyState") {
                     StudioEmptyState(
@@ -281,6 +326,7 @@ fun WidgetLibraryScreen(
                     items = currentPairs,
                     key = { pair -> pair.joinToString("_") { it.id } }
                 ) { pair ->
+                    val isWideSingle = pair.size == 1 && allowMultiColumn && primaryDisplaySize(pair[0]) != "2×2"
                     Row(
                         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
@@ -293,13 +339,14 @@ fun WidgetLibraryScreen(
                                 isFavorite = entry.id in uiPrefs.favoriteWidgetIds,
                                 isAdded = installed[entry.id]?.isNotEmpty() ?: (entry.id in uiPrefs.addedWidgetIds),
                                 instanceId = installed[entry.id]?.singleOrNull(),
+                                isWide = isWideSingle,
                                 onToggleFav = { onToggleFavorite(entry.id) },
                                 onAdd = { onAddWidget(entry) },
                                 onOpenDetail = { onOpenDetail(entry) },
                                 modifier = Modifier.weight(1f).fillMaxHeight()
                             )
                         }
-                        if (pair.size < columns) {
+                        if (allowMultiColumn && pair.size == 1 && !isWideSingle) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -364,10 +411,17 @@ private fun WidgetLibraryTile(
     onToggleFav: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    isWide: Boolean = false,
     onOpenDetail: () -> Unit = onAdd
 ) {
     val c = LocalStudioColors.current
     val cardShape = RoundedCornerShape(PrismaticRadius.card)
+    val primarySize = remember(entry) { primaryDisplaySize(entry) }
+    val previewHeight = when {
+        isWide && primarySize == "4×1" -> 112.dp
+        isWide -> 158.dp
+        else -> 132.dp
+    }
     Column(
         modifier = modifier
             .clip(cardShape)
@@ -382,25 +436,37 @@ private fun WidgetLibraryTile(
                 wallpaperKey = wallKey,
                 cornerRadius = PrismaticRadius.control,
                 contentPadding = PaddingValues(PrismaticSpace.sm),
-                previewWidth = 320,
-                previewHeight = 192,
+                previewWidth = if (isWide) 520 else 320,
+                previewHeight = if (isWide) 220 else 192,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(128.dp)
+                    .height(previewHeight)
                     .clearAndSetSemantics { }
             ) {
-                WidgetLibraryMiniPreview(entry.id, glassConfig, instanceId = instanceId)
+                WidgetLibraryMiniPreview(
+                    widgetId = entry.id,
+                    glassConfig = glassConfig,
+                    size = primarySize,
+                    instanceId = instanceId
+                )
             }
             Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = PrismaticSpace.sm)) {
-                Text(
-                    entry.title,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = c.ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        entry.title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = c.ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    StudioSizeTag(sizeLabel = primarySize)
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -408,9 +474,11 @@ private fun WidgetLibraryTile(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        entry.sizeLabel,
+                        "${entry.category.label} · ${entry.sizeLabel}",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.sub,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     if (isAdded) {
@@ -443,19 +511,20 @@ private fun WidgetLibraryTile(
             )
             Surface(
                 onClick = onAdd,
-                shape = RoundedCornerShape(PrismaticRadius.chip),
-                color = c.primaryContainer,
-                contentColor = c.onPrimaryContainer,
-                border = BorderStroke(1.dp, c.mint.copy(alpha = 0.28f)),
+                shape = RoundedCornerShape(PrismaticRadius.pill),
+                color = if (isAdded) c.primaryContainer else c.ctaBg,
+                contentColor = if (isAdded) c.onPrimaryContainer else c.ctaFg,
+                border = if (isAdded) BorderStroke(1.dp, c.mint.copy(alpha = 0.40f)) else null,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = PrismaticSize.touchMinimum)
                     .semantics { contentDescription = spoken }
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                     Text(
                         action,
                         style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

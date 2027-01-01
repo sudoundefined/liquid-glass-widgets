@@ -120,7 +120,9 @@ class MainActivity : ComponentActivity() {
 
             LiquidGlassStudioTheme(
                 appearance = uiPrefs.appearance,
-                dynamicColor = uiPrefs.dynamicColor
+                dynamicColor = uiPrefs.dynamicColor,
+                uiStyle = uiPrefs.uiStyle,
+                activeThemeKey = uiPrefs.appliedThemeKey
             ) {
                 val readyPrefs = loadedUiPrefs
                 if (readyPrefs == null) {
@@ -326,7 +328,8 @@ private fun LiquidGlassAppRoot(
         route = when (route) {
             AppRoute.SETTINGS -> settingsBackRoute
             AppRoute.WIDGET_DETAIL -> detailBackRoute
-            AppRoute.THEMES, AppRoute.WALLPAPER_STUDIO -> AppRoute.WALLPAPERS
+            AppRoute.WALLPAPER_STUDIO -> AppRoute.WALLPAPERS
+            AppRoute.WALLPAPERS -> AppRoute.THEMES
             else -> AppRoute.HOME
         }
     }
@@ -335,15 +338,16 @@ private fun LiquidGlassAppRoot(
         AppRoute.HOME,
         AppRoute.WIDGETS,
         AppRoute.STUDIO,
-        AppRoute.WALLPAPERS,
-        AppRoute.THEMES
+        AppRoute.THEMES,
+        AppRoute.SETTINGS
     )
 
     val activeNavDestination = when (route) {
         AppRoute.HOME -> MainNavDestination.HOME
         AppRoute.WIDGETS, AppRoute.WIDGET_DETAIL -> MainNavDestination.WIDGETS
         AppRoute.STUDIO -> MainNavDestination.STUDIO
-        AppRoute.WALLPAPERS, AppRoute.THEMES -> MainNavDestination.WALLPAPERS
+        AppRoute.THEMES, AppRoute.WALLPAPERS -> MainNavDestination.THEMES
+        AppRoute.SETTINGS -> MainNavDestination.SETTINGS
         else -> MainNavDestination.HOME
     }
 
@@ -652,7 +656,8 @@ private fun LiquidGlassAppRoot(
                     AppRoute.THEMES -> ThemeManagerScreen(
                         uiPrefs = uiPrefs,
                         savedPresets = savedPresets,
-                        onBack = { route = AppRoute.WALLPAPERS },
+                        onBack = { route = AppRoute.HOME },
+                        onOpenWallpapers = { navigateTo(AppRoute.WALLPAPERS) },
                         onApplyTheme = { key -> applyThemeKey(key, updateMaterialForTheme = true) },
                         onToggleFavoriteWallpaper = { key ->
                             val next = if (key in uiPrefs.favoriteWallpaperKeys) {
@@ -758,11 +763,12 @@ private fun LiquidGlassAppRoot(
                 StudioNavBar(
                     active = activeNavDestination,
                     onSelect = { dest ->
-                        route = when (dest) {
-                            MainNavDestination.HOME -> AppRoute.HOME
-                            MainNavDestination.WIDGETS -> AppRoute.WIDGETS
-                            MainNavDestination.STUDIO -> AppRoute.STUDIO
-                            MainNavDestination.WALLPAPERS -> AppRoute.WALLPAPERS
+                        when (dest) {
+                            MainNavDestination.HOME -> route = AppRoute.HOME
+                            MainNavDestination.WIDGETS -> route = AppRoute.WIDGETS
+                            MainNavDestination.STUDIO -> route = AppRoute.STUDIO
+                            MainNavDestination.THEMES -> route = AppRoute.THEMES
+                            MainNavDestination.SETTINGS -> navigateTo(AppRoute.SETTINGS)
                         }
                     }
                 )

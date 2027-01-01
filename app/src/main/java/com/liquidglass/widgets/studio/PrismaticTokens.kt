@@ -271,6 +271,147 @@ object PrismaticColors {
     )
 }
 
+/**
+ * Switchable "Timtim" direction palette derived from Glascend_Clickable_Prototype-qowo1p.html.
+ * Keeps Manrope + Roboto Flex typography; switches primary CTA to white/navy pill and blue theme accents.
+ */
+object TimtimColors {
+    val Dark = PrismaticColorPalette(
+        isDark = true,
+        background = Color(0xFF0B1220),
+        surface = Color(0xFF14223A),
+        surfaceRaised = Color(0xFF1A2C4C),
+        outline = Color(0xFF263B63),
+        outlineStrong = Color(0xFF5D76A3),
+        primary = Color(0xFF38BDF8),
+        onPrimary = Color(0xFF0B1220),
+        primaryContainer = Color(0x3338BDF8),
+        onPrimaryContainer = Color(0xFF7DD3FC),
+        onBackground = Color(0xFFF4F7FB),
+        onSurface = Color(0xFFF4F7FB),
+        onSurfaceVariant = Color(0xFFA9BDD6),
+        success = Color(0xFF34D399),
+        warning = Color(0xFFFCD34D),
+        error = Color(0xFFFCA5A5),
+        info = Color(0xFF7DD3FC),
+        widgetText = Color(0xFFF4F7FB),
+        widgetSecondary = Color(0xFFDCE8F7),
+        widgetAccent = Color(0xFF7DD3FC),
+        favoritePink = Color(0xFFFB7185),
+        bannerStart = Color(0xFF1D4ED8),
+        glassFillTop = Color(0xEB172744),
+        glassFillBottom = Color(0xCC101C33),
+        glassFillElevated = Color(0xF21A2C4C),
+        glassRimTop = Color(0x47FFFFFF),
+        glassRimMid = Color(0x18FFFFFF),
+        glassRimBottom = Color(0x4038BDF8),
+        ambientBase = Color(0xFF070D18),
+        ambientGlowA = Color(0xFF16305E),
+        ambientGlowB = Color(0xFF0E3A5E),
+        ambientGlowC = Color(0xFF2A2350),
+        glassDivider = Color(0x2833497A)
+    )
+
+    val Light = PrismaticColorPalette(
+        isDark = false,
+        background = Color(0xFFEEF3FA),
+        surface = Color(0xFFFFFFFF),
+        surfaceRaised = Color(0xFFE2ECF9),
+        outline = Color(0xFFC4D6EE),
+        outlineStrong = Color(0xFF6B85A6),
+        primary = Color(0xFF0369A1),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFD8EBFB),
+        onPrimaryContainer = Color(0xFF075985),
+        onBackground = Color(0xFF12233F),
+        onSurface = Color(0xFF12233F),
+        onSurfaceVariant = Color(0xFF47617F),
+        success = Color(0xFF047857),
+        warning = Color(0xFF92400E),
+        error = Color(0xFFB91C1C),
+        info = Color(0xFF0369A1),
+        widgetText = Color(0xFF12233F),
+        widgetSecondary = Color(0xFF334E70),
+        widgetAccent = Color(0xFF0369A1),
+        favoritePink = Color(0xFFE11D48),
+        bannerStart = Color(0xFFD8EBFB),
+        glassFillTop = Color(0xF2FFFFFF),
+        glassFillBottom = Color(0xDCF4F8FD),
+        glassFillElevated = Color(0xFAFFFFFF),
+        glassRimTop = Color(0xF0FFFFFF),
+        glassRimMid = Color(0x88FFFFFF),
+        glassRimBottom = Color(0x709BC0E8),
+        ambientBase = Color(0xFFEEF3FA),
+        ambientGlowA = Color(0xFFD2E5FB),
+        ambientGlowB = Color(0xFFD8EBFB),
+        ambientGlowC = Color(0xFFE4E0F8),
+        glassDivider = Color(0x2212233F)
+    )
+
+    val DarkCtaBg: Color = Color(0xFFFFFFFF)
+    val DarkCtaFg: Color = Color(0xFF0B1220)
+    val LightCtaBg: Color = Color(0xFF0B2A4A)
+    val LightCtaFg: Color = Color(0xFFFFFFFF)
+    val ProGradientStart: Color = Color(0xFF1D4ED8)
+    val ProGradientMid: Color = Color(0xFF7C3AED)
+    val ProGradientEnd: Color = Color(0xFFDB2777)
+
+    /** (darkAccent, lightAccent) per theme key (supports both prototype and existing keys). */
+    val themeAccents: Map<String, Pair<Color, Color>> = mapOf(
+        "midnight" to (Color(0xFF38BDF8) to Color(0xFF0369A1)),
+        "arctic" to (Color(0xFF7DD3FC) to Color(0xFF0284C7)),
+        "aurora" to (Color(0xFFA78BFA) to Color(0xFF6D28D9)),
+        "emerald" to (Color(0xFF34D399) to Color(0xFF047857)),
+        "forest" to (Color(0xFF34D399) to Color(0xFF047857)),
+        "sunset" to (Color(0xFFFB923C) to Color(0xFFC2410C)),
+        "sakura" to (Color(0xFFF9A8D4) to Color(0xFFBE185D)),
+        "obsidian" to (Color(0xFF94A3B8) to Color(0xFF334155))
+    )
+
+    fun accentForTheme(themeKey: String, dark: Boolean): Color {
+        val pair = themeAccents[themeKey.lowercase()] ?: themeAccents.getValue("midnight")
+        return if (dark) pair.first else pair.second
+    }
+
+    val DarkColorScheme: ColorScheme = darkColorScheme(
+        primary = Dark.primary,
+        onPrimary = Dark.onPrimary,
+        primaryContainer = Color(0xFF163352),
+        onPrimaryContainer = Dark.onPrimaryContainer,
+        secondary = Color(0xFFA9BDD6),
+        onSecondary = Color(0xFF0B1220),
+        tertiary = Color(0xFFA78BFA),
+        background = Dark.background,
+        onBackground = Dark.onBackground,
+        surface = Dark.surface,
+        onSurface = Dark.onSurface,
+        surfaceVariant = Dark.surfaceRaised,
+        onSurfaceVariant = Dark.onSurfaceVariant,
+        outline = Dark.outlineStrong,
+        outlineVariant = Dark.outline,
+        error = Dark.error
+    )
+
+    val LightColorScheme: ColorScheme = lightColorScheme(
+        primary = Light.primary,
+        onPrimary = Light.onPrimary,
+        primaryContainer = Light.primaryContainer,
+        onPrimaryContainer = Light.onPrimaryContainer,
+        secondary = Light.onSurfaceVariant,
+        onSecondary = Color.White,
+        tertiary = Color(0xFF6D28D9),
+        background = Light.background,
+        onBackground = Light.onBackground,
+        surface = Light.surface,
+        onSurface = Light.onSurface,
+        surfaceVariant = Light.surfaceRaised,
+        onSurfaceVariant = Light.onSurfaceVariant,
+        outline = Light.outlineStrong,
+        outlineVariant = Light.outline,
+        error = Light.error
+    )
+}
+
 object PrismaticTypography {
     fun build(
         displayFont: FontFamily = PrismaticFonts.Display,

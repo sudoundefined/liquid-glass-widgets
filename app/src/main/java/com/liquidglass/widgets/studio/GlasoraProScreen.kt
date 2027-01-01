@@ -1,6 +1,8 @@
 package com.liquidglass.widgets.studio
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +69,31 @@ fun GlasoraProScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                val heroShape = RoundedCornerShape(PrismaticRadius.hero)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(heroShape)
+                        .background(Brush.linearGradient(listOf(c.proGradientStart, c.proGradientMid, c.proGradientEnd)))
+                        .border(1.dp, Color.White.copy(alpha = 0.32f), heroShape)
+                        .padding(PrismaticSpace.xl),
+                    verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)
+                ) {
+                    Text(
+                        text = "Every theme. Every material.",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Clear price and trial terms will be shown here once Play Billing is connected. Nothing is charged in this build.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.92f)
+                    )
+                }
+            }
+
             item {
                 StudioCard {
                     Row(

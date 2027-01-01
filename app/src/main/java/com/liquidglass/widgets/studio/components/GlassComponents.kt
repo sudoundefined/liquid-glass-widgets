@@ -38,8 +38,8 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.liquidglass.widgets.BuildConfig
+import com.liquidglass.widgets.core.data.AppAppearance
 import com.liquidglass.widgets.core.glass.GlassMaterial
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.studio.LocalStudioColors
@@ -111,7 +112,8 @@ enum class MainNavDestination(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
     WIDGETS("Widgets", Icons.Rounded.GridView),
     STUDIO("Studio", Icons.Rounded.AutoAwesome),
-    WALLPAPERS("Wallpapers", Icons.Rounded.Wallpaper)
+    THEMES("Themes", Icons.Rounded.Palette),
+    SETTINGS("Settings", Icons.Rounded.Settings)
 }
 
 // Coalesce concurrent misses from tiles. Only the generator retains an LRU.
@@ -456,7 +458,7 @@ fun StudioNavBar(
                 .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.xs, Alignment.CenterVertically)
         ) {
-            MainNavDestination.entries.chunked(if (paired) 2 else 4).forEach { destinations ->
+            MainNavDestination.entries.chunked(if (paired) 3 else 5).forEach { destinations ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(PrismaticSpace.xs),
@@ -487,7 +489,7 @@ fun StudioNavBar(
                                 .background(pillBg)
                                 .border(1.dp, pillBorder, pillShape)
                                 .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(dest) })
-                                .padding(horizontal = 4.dp, vertical = 5.dp),
+                                .padding(horizontal = 2.dp, vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -495,7 +497,7 @@ fun StudioNavBar(
                                 imageVector = dest.icon,
                                 contentDescription = null,
                                 tint = fg,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
@@ -505,6 +507,7 @@ fun StudioNavBar(
                                 color = fg,
                                 textAlign = TextAlign.Center,
                                 maxLines = if (scale >= 1.3f) 2 else 1,
+                                softWrap = scale >= 1.3f,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -580,7 +583,7 @@ fun StudioPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     minHeight: Dp = PrismaticSize.buttonHeight,
-    cornerRadius: Dp = PrismaticRadius.control,
+    cornerRadius: Dp = PrismaticRadius.pill,
     contentPadding: PaddingValues = PaddingValues(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.md),
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
@@ -596,8 +599,8 @@ fun StudioPrimaryButton(
         enabled = enabled,
         shape = RoundedCornerShape(cornerRadius),
         colors = ButtonDefaults.buttonColors(
-            containerColor = c.mint,
-            contentColor = c.onMint,
+            containerColor = c.ctaBg,
+            contentColor = c.ctaFg,
             disabledContainerColor = c.surfaceElevated.copy(alpha = 0.6f),
             disabledContentColor = c.sub.copy(alpha = 0.6f)
         ),
@@ -1310,4 +1313,96 @@ fun MotionCarouselControls(
             )
         }
     }
+}
+
+/**
+ * Compact Dark | Light segmented quick toggle matching the Timtim prototype header.
+ */
+@Composable
+fun StudioQuickModeToggle(
+    appearance: AppAppearance,
+    onSelect: (AppAppearance) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val selectedIdx = if (c.isDark) 0 else 1
+    StudioSegmentedControl(
+        options = listOf("Dark", "Light"),
+        selectedIndex = selectedIdx,
+        onSelect = { idx -> onSelect(if (idx == 0) AppAppearance.DARK else AppAppearance.LIGHT) },
+        modifier = modifier
+    )
+}
+
+/**
+ * Gradient Glascend Pro banner matching the prototype. Strictly preview-only — zero fabricated pricing or billing flow.
+ */
+@Composable
+fun StudioProBanner(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(PrismaticRadius.card)
+    val gradient = Brush.linearGradient(
+        colors = listOf(c.proGradientStart, c.proGradientMid, c.proGradientEnd)
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(gradient)
+            .border(1.dp, Color.White.copy(alpha = 0.32f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.md),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Glascend Pro",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Text(
+            text = "Preview upcoming materials, themes and builder expansions — no charges.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.92f)
+        )
+    }
+}
+
+/**
+ * Size pill badge ("4×2", "4×1", "2×2") displayed beside widget titles in Library and My Widgets.
+ */
+@Composable
+fun StudioSizeTag(
+    sizeLabel: String,
+    modifier: Modifier = Modifier
+) {
+    val c = LocalStudioColors.current
+    val shape = RoundedCornerShape(PrismaticRadius.pill)
+    Text(
+        text = sizeLabel.replace('x', '×'),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = c.onPrimaryContainer,
+        maxLines = 1,
+        modifier = modifier
+            .clip(shape)
+            .background(c.primaryContainer)
+            .border(1.dp, c.mint.copy(alpha = 0.55f), shape)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }

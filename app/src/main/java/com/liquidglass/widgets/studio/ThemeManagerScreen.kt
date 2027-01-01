@@ -26,6 +26,7 @@ import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
 import com.liquidglass.widgets.studio.components.SectionHeaderRow
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioEmptyState
+import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioHeader
 
 @Composable
@@ -40,16 +41,17 @@ fun ThemeManagerScreen(
     onRenamePreset: (SavedGlassPreset) -> Unit,
     onDuplicatePreset: (SavedGlassPreset) -> Unit,
     onSharePreset: (SavedGlassPreset) -> Unit,
-    onDeletePreset: (SavedGlassPreset) -> Unit
+    onDeletePreset: (SavedGlassPreset) -> Unit,
+    onOpenWallpapers: () -> Unit = onBack
 ) {
     val c = LocalStudioColors.current
     val pairedThemes = remember { ProceduralWallpaperGenerator.presets.chunked(2) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
-            title = "Theme presets",
+            title = "Themes",
             subtitle = "Coordinated materials & wallpapers.",
-            showBack = true,
+            showBack = false,
             onBack = onBack
         )
 
@@ -64,7 +66,7 @@ fun ThemeManagerScreen(
         ) {
             item {
                 SectionHeaderRow(
-                    title = "Curated themes",
+                    title = "Built-in themes",
                     trailing = "${ProceduralWallpaperGenerator.presets.size}"
                 )
             }
@@ -78,8 +80,8 @@ fun ThemeManagerScreen(
                         WallpaperCollectionCard(
                             preset = preset,
                             isSelected = uiPrefs.appliedThemeKey == preset.collectionKey,
-                            badgeLabel = "Active",
-                            actionLabel = "Use",
+                            badgeLabel = "Applied",
+                            actionLabel = "Apply",
                             isFavorite = preset.collectionKey in uiPrefs.favoriteWallpaperKeys,
                             onSelect = { onApplyTheme(preset.collectionKey) },
                             onToggleFav = { onToggleFavoriteWallpaper(preset.collectionKey) },
@@ -91,6 +93,14 @@ fun ThemeManagerScreen(
                         Spacer(Modifier.weight(1f))
                     }
                 }
+            }
+
+            item {
+                StudioGhostButton(
+                    text = "Open wallpaper editor",
+                    onClick = onOpenWallpapers,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             item {

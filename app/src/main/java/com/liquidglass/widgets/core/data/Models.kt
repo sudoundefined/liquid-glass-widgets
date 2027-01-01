@@ -21,6 +21,17 @@ enum class AppAppearance(val label: String) {
 }
 
 @Serializable
+enum class StudioUiStyle(val key: String, val label: String) {
+    PRISMATIC("PRISMATIC", "Prismatic"),
+    TIMTIM("TIMTIM", "Timtim");
+
+    companion object {
+        fun fromKey(key: String?): StudioUiStyle =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: PRISMATIC
+    }
+}
+
+@Serializable
 data class StudioUiPrefs(
     val onboardingDone: Boolean = false,
     val appearance: AppAppearance = AppAppearance.SYSTEM,
@@ -37,7 +48,8 @@ data class StudioUiPrefs(
     val favoriteWidgetIds: Set<String> = emptySet(),
     val addedWidgetIds: Set<String> = emptySet(),
     val favoriteWallpaperKeys: Set<String> = emptySet(),
-    val permissionsBannerDismissed: Boolean = false
+    val permissionsBannerDismissed: Boolean = false,
+    val uiStyle: String = StudioUiStyle.PRISMATIC.key
 )
 
 @Serializable

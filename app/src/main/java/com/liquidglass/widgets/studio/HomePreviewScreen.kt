@@ -81,7 +81,8 @@ import com.liquidglass.widgets.studio.components.StudioCard
 import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
-import com.liquidglass.widgets.studio.components.StudioSegmentedControl
+import com.liquidglass.widgets.studio.components.StudioProBanner
+import com.liquidglass.widgets.studio.components.StudioQuickModeToggle
 import com.liquidglass.widgets.studio.components.StudioToolTile
 import com.liquidglass.widgets.studio.components.WidgetLibraryMiniPreview
 import com.liquidglass.widgets.studio.components.glassFillBrush
@@ -170,6 +171,13 @@ fun HomePreviewScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.lg)
         ) {
+            item(key = "quickMode") {
+                StudioQuickModeToggle(
+                    appearance = uiPrefs.appearance,
+                    onSelect = onUpdateAppearance
+                )
+            }
+
             // Featured glass hero carousel (flush stage inside glass frame)
             item(key = "hero") {
                 StudioCard(
@@ -322,14 +330,6 @@ fun HomePreviewScreen(
                         }
                         StudioChip(label = "Edit", selected = false, onClick = onOpenStudio)
                     }
-                    StudioSegmentedControl(
-                        options = AppAppearance.entries.map { it.label },
-                        selected = uiPrefs.appearance.label,
-                        onSelect = { label ->
-                            val picked = AppAppearance.entries.firstOrNull { it.label == label } ?: AppAppearance.SYSTEM
-                            onUpdateAppearance(picked)
-                        }
-                    )
                 }
             }
 
@@ -401,6 +401,11 @@ fun HomePreviewScreen(
                         item { StudioActionPill(Icons.Rounded.WorkspacePremium, com.liquidglass.widgets.core.GlasoraBrand.PRO_NAME, onOpenPro) }
                     }
                 }
+            }
+
+            // Gradient Pro preview banner (honest preview — zero billing/charges)
+            item(key = "proBanner") {
+                StudioProBanner(onClick = onOpenPro)
             }
 
             // Recommended widgets

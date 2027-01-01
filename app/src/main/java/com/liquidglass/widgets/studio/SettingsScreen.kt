@@ -77,6 +77,7 @@ import com.liquidglass.widgets.core.data.GeoCity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.LiquidGlassBackupPayload
 import com.liquidglass.widgets.core.data.StudioUiPrefs
+import com.liquidglass.widgets.core.data.StudioUiStyle
 import com.liquidglass.widgets.core.data.SyncWorkers
 import com.liquidglass.widgets.core.data.SystemStatsProvider
 import com.liquidglass.widgets.core.data.UnitsConfig
@@ -88,6 +89,7 @@ import com.liquidglass.widgets.studio.components.StudioChip
 import com.liquidglass.widgets.studio.components.StudioGhostButton
 import com.liquidglass.widgets.studio.components.StudioHeader
 import com.liquidglass.widgets.studio.components.StudioPrimaryButton
+import com.liquidglass.widgets.studio.components.StudioQuickModeToggle
 import com.liquidglass.widgets.studio.components.StudioSegmentedControl
 import com.liquidglass.widgets.studio.components.StudioSwitchRow
 import com.liquidglass.widgets.studio.components.glassFillBrush
@@ -177,8 +179,8 @@ fun SettingsScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
             title = "Settings",
-            subtitle = "Appearance, widgets & preferences.",
-            showBack = true,
+            subtitle = "Permissions, appearance and more.",
+            showBack = false,
             onBack = onBack
         )
 
@@ -187,6 +189,12 @@ fun SettingsScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "quickMode") {
+                StudioQuickModeToggle(
+                    appearance = uiPrefs.appearance,
+                    onSelect = { next -> onRecordAppearanceChange(next, uiPrefs.dynamicColor) }
+                )
+            }
             item { SettingsHeading("Everyday settings") }
             item(key = "permissions") {
                 SettingsAccordionGroup(
@@ -202,13 +210,23 @@ fun SettingsScreen(
 
             // 1. Appearance
             item {
+                val styleLabel = StudioUiStyle.fromKey(uiPrefs.uiStyle).label
                 SettingsAccordionGroup(
                     title = "Appearance",
-                    subtitle = "${uiPrefs.appearance.label} · ${if (uiPrefs.dynamicColor) "Dynamic" else "Fixed"} · ${glassConfig.glassMaterial.label}",
+                    subtitle = "$styleLabel · ${uiPrefs.appearance.label} · ${if (uiPrefs.dynamicColor) "Dynamic" else "Fixed"}",
                     icon = Icons.Rounded.AutoAwesome,
                     expanded = "Appearance" == openGroup,
                     onToggle = { toggleGroup("Appearance") }
                 ) {
+                    SettingsFieldLabel("App style")
+                    StudioSegmentedControl(
+                        options = StudioUiStyle.entries.map { it.label },
+                        selected = styleLabel,
+                        onSelect = { chosen ->
+                            val nextStyle = StudioUiStyle.entries.firstOrNull { it.label == chosen } ?: StudioUiStyle.PRISMATIC
+                            onUpdatePrefs(uiPrefs.copy(uiStyle = nextStyle.key))
+                        }
+                    )
                     SettingsFieldLabel("App theme")
                     StudioSegmentedControl(
                         options = AppAppearance.entries.map { it.label },

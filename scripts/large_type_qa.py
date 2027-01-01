@@ -51,7 +51,8 @@ def run(out, test_apk):
     try:
         set_scale("2.0")
         launch()
-        locate("Wallpapers")
+        locate("Themes")
+        locate("Settings")
         (out / "large_home.png").write_bytes(capture_foreground())
         tap("Widgets")
         locate("Widget Library")
