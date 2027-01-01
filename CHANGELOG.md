@@ -1,6 +1,13 @@
 # Glascend — Changelog
 
-## 1.4.4-hotfix.2 · code 18 · source candidate
+## 1.4.4-hotfix.3 · code 19 · source candidate
+
+- Verify all three emulator journeys against one signed APK and one source commit. Add a 16 KB option for API 35.
+- Keep permission denial feedback with the affected control and leave navigation reachable. Make large-text navigation responsive.
+- Resolve preview inputs from one DataStore snapshot. Record host timing and label constraints by provider and size.
+- Add a fresh 2× font check and a read-only hardware review script. See [QA instructions](QUICK_SETUP_QA.md).
+
+## 1.4.4-hotfix.2 · code 18 · PRs #27 and #28
 
 - Reserve space for the measured navigation dock, keep Home permission text readable and simplify the final setup screen.
 - Use Android plurals for city and widget counts. Pair start and end padding in Flip Clock and Quick Toggles.

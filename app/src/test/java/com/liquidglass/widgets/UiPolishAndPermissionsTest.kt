@@ -7,6 +7,7 @@ import com.liquidglass.widgets.studio.PrismaticColors
 import com.liquidglass.widgets.studio.PrismaticTypography
 import com.liquidglass.widgets.studio.missingCoreRuntimeAccess
 import com.liquidglass.widgets.studio.runtimeAccessList
+import com.liquidglass.widgets.studio.requestableAccess
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,5 +65,21 @@ class UiPolishAndPermissionsTest {
         assertTrue(Access.ACTIVITY in list)
         assertTrue(Access.BLUETOOTH in list)
         assertTrue(list.none { it.permission?.contains("FINE_LOCATION") == true })
+    }
+
+    @Test
+    fun partialGrantOnlyRequestsEligibleActivity() {
+        val both = missingCoreRuntimeAccess(emptySet(), hasStepSensor = true)
+        val location = requireNotNull(Access.LOCATION.permission)
+        assertEquals(listOf(Access.ACTIVITY), requestableAccess(both, setOf(Access.LOCATION), emptySet()))
+        assertEquals(listOf(Access.ACTIVITY), requestableAccess(both, emptySet(), setOf(location)))
+        assertEquals(listOf(Access.LOCATION), requestableAccess(both, setOf(Access.ACTIVITY), emptySet()))
+        assertTrue(requestableAccess(both, setOf(Access.ACTIVITY), setOf(location)).isEmpty())
+    }
+
+    @Test
+    fun unavailableSensorOrSpecialAccessCannotBecomeRuntimePrompt() {
+        val items = missingCoreRuntimeAccess(emptySet(), false) + listOf(Access.DND, Access.WRITE, Access.USAGE)
+        assertEquals(listOf(Access.LOCATION), requestableAccess(items + items, emptySet(), emptyList()))
     }
 }

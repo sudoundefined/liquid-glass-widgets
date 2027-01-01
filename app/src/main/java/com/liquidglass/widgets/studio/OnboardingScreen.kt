@@ -91,12 +91,15 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     onPinFirstWidget: (Class<*>, String) -> Unit,
     modifier: Modifier = Modifier,
-    onMessage: (String) -> Unit = {}
+    onMessage: (String) -> Unit = {},
+    feedback: @Composable () -> Unit = {}
 ) {
     val c = LocalStudioColors.current
     val totalSteps = 4
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val access = rememberAccessControls(prefs, onMessage)
+    // Permission rows announce their own state. Keep transient feedback off the navigation controls.
+    val access = rememberAccessControls(prefs, onMessage, showDenialMessage = false)
+    val largeType = LocalDensity.current.fontScale >= 1.3f
     fun back() { if (step > 0) step-- }
     BackHandler(enabled = step > 0) { back() }
     val activeWall = remember(glassConfig.proceduralWallpaperId) {
@@ -199,6 +202,8 @@ fun OnboardingScreen(
             }
         }
 
+        feedback()
+
         // Translucent glass footer bar
         Column(
             modifier = Modifier
@@ -223,10 +228,10 @@ fun OnboardingScreen(
                         text = "Back",
                         minHeight = PrismaticSize.buttonHeight,
                         cornerRadius = PrismaticRadius.pill,
-                        leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        leadingIcon = if (largeType) null else Icons.AutoMirrored.Rounded.ArrowBack,
                         onClick = { back() },
-                        contentPadding = PaddingValues(horizontal = PrismaticSpace.lg),
-                        modifier = Modifier.widthIn(min = 96.dp)
+                        contentPadding = PaddingValues(horizontal = if (largeType) PrismaticSpace.sm else PrismaticSpace.lg),
+                        modifier = Modifier.widthIn(min = if (largeType) 64.dp else 96.dp)
                     )
                 }
                 StudioPrimaryButton(
@@ -237,7 +242,11 @@ fun OnboardingScreen(
                     },
                     minHeight = PrismaticSize.buttonHeight,
                     cornerRadius = PrismaticRadius.pill,
-                    trailingIcon = if (step < totalSteps - 1) Icons.AutoMirrored.Rounded.ArrowForward else null,
+                    contentPadding = PaddingValues(
+                        horizontal = if (largeType) PrismaticSpace.sm else PrismaticSpace.lg,
+                        vertical = PrismaticSpace.md
+                    ),
+                    trailingIcon = if (!largeType && step < totalSteps - 1) Icons.AutoMirrored.Rounded.ArrowForward else null,
                     onClick = {
                         if (step < totalSteps - 1) step += 1 else onFinish()
                     },
@@ -258,7 +267,7 @@ private fun PermissionsStep(
     val bluetooth = remember(pm) { pm.hasBluetoothHardware() }
     val runtimeList = remember(stepSensor, bluetooth) { runtimeAccessList(stepSensor, bluetooth) }
     val missingRuntime = missingCoreRuntimeAccess(controls.granted, stepSensor)
-    val askable = missingRuntime.filter { it.permission?.let { name -> name !in controls.settingsOnly } == true }
+    val askable = requestableAccess(missingRuntime, controls.granted, controls.settingsOnly)
     var showSpecial by rememberSaveable { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
@@ -285,6 +294,12 @@ private fun PermissionsStep(
         if (Access.LOCATION in missingRuntime) {
             Text(
                 "Weather sends approximate coordinates to Open-Meteo for forecasts. You can choose a city instead.",
+                style = MaterialTheme.typography.bodyMedium, color = c.sub
+            )
+        }
+        if (Access.ACTIVITY in askable) {
+            Text(
+                "Physical activity lets the Steps widget read your phone’s step counter.",
                 style = MaterialTheme.typography.bodyMedium, color = c.sub
             )
         }

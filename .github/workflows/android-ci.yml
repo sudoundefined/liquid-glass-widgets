@@ -13,6 +13,10 @@ on:
         required: false
         default: false
         type: boolean
+      runtime_16k:
+        description: "Run API 35 with a 16 KB Google APIs image and verify PAGE_SIZE. APIs 34 and 36 stay standard."
+        type: boolean
+        default: false
       permission_journey:
         description: "Fresh disposable emulator only. Deny approximate location on 34, grant then revoke on 35/36."
         required: false
@@ -51,10 +55,16 @@ jobs:
           BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
           BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
           RUN_EMULATOR: ${{ inputs.run_emulator }}
+          PERMISSIONS_TEST: ${{ inputs.permission_journey }}
+          PAGES_TEST: ${{ inputs.runtime_16k }}
         shell: bash
         run: |
           set -euo pipefail
           python3 -m unittest discover -s scripts/tests -v
+          if [[ "$RUN_EMULATOR" != true && ( "$PERMISSIONS_TEST" == true || "$PAGES_TEST" == true ) ]]; then
+            echo "Enable run_emulator for the selected runtime checks."
+            exit 1
+          fi
           if [[ -n "$BASELINE_RUN_ID" || -n "$BASELINE_SHA256" ]]; then
             [[ "$RUN_EMULATOR" == true && "$BASELINE_RUN_ID" =~ ^[0-9]+$ && "$BASELINE_SHA256" =~ ^[a-fA-F0-9]{64}$ ]] || {
               echo "Historical upgrade requires emulator matrix, numeric run ID and SHA-256."
@@ -509,13 +519,14 @@ jobs:
       - name: Run Android API ${{ matrix.api_level }} Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          REQUIRE_16K_RUNTIME: ${{ inputs.runtime_16k && matrix.api_level == 35 && '1' || '0' }}
           QA_PERMISSION_JOURNEY: ${{ inputs.permission_journey }}
           QA_BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
           QA_BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
           QA_CERT_SHA256: ${{ inputs.baseline_run_id != '' && secrets.QA_CERT_SHA256 || '' }}
         with:
           api-level: ${{ matrix.api_level }}
-          target: google_apis
+          target: ${{ inputs.runtime_16k && matrix.api_level == 35 && 'google_apis_ps16k' || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
           disk-size: 4G
