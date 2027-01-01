@@ -76,11 +76,13 @@ def handle_prompt(adb, allow):
             if target:
                 package, x, y = target
                 windows = adb("shell", "dumpsys", "window").decode(errors="replace")
-                focus = [line for line in windows.splitlines() if "mCurrentFocus=" in line]
-                if len(focus) != 1 or package + "/" not in focus[0]:
-                    raise RuntimeError("Permission controller lost focus")
-                adb("shell", "input", "tap", x, y)
-                return
+                focus = [line.strip() for line in windows.splitlines() if "mCurrentFocus=" in line]
+                active = list(dict.fromkeys(line for line in focus if not line.endswith("=null")))
+                if active:
+                    if len(active) != 1 or package + "/" not in active[0]:
+                        raise RuntimeError(f"Permission controller lost focus: {focus!r}")
+                    adb("shell", "input", "tap", x, y)
+                    return
         time.sleep(0.5)
     raise RuntimeError("No unambiguous Glascend location dialog. No system action taken.")
 
