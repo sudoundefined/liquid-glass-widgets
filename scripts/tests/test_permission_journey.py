@@ -55,6 +55,25 @@ class PermissionJourneyTests(unittest.TestCase):
             journey.handle_prompt(adb, False)
         self.assertEqual(adb.call_count, 2)
 
+    def test_multi_display_null_and_duplicate_focus_handled(self):
+        dumpsys = f"mCurrentFocus=null\n{FOCUS}\n{FOCUS}\n".encode()
+        adb = Mock(side_effect=[XML.encode(), dumpsys, b""])
+        journey.handle_prompt(adb, False)
+        adb.assert_any_call("shell", "input", "tap", "150", "300")
+
+    def test_ambiguous_non_null_focus_aborts_before_tap(self):
+        dumpsys = f"{FOCUS}\nmCurrentFocus=Window{{999 u0 com.android.systemui/.Dialog}}\n".encode()
+        adb = Mock(side_effect=[XML.encode(), dumpsys])
+        with self.assertRaises(RuntimeError):
+            journey.handle_prompt(adb, False)
+        self.assertEqual(adb.call_count, 2)
+
+    def test_transient_null_focus_retries_before_tap(self):
+        adb = Mock(side_effect=[XML.encode(), b"mCurrentFocus=null", XML.encode(), FOCUS.encode(), b""])
+        with patch.object(journey.time, "sleep"):
+            journey.handle_prompt(adb, False)
+        adb.assert_any_call("shell", "input", "tap", "150", "300")
+
     def test_missing_never_requested_permission_needs_evidence(self):
         dump = f"Package [{journey.APP}]\nrequested permissions:\n android.permission.ACCESS_COARSE_LOCATION\nUser 0: installed=true"
         journey.assert_permissions(Mock(return_value=dump.encode()), False)
