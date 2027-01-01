@@ -1325,11 +1325,11 @@ fun StudioQuickModeToggle(
     modifier: Modifier = Modifier
 ) {
     val c = LocalStudioColors.current
-    val selectedIdx = if (c.isDark) 0 else 1
+    val selected = if (c.isDark) "Dark" else "Light"
     StudioSegmentedControl(
         options = listOf("Dark", "Light"),
-        selectedIndex = selectedIdx,
-        onSelect = { idx -> onSelect(if (idx == 0) AppAppearance.DARK else AppAppearance.LIGHT) },
+        selected = selected,
+        onSelect = { label -> onSelect(if (label == "Dark") AppAppearance.DARK else AppAppearance.LIGHT) },
         modifier = modifier
     )
 }
