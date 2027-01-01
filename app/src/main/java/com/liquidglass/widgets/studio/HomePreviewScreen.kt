@@ -166,7 +166,7 @@ fun HomePreviewScreen(
             contentPadding = PaddingValues(
                 start = PrismaticSize.screenPadding,
                 end = PrismaticSize.screenPadding,
-                bottom = 112.dp
+                bottom = PrismaticSpace.md
             ),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.lg)
         ) {
@@ -276,8 +276,12 @@ fun HomePreviewScreen(
                 item(key = "permissionsBanner") {
                     StudioBannerCard(
                         icon = Icons.Rounded.Shield,
-                        title = "Enable smart widgets",
-                        subtitle = missingCore.joinToString(" & ") { it.title.lowercase() }.replaceFirstChar { it.uppercase() } + " access is optional.",
+                        title = "Widget access",
+                        subtitle = when {
+                            missingCore.size > 1 -> "Use local weather and count steps with optional access."
+                            Access.LOCATION in missingCore -> "Use your approximate location for weather."
+                            else -> "Allow physical activity to count steps."
+                        },
                         buttonLabel = "Review",
                         onButtonClick = onOpenPermissions,
                         onDismiss = onDismissPermissionsBanner

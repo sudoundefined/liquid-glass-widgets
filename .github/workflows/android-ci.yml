@@ -13,6 +13,11 @@ on:
         required: false
         default: false
         type: boolean
+      permission_journey:
+        description: "Fresh disposable emulator only. Deny approximate location on 34, grant then revoke on 35/36."
+        required: false
+        type: boolean
+        default: false
       baseline_run_id:
         description: "Optional older QA CI run ID (same repository, stable signer)"
         required: false
@@ -466,6 +471,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Require a fresh emulator for the optional permission journey
+        if: inputs.permission_journey && inputs.baseline_run_id != ''
+        run: |
+          echo "Run the permission journey separately from upgrades."
+          exit 1
+
       - name: Enable KVM group permissions
         run: |
           if [ -e /dev/kvm ]; then
@@ -498,6 +509,7 @@ jobs:
       - name: Run Android API ${{ matrix.api_level }} Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          QA_PERMISSION_JOURNEY: ${{ inputs.permission_journey }}
           QA_BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
           QA_BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
           QA_CERT_SHA256: ${{ inputs.baseline_run_id != '' && secrets.QA_CERT_SHA256 || '' }}

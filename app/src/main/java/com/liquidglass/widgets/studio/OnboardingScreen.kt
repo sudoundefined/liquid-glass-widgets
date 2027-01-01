@@ -123,7 +123,7 @@ fun OnboardingScreen(
                 style = MaterialTheme.typography.labelMedium,
                 color = c.sub
             )
-            Box(
+            if (step < totalSteps - 1) Box(
                 modifier = Modifier
                     .heightIn(min = PrismaticSize.touchMinimum)
                     .clip(RoundedCornerShape(PrismaticRadius.pill))
@@ -132,7 +132,7 @@ fun OnboardingScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (step == totalSteps - 1) "Finish" else "Skip setup",
+                    text = "Skip setup",
                     style = MaterialTheme.typography.labelLarge,
                     color = c.mint
                 )
@@ -192,7 +192,7 @@ fun OnboardingScreen(
                         )
                         1 -> PermissionsStep(controls = access)
                         2 -> QuickFirstWidgetStep(glassConfig, activeWall.collectionKey, onPinFirstWidget)
-                        3 -> ReadyStep(glassConfig, activeWall.collectionKey, uiPrefs, access.granted.size)
+                        3 -> ReadyStep(glassConfig, activeWall.collectionKey, uiPrefs)
                     }
                     Spacer(Modifier.height(PrismaticSpace.md))
                 }
@@ -400,7 +400,7 @@ private fun QuickFirstWidgetStep(
             color = c.ink
         )
         Text(
-            text = "Tap Add to confirm placement on your home screen, or Continue to pick later.",
+            text = "Choose Add to place a widget, or Continue to decide later. Previews use sample data.",
             style = MaterialTheme.typography.bodyMedium,
             color = c.sub
         )
@@ -424,6 +424,7 @@ private fun QuickFirstWidgetStep(
                     Column(modifier = Modifier.weight(1f).padding(end = PrismaticSpace.md)) {
                         Text(
                             entry.title,
+                            modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.titleSmall,
                             color = c.ink,
                             maxLines = 2,
@@ -431,7 +432,7 @@ private fun QuickFirstWidgetStep(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "${entry.sizeLabel} · ${entry.permissionNote}",
+                            entry.sizeLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = c.sub,
                             maxLines = 2,
@@ -545,8 +546,7 @@ private fun GlassMaterialsStep(
 private fun ReadyStep(
     glassConfig: GlassStyleConfig,
     wallKey: String,
-    uiPrefs: StudioUiPrefs,
-    grantedPermissionCount: Int
+    uiPrefs: StudioUiPrefs
 ) {
     val c = LocalStudioColors.current
     HeroWidgetCluster(wallKey, glassConfig)
@@ -569,7 +569,7 @@ private fun ReadyStep(
     ) {
         Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = c.mint, modifier = Modifier.size(16.dp))
         Text(
-            text = "${uiPrefs.appearance.label} · ${glassConfig.glassMaterial.label} · $grantedPermissionCount granted",
+            text = "${uiPrefs.appearance.label} · ${glassConfig.glassMaterial.label}",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
             color = c.ink,

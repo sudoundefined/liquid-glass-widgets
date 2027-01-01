@@ -1,6 +1,28 @@
 # Glascend — Changelog
 
-## `v1.4.3-hotfix.2` — Quick setup and accessibility (source candidate)
+## 1.4.4-hotfix.2 · code 18 · source candidate
+
+- Reserve space for the measured navigation dock, keep Home permission text readable and simplify the final setup screen.
+- Use Android plurals for city and widget counts. Pair start and end padding in Flip Clock and Quick Toggles.
+- Add an opt-in Android location dialog journey on disposable fresh CI emulators. Retain separate skip and historical upgrade checks.
+
+## 1.4.4-hotfix.1 · code 17 · PR #26
+
+- Balanced material rows, selected-style starter previews, sensor-aware access, separate Bluetooth and six additional setup screenshots.
+
+## 1.4.4 · code 16 · PR #25
+
+- Added four-step onboarding, a permissions reminder and a floating glass dock.
+
+## 1.4.3-hotfix.4 · code 15 · PR #24
+
+- Unified in-app native previews and launcher layouts. Updated clock metadata and stack hands.
+
+## 1.4.3-hotfix.3 · code 14 · PR #23
+
+- Aligned native launcher widgets with gallery styling.
+
+## `v1.4.3-hotfix.2` — Quick setup and accessibility (historical)
 
 - Keep one three-step setup with optional placement, skip and Back. Preserve saved appearance and wallpaper choices.
 - Announce progress and selected controls, provide gauge labels, enlarge library actions and support single-column browsing.

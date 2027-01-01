@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.liquidglass.widgets.core.data.SavedGlassPreset
 import com.liquidglass.widgets.core.data.StudioUiPrefs
 import com.liquidglass.widgets.core.glass.ProceduralWallpaperGenerator
@@ -59,7 +58,7 @@ fun ThemeManagerScreen(
             contentPadding = PaddingValues(
                 start = PrismaticSize.screenPadding,
                 end = PrismaticSize.screenPadding,
-                bottom = 112.dp
+                bottom = PrismaticSpace.md
             ),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {

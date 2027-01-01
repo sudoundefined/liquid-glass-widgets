@@ -114,6 +114,8 @@
     <string name="widget_ui_task_done">%1$s, completed. Tap to reopen.</string>
     <string name="widget_ui_task_pending">%1$s, pending. Tap to complete.</string>
     <string name="widget_ui_next_alarm">Next alarm, %1$s</string>
-    <string name="widget_ui_city_count">%1$d cities</string>
-    <string name="widget_ui_city_single">1 city</string>
+    <plurals name="widget_ui_city_count">
+        <item quantity="one">%1$d city</item>
+        <item quantity="other">%1$d cities</item>
+    </plurals>
 </resources>

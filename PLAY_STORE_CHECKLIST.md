@@ -1,9 +1,9 @@
-# Glascend `v1.4.3` — Google Play Store Launch Checklist
+# Glascend — Google Play Store launch checklist
 
-> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
+> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1) (code 17, `15a1f09`) passed fresh and 16 → 17 upgrade matrices on Android 14–16. **Source candidate** `1.4.4-hotfix.2` (code 18) needs Android validation. See [current QA instructions](QUICK_SETUP_QA.md). Earlier release sections are historical.
 
 **Working Brand:** Glascend (`Glascend: Glass Widgets`) — **pending owner approval & trademark clearance**
-**Package ID:** `com.liquidglass.widgets` · **Candidate Version:** `1.4.3` (code 11, source only) · **Target SDK:** `36` (Android 16) · **Previous v1.4.2 16 KB ZIP/ELF:** **PASS ([CI #52737577687](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52737577687))**; runtime 16 KB pending
+**Package ID** `com.liquidglass.widgets` · **Target SDK** 36 · **Code 17** ZIP and ELF alignment passed. The emulator runs used 4096-byte pages. A 16 KB runtime check is still pending.
 
 ---
 
