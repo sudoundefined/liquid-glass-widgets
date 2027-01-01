@@ -48,8 +48,19 @@ fi
 bash scripts/emulator_smoke.sh "$APK" "$OUT" auto 35
 # A historical install may already have completed onboarding. Never reset its state.
 if [[ -z "${QA_BASELINE_RUN_ID:-}" ]]; then
-  if python3 scripts/hotfix_setup_smoke.py --screenshots "$OUT" 2>&1 | tee "$OUT/quick-setup.log"; then
+  setup_args=(--screenshots "$OUT")
+  if [[ "${QA_PERMISSION_JOURNEY:-false}" == true ]]; then
+    setup_args+=(--permission-journey)
+  fi
+  if python3 scripts/hotfix_setup_smoke.py "${setup_args[@]}" 2>&1 | tee "$OUT/quick-setup.log"; then
     echo "- Quick setup interaction and persistence: **PASS**" >> /tmp/emu-summary.md
+    if [[ "${QA_PERMISSION_JOURNEY:-false}" == true ]]; then
+      grep -Fq "LOCATION_DIALOG=PASS API=$DEVICE_API " "$OUT/quick-setup.log"
+      if [[ "$DEVICE_API" != 34 ]]; then
+        grep -Fq "LOCATION_REVOKE=PASS API=$DEVICE_API " "$OUT/quick-setup.log"
+      fi
+      echo "- Location dialog and Settings return: **PASS** (API $DEVICE_API)" >> /tmp/emu-summary.md
+    fi
   else
     {
       echo "- Quick setup interaction and persistence: **FAIL**"

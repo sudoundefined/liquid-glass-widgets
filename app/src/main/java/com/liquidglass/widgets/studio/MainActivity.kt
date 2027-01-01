@@ -20,6 +20,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -38,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -345,14 +348,16 @@ private fun LiquidGlassAppRoot(
     }
 
     AmbientGlassBackdrop {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .imePadding()
                 .navigationBarsPadding()
         ) {
-            val reducedMotion = rememberReducedMotion()
+            // The dock takes its measured height, including scaled labels. Clip the page during transitions.
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                val reducedMotion = rememberReducedMotion()
                 AnimatedContent(
                     targetState = route,
                     transitionSpec = {
@@ -739,32 +744,27 @@ private fun LiquidGlassAppRoot(
                         onOpenImportModal = { modalState = PresetModalState.Import },
                         onToast = ::showMessage
                     )
+                    }
                 }
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = PrismaticSpace.md)
+                )
+            }
+            if (showBottomNav) {
+                StudioNavBar(
+                    active = activeNavDestination,
+                    onSelect = { dest ->
+                        route = when (dest) {
+                            MainNavDestination.HOME -> AppRoute.HOME
+                            MainNavDestination.WIDGETS -> AppRoute.WIDGETS
+                            MainNavDestination.STUDIO -> AppRoute.STUDIO
+                            MainNavDestination.WALLPAPERS -> AppRoute.WALLPAPERS
+                        }
+                    }
+                )
             }
         }
-        if (showBottomNav) {
-            StudioNavBar(
-                active = activeNavDestination,
-                onSelect = { dest ->
-                    route = when (dest) {
-                        MainNavDestination.HOME -> AppRoute.HOME
-                        MainNavDestination.WIDGETS -> AppRoute.WIDGETS
-                        MainNavDestination.STUDIO -> AppRoute.STUDIO
-                        MainNavDestination.WALLPAPERS -> AppRoute.WALLPAPERS
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-            )
-        }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = if (showBottomNav) 88.dp else 12.dp)
-        )
     }
 
     PresetModalHost(

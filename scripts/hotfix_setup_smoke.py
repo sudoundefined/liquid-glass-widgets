@@ -2,7 +2,8 @@
 """Opt-in acceptance check for a fresh debug install on a disposable emulator.
 
 Advances onboarding and verifies the saved material. Never clears app data,
-changes system permissions, approves launcher prompts or logs preference values.
+approves launcher prompts or logs preference values. Explicit --permission-journey
+also tests one location prompt on fresh hosted emulator jobs only.
 """
 import argparse
 from pathlib import Path
@@ -78,7 +79,12 @@ def main():
         raise SystemExit("Expected a debuggable installation.")
     parser = argparse.ArgumentParser()
     parser.add_argument("--screenshots", type=Path)
-    out = parser.parse_args().screenshots
+    parser.add_argument("--permission-journey", action="store_true")
+    args = parser.parse_args()
+    out = args.screenshots
+    if args.permission_journey:
+        import permission_journey
+        permission_journey.require_disposable(adb)
 
     def capture(name):
         if out is None:
@@ -94,6 +100,8 @@ def main():
     locate("Quick setup · 2 of 4")
     locate("Approximate location")
     capture("02_permissions")
+    if args.permission_journey:
+        permission_journey.exercise(adb, tap, locate, capture)
     tap("Continue")
     locate("Quick setup · 3 of 4")
     locate("Place your first widget")
@@ -122,6 +130,8 @@ def main():
     tap("Permissions")
     locate("Approximate location")
     capture("07_access_settings")
+    if args.permission_journey:
+        permission_journey.verify_relaunch(adb, tap, locate, capture)
     print("HOTFIX_SETUP=PASS (selection, forward/back, finish, persisted material, relaunch, permissions entry)")
 
 

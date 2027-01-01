@@ -218,7 +218,7 @@ fun GlassStudioScreen(
             contentPadding = PaddingValues(
                 start = PrismaticSize.screenPadding,
                 end = PrismaticSize.screenPadding,
-                bottom = 112.dp
+                bottom = PrismaticSpace.md
             ),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {

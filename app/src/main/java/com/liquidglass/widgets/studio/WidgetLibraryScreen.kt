@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -145,7 +146,7 @@ fun WidgetLibraryScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
             title = "Widget Library",
-            subtitle = stringResource(R.string.library_preview_hint, WidgetRegistry.count),
+            subtitle = pluralStringResource(R.plurals.library_preview_hint, WidgetRegistry.count, WidgetRegistry.count),
             onOpenSettings = onOpenSettings
         )
 
@@ -154,7 +155,7 @@ fun WidgetLibraryScreen(
             contentPadding = PaddingValues(
                 start = PrismaticSize.screenPadding,
                 end = PrismaticSize.screenPadding,
-                bottom = 112.dp
+                bottom = PrismaticSpace.md
             ),
             verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)
         ) {
@@ -393,6 +394,7 @@ private fun WidgetLibraryTile(
             Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = PrismaticSpace.sm)) {
                 Text(
                     entry.title,
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = c.ink,

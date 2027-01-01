@@ -1033,7 +1033,8 @@ fun StudioBannerCard(
             .border(1.dp, glassRimBrush(c), shape)
             .padding(PrismaticSpace.lg)
     ) {
-        val stackVertically = maxWidth < 330.dp || fontScale >= 1.25f
+        // Reserve room for the close action as well as the primary action.
+        val stackVertically = maxWidth < (if (onDismiss != null) 440.dp else 360.dp) || fontScale >= 1.2f
         if (stackVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.md)) {
                 Row(
@@ -1054,7 +1055,7 @@ fun StudioBannerCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = title, style = MaterialTheme.typography.titleSmall, color = c.ink)
                         Spacer(Modifier.height(2.dp))
-                        Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub)
+                        Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = c.sub)
                     }
                     if (onDismiss != null) {
                         IconButton(onClick = onDismiss, modifier = Modifier.size(PrismaticSize.touchMinimum)) {
@@ -1081,9 +1082,9 @@ fun StudioBannerCard(
                     Icon(imageVector = icon, contentDescription = null, tint = c.mint, modifier = Modifier.size(21.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(text = title, style = MaterialTheme.typography.titleSmall, color = c.ink)
                     Spacer(Modifier.height(2.dp))
-                    Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = c.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = c.sub)
                 }
                 StudioChip(label = buttonLabel, selected = false, onClick = onButtonClick)
                 if (onDismiss != null) {

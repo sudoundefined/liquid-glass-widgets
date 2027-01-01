@@ -56,7 +56,7 @@ data class WidgetCatalogEntry(
     val providerClass: Class<*>,
     val legacyIds: Set<String> = emptySet(),
     val supportedSizes: List<String> = sizeLabel.split("/").map { it.trim() },
-    val permissionNote: String = "Zero perms",
+    val permissionNote: String = "No permissions required",
     val dataSourceNote: String = "Local"
 )
 

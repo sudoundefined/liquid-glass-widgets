@@ -1,6 +1,6 @@
-# Glascend (formerly Glasora) — Product Management Roadmap (Updated 2026-12-30)
+# Glascend (formerly Glasora) — Product Management Roadmap (Updated 2027-01-01)
 
-> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
+> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1) (code 17, `15a1f09`) passed fresh and 16 → 17 upgrade matrices on Android 14–16. **Source candidate** `1.4.4-hotfix.2` (code 18) needs Android validation. See [current QA instructions](QUICK_SETUP_QA.md). Earlier release sections are historical.
 
 > **Historical branding PR #17 (merged; CI & upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 

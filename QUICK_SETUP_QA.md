@@ -1,59 +1,34 @@
-# Glascend 1.4.3-hotfix.2 verification
+# Glascend · Code 18 verification
 
-Candidate code 13 targets main at `e979631c3940377b3035daf7f080f7cbe597f739`. Keep the existing package, all 35 providers, preference keys and QA signer. The original hotfix was confirmed working. This candidate removes only the optional tour and focuses on accessibility, lint and performance.
+The published baseline is [1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1), version code 17. Candidate 18 requires its own build and evidence. Keep the stable QA signer, package ID, preference keys and 35 native providers.
 
-## Verification gates
+## Build
 
-1. Run `python3 -m unittest discover -s scripts/tests -v`, then `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` with the existing CI toolchain. Review lint XML and the new Robolectric tests. Compare with [the previous CI run](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52768494312) which recorded 154 warnings, one informational item and zero errors. Report measured counts only.
-2. Dispatch the existing Android CI emulator matrix with run_emulator enabled and no upgrade baseline. The fresh path runs `scripts/hotfix_setup_smoke.py` after the existing launch checks. Require all three progress labels, Smoked selection, Back, completion, persistence and Settings entry. Use a separate disposable profile for Skip, rotation and cancelling a pin.
-3. Run the matrix again with the [code 12 baseline](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52766200487) and SHA-256 `84812bfa03f3578cc4b8e95712ec54155dc6944b753de971fba0071abc593710`. Check signer continuity, preserved completed setup, saved appearance, presets and placed widgets. Never clear a personal installation to rerun setup.
-4. On a narrow phone at 1×, 1.3× and 2× text, check reading order, spoken progress, slider name and percentage, single toggle actions, permission names, filter selection, repeated D-pad presses and keyboard focus. Confirm that Add and Favorite are separate targets. Check all four adjusted widget layouts on real launchers at minimum and default sizes. Verify dynamic descriptions replace all eight initial gauge descriptions.
-5. Compare cold start, frame times and memory on identical devices with the same wallpaper and scroll sequence. Use `bash scripts/measure_device_baseline.sh` on a test device. Verify that Bedside Mode updates at minute, date, timezone and charging changes, shifts every 45 seconds, and stops its receiver and shift timer when hidden. Check exit controls with accessibility timeout enabled.
+Run Python checks, then Android unit tests, lint and both debug APK builds with JDK 17, Gradle 8.8 and SDK 36.
 
-## Scope of the cleanup
+```bash
+python3 -m unittest discover -s scripts/tests -v
+gradle --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+```
 
-Thirty explicit text sizes below 11sp were raised in Battery Rings, Quick Toggles, World Clock and Hourly Forecast with layout adjustments. Thirty-four smaller declarations elsewhere remain for visual review. Other follow-ups include nested widget weights, dependency updates, launcher icon compatibility and Bedside orientation. No suppressions were added. Runtime performance and the new Android lint total require a build.
+## Manual Android CI dispatches
 
-## Retired XML colors
+Use the same final source commit for each dispatch. Set run_emulator to true. The permission journey runs only when explicitly selected. Use disposable English-language Google APIs images with no personal accounts.
 
-These 37 unused XML values are retained below for designers. Active Compose tokens and the widget renderer remain in code.
+| Run | permission_journey | baseline_run_id | baseline_sha256 |
+| --- | --- | --- | --- |
+| Fresh optional skip | false | empty | empty |
+| Android location dialog | true | empty | empty |
+| Stable QA upgrade 17 → 18 | false | 52963562936 | 40e8121464834d06f4195e09420f2492842b0820e16b92245f55521e962637e8 |
 
-| Name | Value |
-|---|---|
-| `glass_accent_blue` | `#0A84FF` |
-| `glass_accent_mint` | `#B8F3DF` |
-| `glass_accent_amber` | `#FFD60A` |
-| `glass_accent_orange` | `#FF9F0A` |
-| `glass_accent_coral` | `#FF453A` |
-| `glass_accent_indigo` | `#7863E4` |
-| `glass_accent_pink` | `#FFC6DF` |
-| `ink_dark_primary` | `#172335` |
-| `ink_dark_secondary` | `#4D5A70` |
-| `ink_dark_tertiary` | `#64728A` |
-| `studio_surface_dark` | `#1B2030` |
-| `studio_surface_raised_dark` | `#252C3E` |
-| `studio_edge_dark` | `#343C50` |
-| `studio_outline_strong_dark` | `#78849B` |
-| `studio_on_primary_dark` | `#102D32` |
-| `studio_primary_container_dark` | `#244F49` |
-| `studio_on_primary_container_dark` | `#C9F8E8` |
-| `studio_bg_light` | `#F0F3F6` |
-| `studio_surface_light` | `#FFFFFF` |
-| `studio_surface_raised_light` | `#E1E6EE` |
-| `studio_edge_light` | `#C9D1DE` |
-| `studio_outline_strong_light` | `#68768C` |
-| `studio_mint_light` | `#236A5A` |
-| `studio_primary_container_light` | `#C9EBDF` |
-| `studio_on_primary_container_light` | `#123C34` |
-| `status_success_dark` | `#9BE8C3` |
-| `status_warning_dark` | `#FFD37D` |
-| `status_error_dark` | `#FFB4AB` |
-| `status_info_dark` | `#A6CDFF` |
-| `status_success_light` | `#236A5A` |
-| `status_warning_light` | `#835600` |
-| `status_error_light` | `#A52D27` |
-| `status_info_light` | `#265E9C` |
-| `widget_text_light` | `#102D46` |
-| `widget_secondary_light` | `#2D4D68` |
-| `widget_accent_light` | `#156B5D` |
-| `transparent` | `#00000000` |
+The baseline run must still contain the matching liquid-glass-debug-artifacts archive. If it expires, locate a retained run with the same trusted signed APK and verify its digest. Never substitute a different certificate.
+
+- Fresh setup must retain Smoked and completion after relaunch. Inspect permission, starter, ready, home, library and settings screenshots. Confirm balanced material choices, a full permission reminder title and no text behind the dock.
+- The opt-in run selects **Approximate location** individually. API 34 denies the request. APIs 35 and 36 grant foreground use, verify Manage, return from app information, confirm persistence and revoke the test grant before a cold launch. Check LOCATION_DIALOG markers on every API and LOCATION_REVOKE on 35 and 36. A missing or ambiguous system action must fail. Never dismiss foreign dialogs automatically. Inspect foreground diagnostics and rerun an interrupted job.
+- The upgrade run must retain the private-data probe, report the exact signer, lower baseline version and 35 bound previews, renders and resizes. This does not compare every saved setting.
+- Keep the six real-device checks separate. Exercise the combined location and activity action on step hardware, Bluetooth accessory readings, TalkBack and D-pad, 2× font and dark mode, launcher pin/resize and battery transitions, and reboot with time zone changes. Check RTL day/date spacing and singular and plural city labels.
+- On a separate compatible Android runtime, verify that adb shell getconf PAGE_SIZE returns 16384. Run the existing QA runner with REQUIRE_16K_RUNTIME=1. A 4096 result cannot close this gate.
+
+## Release
+
+The fresh and upgrade matrices for code 17 passed with 4096-byte runtime pages. Its 115 Android tests and 77 lint warnings are historical baseline numbers. Gate a new tag on new exact-APK evidence. Never publish a QA signing key to Play.

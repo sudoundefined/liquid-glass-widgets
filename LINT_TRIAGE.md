@@ -1,6 +1,10 @@
-# Glasora `v1.4.0` — Lint & Compiler Warning Triage Report
+# Glascend — Android lint triage
 
-> **Current status (2026-12-30):** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1) (code 10) is published and verified on API 34–36 at main `27b62a3`. v1.4.3 (code 11) is the next source candidate: English widget resource extraction, targeted spoken labels, and exact-binary QA evidence. No v1.4.3 Android build or device results are claimed. See [quality handoff](QUALITY_HANDOFF_V143.md). Older sections are historical.
+> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1) (code 17, `15a1f09`) passed fresh and 16 → 17 upgrade matrices on Android 14–16. **Source candidate** `1.4.4-hotfix.2` (code 18) needs Android validation. See [current QA instructions](QUICK_SETUP_QA.md). Earlier release sections are historical.
+
+[Code 17 CI](https://github.com/sudoundefined/liquid-glass-widgets/commit/15a1f09a9cc8023a077f7e5792718a78b237a349#commitcomment-218059720) reports zero errors and 77 warnings. These comprise 37 NestedWeights, 21 UnusedResources, 10 GradleDependency, 3 RtlSymmetry, 2 PluralsCandidate, 2 IconXmlAndPng, 1 DiscouragedApi and 1 ObsoleteSdkInt. Code 18 addresses RTL padding pairs and plural resources. Count changes require a fresh lint report. No lint suppression was added.
+
+## Historical reports
 
 **Baseline (`v1.1.0`, `main` @ `78fb725`):** `223` Warnings, `3` Information, `0` Errors  
 **Stabilization (`v1.2.0-qa1`, `f8f14a7`, CI `#51901147062`):** `224` Warnings, `3` Information, `0` Errors, `1` Kotlin test compiler warning  
@@ -9,7 +13,7 @@
 **`v1.3.2` (`stabilize/v1.3.2-p0-p1` @ `c70685e`, CI `#51942104596`):** `194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings  
 **Historical (`v1.4.0`, `main` @ `1926ade`, CI `#51965230472`):** **`194` Warnings, `0` Information, `0` Errors, `0` Kotlin compiler warnings** *(net **-33** findings vs `v1.2.0-qa1`, zero suppressions added)*
 
-**Current verified baseline (v1.4.2):** 201 warnings, 0 errors (65 SmallSp, 57 HardcodedText, 45 UnusedResources, 11 NestedWeights, 10 GradleDependency, 9 ModifierParameter, 2 IconXmlAndPng, 1 DiscouragedApi, 1 ObsoleteSdkInt). The v1.4.3 candidate extracts 57 literal XML attributes without lint suppressions; run lint before claiming a warning reduction.
+**Historical baseline (v1.4.2):** 201 warnings, 0 errors (65 SmallSp, 57 HardcodedText, 45 UnusedResources, 11 NestedWeights, 10 GradleDependency, 9 ModifierParameter, 2 IconXmlAndPng, 1 DiscouragedApi, 1 ObsoleteSdkInt). The v1.4.3 candidate extracts 57 literal XML attributes without lint suppressions; run lint before claiming a warning reduction.
 
 ---
 

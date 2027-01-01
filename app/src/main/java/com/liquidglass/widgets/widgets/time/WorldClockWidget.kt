@@ -22,7 +22,7 @@ class WorldClockWidget : BaseGlassWidgetProvider() {
 
             rv.setTextViewText(R.id.wc_header, context.getString(R.string.widget_ui_world_clock))
             rv.setTextColor(R.id.wc_header, ClockFaces.accent(palette))
-            rv.setTextViewText(R.id.wc_badge, if (zones.size == 1) context.getString(R.string.widget_ui_city_single) else context.getString(R.string.widget_ui_city_count, zones.size))
+            rv.setTextViewText(R.id.wc_badge, context.resources.getQuantityString(R.plurals.widget_ui_city_count, zones.size, zones.size))
             rv.setTextColor(R.id.wc_badge, palette.secondaryText)
 
             val slotIds = listOf(R.id.wc_slot_1, R.id.wc_slot_2, R.id.wc_slot_3, R.id.wc_slot_4)

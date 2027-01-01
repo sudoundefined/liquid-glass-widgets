@@ -11,13 +11,13 @@ Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free nat
 
 ---
 
-## v1.4.3-hotfix.2 (code 13, source candidate)
+## Latest QA and source candidate
 
-Quick setup has three steps. Change appearance in Settings or customize glass in Studio. [Quality checks](QUICK_SETUP_QA.md) cover accessibility, resource cleanup and rendering changes. This candidate needs an Android build and device verification.
+> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.1-qa1) (code 17, `15a1f09`) passed fresh and 16 → 17 upgrade matrices on Android 14–16. **Source candidate** `1.4.4-hotfix.2` (code 18) needs Android validation. See [current QA instructions](QUICK_SETUP_QA.md). Earlier release sections are historical.
 
-## Latest published QA build
+Setup has four screens. Choose glass, review optional access, optionally pin a widget and open the dashboard. The recommended action requests approximate location and, on devices with a step counter, physical activity. Nearby devices access is separate.
 
-[Glascend v1.4.3-hotfix.1-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.3-hotfix.1-qa1) (code 12, commit `0f207c2`) is the upgrade baseline. [API 34–36 matrix](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52766200487).
+[Stable QA APK · code 17](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.4-hotfix.1-qa1/Glascend-v1.4.4-hotfix.1-qa1.apk) · [Fresh matrix](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52963567806) · [Upgrade matrix](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52963562936)
 
 ## Historical QA release (`v1.4.2-qa1`)
 
@@ -124,10 +124,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Remaining Limitations & Pre-Launch Gates
 
-- **Visual & physical-device QA pending:** Real Pixel / One UI / Nova launcher testing (adaptive icon masks, themed icons, cached label refresh, Quick Settings tile, splash timing, TalkBack, `1.3×`/`2.0×` font scale, live reduced motion, sensors, reboot, and `PAGE_SIZE=16384` runtime). Emulator PNG screenshots are archived on CI run `#52336819097`.
+- **Visual & physical-device QA pending:** Real Pixel / One UI / Nova launcher testing (adaptive icon masks, themed icons, cached label refresh, Quick Settings tile, splash timing, TalkBack, `1.3×`/`2.0×` font scale, live reduced motion, sensors, reboot, and `PAGE_SIZE=16384` runtime). Emulator PNG screenshots are archived on fresh CI run `#52963567806` for code 17.
 - **Performance & pixel contrast benchmarks pending:** Real-device latency (`p50`/`p95`), `dumpsys meminfo` PSS, battery drain, and rendered pixel contrast measurements via `scripts/measure_device_baseline.sh`.
 - **Play Store & legal prerequisites:** *Glascend* trademark / Play Store title clearance, replacement support email & publicly hosted HTTPS privacy policy, Open-Meteo commercial licensing decision, Google Play Billing SDK integration, Data Safety / Health apps forms, real-device screenshots, `1024 × 500` feature graphic, and offline production upload keystore (`RELEASE_*`).
-- **Deferred lint cleanup:** `201` warnings (`0` errors), including dormant legacy `ic_launcher_*` resources (`+6` `UnusedResources`) and `IconXmlAndPng` (`2`).
+- **Lint baseline** — 77 warnings and zero errors on code 17. See [triage](LINT_TRIAGE.md).
 
 ---
 
