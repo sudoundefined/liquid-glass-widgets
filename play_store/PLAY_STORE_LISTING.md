@@ -1,4 +1,4 @@
-# Google Play Store Listing & Asset Specs — Glascend (`v1.4.2 candidate`)
+# Google Play Store Listing & Asset Specs — Glascend (`v1.4.4-hotfix.4 candidate`)
 
 > **Brand Notice:** Working brand **"Glascend"** / **"Glascend: Glass Widgets"** is **pending owner approval** and pre-release trademark / Play Store title availability checks (IP India, USPTO, EUIPO, WIPO — Classes 9 & 42).
 > **Monetization Status:** `Glascend Pro` paid features are **disabled** (`LocalPreviewBillingBridge`, `isPlayBillingConnected = false`) until Open-Meteo commercial licensing and Google Play Billing are resolved.
@@ -12,7 +12,7 @@
 - **Tagline:** `Elevate your everyday.`
 - **Category:** Personalization
 - **Contains Ads:** No
-- **In-App Purchases:** No *(paid features disabled in `v1.4.2 candidate`)*
+- **In-App Purchases:** No *(paid features disabled in `v1.4.4-hotfix.4 candidate`)*
 
 ### Full Description
 
@@ -22,7 +22,7 @@ Elevate your everyday.
 Glascend is a privacy-first, ad-free Android 14+ home-screen personalization studio featuring 35 thoughtfully crafted glassmorphic widgets — built natively with Material You dynamic color, and crisp Manrope & Roboto Flex typography.
 
 WHY GLASCEND
-• Zero ads, zero account, zero tracking — your presets, collections, notes, and layouts stay on your device.
+• Zero ads, zero account, zero tracking — store settings locally and choose what to export.
 • Approximate location only (optional) — no precise GPS or background location permission requested.
 • Native Android widgets with honest live/stale/offline states, Smart Contrast protection, and bounded bitmap caching.
 • System-matched corner radii, adaptive light/dark themes, and graceful fallback optics.
@@ -44,11 +44,12 @@ POWERFUL COMPANION STUDIO
 • Mesh Wallpaper Studio — Interactive draggable gradient nodes, Photo Picker color extraction, SAF PNG export, and matched glass themes.
 • Glascend Compose & Stack — Plan 4-column layouts and configure rotating multi-slide widgets (independent per instance).
 • Glascend Themes & QR Sharing — Save presets, export/import validated atomic JSON backups (v3, v1–v2 compatible), and share looks via scannable QR codes.
-• Glascend Bedside — Landscape dim night clock with Quick Settings tile.
+• Transfer styles for up to 12 placed widgets. Keep custom gradients and choose whether to include Custom Card text.
+• Glascend Bedside — Adaptive portrait and landscape night clock with Quick Settings tile.
 • Diagnostics & Redacted Report — One-tap local health check with redacted output for review.
 
 OPTIONAL SENSITIVE ACCESS
-Sensitive permissions and special access are requested only when needed for the related widget: Approximate Location (optional auto weather city — manual city search needs zero permission), Bluetooth Connect (paired accessory battery), Activity Recognition (hardware step counter), Usage Access (Screen Time & Data Usage), Do Not Disturb / Modify System Settings (Quick Toggles), and Android Photo Picker (Photo Frame / wallpaper blur).
+Skip optional setup permissions or enable them for features you use. Available access includes Approximate Location (optional auto weather city — manual city search needs zero permission), Bluetooth Connect (paired accessory battery), Activity Recognition (hardware step counter), Usage Access (Screen Time & Data Usage), Do Not Disturb / Modify System Settings (Quick Toggles), and Android Photo Picker (Photo Frame / wallpaper blur).
 
 THIRD-PARTY DATA ATTRIBUTION
 Weather & Air Quality data by Open-Meteo.com (CC BY 4.0) & CAMS ENSEMBLE.

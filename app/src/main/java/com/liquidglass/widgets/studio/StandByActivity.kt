@@ -2,7 +2,6 @@ package com.liquidglass.widgets.studio
 
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
 import android.content.BroadcastReceiver
 import android.content.Context
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -23,7 +22,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import com.liquidglass.widgets.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -76,7 +83,6 @@ class StandByActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -205,122 +211,121 @@ private fun StandByScreen(
     }
     val dateFmt = remember { DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val label = stringResource(if (showControls) R.string.bedside_hide else R.string.bedside_show)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()
             .clickable(
-                onClickLabel = if (showControls) "Hide bedside controls" else "Show bedside controls",
+                onClickLabel = label,
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
             ) { showControls = !showControls },
         contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier
-                .offset { IntOffset(shiftX, shiftY) }
-                .padding(horizontal = 32.dp, vertical = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Left clock panel
-            Surface(
-                shape = RoundedCornerShape(32.dp),
-                color = surfaceColor,
-                modifier = Modifier
-                    .weight(1.25f)
-                    .height(220.dp)
-            ) {
+        val split = maxWidth >= 580.dp && maxWidth > maxHeight
+        val narrow = maxWidth < 400.dp
+        val clockWidth = if (split) maxWidth.value * 0.53f - 72f else maxWidth.value - 72f
+        val digits = (clockWidth / (3.1f * scale)).coerceIn(28f, 76f)
+        val panel = Modifier.heightIn(min = if (maxHeight < 400.dp) 158.dp else 192.dp)
+        val clock: @Composable (Modifier) -> Unit = { layout ->
+            Surface(modifier = layout, shape = RoundedCornerShape(32.dp), color = surfaceColor) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = now.format(timeFmt),
                         style = PrismaticTypography.widgetValue.copy(
-                            fontSize = 76.sp,
-                            lineHeight = 82.sp,
+                            fontSize = digits.sp,
+                            lineHeight = (digits * 1.12f).sp,
                             fontWeight = FontWeight.SemiBold,
                             color = primaryColor,
-                            letterSpacing = (-2).sp
-                        )
+                            letterSpacing = (-1).sp
+                        ),
+                        maxLines = 1
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = today.format(dateFmt),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = secondaryColor
-                    )
+                    Text(today.format(dateFmt), style = MaterialTheme.typography.titleMedium,
+                        color = secondaryColor, textAlign = TextAlign.Center)
                 }
             }
-
-            // Right live weather + battery panel (honest values only)
-            Surface(
-                shape = RoundedCornerShape(32.dp),
-                color = surfaceColor,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(220.dp)
-            ) {
+        }
+        val conditions: @Composable (Modifier) -> Unit = { layout ->
+            Surface(modifier = layout, shape = RoundedCornerShape(32.dp), color = surfaceColor) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val tempStr = if (weather.hasData) UnitConverter.formatTemp(weather.currentTempC, useFahrenheit) else "—"
-                    val cityStr = if (weather.hasData) weather.cityName else "Offline"
+                    val temperature = if (weather.hasData) UnitConverter.formatTemp(weather.currentTempC, useFahrenheit)
+                        else stringResource(R.string.widget_ui_unavailable_mark)
                     Text(
-                        text = tempStr,
+                        text = temperature,
                         style = PrismaticTypography.widgetValue.copy(
-                            fontSize = 52.sp,
-                            lineHeight = 56.sp,
+                            fontSize = minOf(52f, digits * 0.78f).sp,
+                            lineHeight = minOf(58f, digits * 0.9f).sp,
                             fontWeight = FontWeight.Medium,
                             color = primaryColor
                         )
                     )
-                    Text(
-                        text = cityStr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = secondaryColor
-                    )
-                    Spacer(Modifier.height(18.dp))
+                    Text(if (weather.hasData) weather.cityName else stringResource(R.string.bedside_offline),
+                        style = MaterialTheme.typography.bodyMedium, color = secondaryColor, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
                     val batText = battery.levelPct?.let { percent ->
-                        "${context.getString(battery.power.label)} · $percent%"
-                    } ?: context.getString(com.liquidglass.widgets.R.string.widget_ui_phone_pending)
-                    Text(
-                        text = batText,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (battery.isCharging && !extraDim) Color(0xFF9BE8C3) else secondaryColor
-                    )
+                        context.getString(R.string.bedside_battery, context.getString(battery.power.label), percent)
+                    } ?: stringResource(R.string.widget_ui_phone_pending)
+                    Text(batText, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                        color = if (battery.isCharging && !extraDim) Color(0xFF9BE8C3) else secondaryColor)
                 }
             }
         }
-
-        AnimatedVisibility(
-            visible = showControls,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = onToggleDim,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryColor)
-                ) {
-                    Text(if (extraDim) "Standard Dim" else "Extra Dim")
+            if (split) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    clock(panel.weight(1.2f).offset { IntOffset(shiftX, shiftY) })
+                    conditions(panel.weight(1f).offset { IntOffset(shiftX, shiftY) })
                 }
-                Spacer(Modifier.width(4.dp))
-                Button(
-                    onClick = onExit,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (extraDim) Color(0xFF4A1515) else Color(0xFF244F49),
-                        contentColor = primaryColor
-                    )
-                ) {
-                    Text("Exit Bedside")
+            } else {
+                clock(panel.fillMaxWidth().offset { IntOffset(shiftX, shiftY) })
+                conditions(panel.fillMaxWidth().offset { IntOffset(shiftX, shiftY) })
+            }
+            AnimatedVisibility(visible = showControls, enter = fadeIn(), exit = fadeOut()) {
+                val dimButton: @Composable () -> Unit = {
+                    OutlinedButton(
+                        onClick = onToggleDim,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryColor)
+                    ) {
+                        Text(stringResource(if (extraDim) R.string.bedside_standard else R.string.bedside_extra))
+                    }
+                }
+                val exitButton: @Composable () -> Unit = {
+                    Button(
+                        onClick = onExit, modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (extraDim) Color(0xFF4A1515) else Color(0xFF244F49),
+                            contentColor = primaryColor
+                        )
+                    ) { Text(stringResource(R.string.bedside_exit)) }
+                }
+                if (narrow || scale >= 1.5f) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dimButton()
+                        exitButton()
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        dimButton()
+                        exitButton()
+                    }
                 }
             }
         }

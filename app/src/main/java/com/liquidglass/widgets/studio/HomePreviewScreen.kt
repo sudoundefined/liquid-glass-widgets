@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import com.liquidglass.widgets.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -157,7 +161,7 @@ fun HomePreviewScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         StudioHeader(
             title = com.liquidglass.widgets.core.GlasoraBrand.APP_NAME,
-            subtitle = com.liquidglass.widgets.core.GlasoraBrand.TAGLINE,
+            subtitle = stringResource(R.string.app_tagline),
             onOpenSettings = onOpenSettings
         )
 
@@ -223,50 +227,57 @@ fun HomePreviewScreen(
                         count = featuredEntries.size,
                         labels = featuredEntries.map { it.title },
                         onSelect = ::goToFeatured,
-                        prevContentDescription = "Previous featured widget",
-                        nextContentDescription = "Next featured widget"
+                        prevContentDescription = stringResource(R.string.home_prev_widget),
+                        nextContentDescription = stringResource(R.string.home_next_widget)
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = PrismaticSpace.xs),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AnimatedContent(
-                            targetState = activeFeatured,
-                            transitionSpec = {
-                                if (reducedMotion) fadeIn(snap()) togetherWith fadeOut(snap())
-                                else fadeIn(tween(MotionPolicy.STANDARD_CROSSFADE_MS)) togetherWith fadeOut(tween(140))
-                            },
-                            modifier = Modifier.weight(1f).padding(end = PrismaticSpace.md),
-                            label = "featuredMeta"
-                        ) { item ->
-                            Column {
-                                Text(
-                                    item.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = c.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "${item.category.label} · ${item.sizeLabel}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = c.sub,
-                                    maxLines = 1
-                                )
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = PrismaticSpace.xs)) {
+                        val metadata: @Composable (Modifier) -> Unit = { layout ->
+                            AnimatedContent(
+                                targetState = activeFeatured,
+                                transitionSpec = {
+                                    if (reducedMotion) fadeIn(snap()) togetherWith fadeOut(snap())
+                                    else fadeIn(tween(MotionPolicy.STANDARD_CROSSFADE_MS)) togetherWith fadeOut(tween(140))
+                                },
+                                modifier = layout,
+                                label = "featuredMeta"
+                            ) { item ->
+                                Column {
+                                    Text(
+                                        item.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = c.ink
+                                    )
+                                    Text(
+                                        "${item.category.label} · ${item.sizeLabel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = c.sub
+                                    )
+                                }
                             }
                         }
-                        StudioPrimaryButton(
-                            text = "Explore",
-                            minHeight = PrismaticSize.touchMinimum,
-                            cornerRadius = PrismaticRadius.pill,
-                            trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentPadding = PaddingValues(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.sm),
-                            onClick = { onOpenDetail(activeFeatured) }
-                        )
+                        val explore: @Composable (Modifier) -> Unit = { layout ->
+                            StudioPrimaryButton(
+                                modifier = layout,
+                                text = stringResource(R.string.home_explore),
+                                minHeight = PrismaticSize.touchMinimum,
+                                cornerRadius = PrismaticRadius.pill,
+                                trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentPadding = PaddingValues(horizontal = PrismaticSpace.lg, vertical = PrismaticSpace.sm),
+                                onClick = { onOpenDetail(activeFeatured) }
+                            )
+                        }
+                        if (maxWidth < 316.dp || LocalDensity.current.fontScale >= 1.2f) {
+                            Column(verticalArrangement = Arrangement.spacedBy(PrismaticSpace.sm)) {
+                                metadata(Modifier.fillMaxWidth())
+                                explore(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                metadata(Modifier.weight(1f).padding(end = PrismaticSpace.md))
+                                explore(Modifier)
+                            }
+                        }
                     }
                 }
             }
@@ -276,7 +287,7 @@ fun HomePreviewScreen(
                 item(key = "permissionsBanner") {
                     StudioBannerCard(
                         icon = Icons.Rounded.Shield,
-                        title = "Widget access",
+                        title = stringResource(R.string.home_widget_access),
                         subtitle = when {
                             missingCore.size > 1 -> "Use local weather and count steps with optional access."
                             Access.LOCATION in missingCore -> "Use your approximate location for weather."

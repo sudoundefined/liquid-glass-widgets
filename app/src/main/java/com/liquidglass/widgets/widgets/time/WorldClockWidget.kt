@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.widgets.WidgetDensity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.GlassPalette
 import com.liquidglass.widgets.core.glass.GlassStyleConfig
@@ -16,8 +17,9 @@ class WorldClockWidget : BaseGlassWidgetProvider() {
     companion object {
         internal fun bindCities(
             context: Context, rv: RemoteViews, palette: GlassPalette,
-            zones: List<String>, use24: Boolean, widthDp: Float
+            zones: List<String>, use24: Boolean, widthDp: Float, heightDp: Float
         ) {
+            WidgetDensity.worldClock(rv, heightDp, context.resources.configuration.fontScale)
             val fmtPattern = if (use24) "HH:mm" else "h:mm"
 
             rv.setTextViewText(R.id.wc_header, context.getString(R.string.widget_ui_world_clock))
@@ -78,7 +80,7 @@ class WorldClockWidget : BaseGlassWidgetProvider() {
         val units = prefs.getUnitsConfig()
         val ov = prefs.getWidgetOverride(appWidgetId)
         val zones = ov.worldZones.take(4)
-        bindCities(context, rv, palette, zones, units.use24HourClock, widthDp)
+        bindCities(context, rv, palette, zones, units.use24HourClock, widthDp, heightDp)
         rv.setOnClickPendingIntent(R.id.widget_root, configPendingIntent(context, appWidgetId))
         return rv
     }

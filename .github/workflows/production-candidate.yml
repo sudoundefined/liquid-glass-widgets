@@ -115,11 +115,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$PRIVACY_POLICY_URL" == https://* && -n "$SUPPORT_EMAIL" ]]
+          python3 scripts/check_store_notice.py
           curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 2 \
             --max-time 40 --max-filesize 1048576 "$PRIVACY_POLICY_URL" -o "$RUNNER_TEMP/privacy-policy"
-          grep -Fiq Glascend "$RUNNER_TEMP/privacy-policy"
-          grep -Fiq -- "$SUPPORT_EMAIL" "$RUNNER_TEMP/privacy-policy"
+          python3 scripts/check_store_notice.py --notice "$RUNNER_TEMP/privacy-policy"
       - name: Run Android release tests and lint without private signing material
         env:
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}

@@ -1,9 +1,9 @@
 # Privacy Policy — Glascend: Glass Widgets *(Working Brand — Pending Owner Approval)*
 
-**Draft updated:** December 28, 2026 (not yet effective)
+**Draft updated:** January 2, 2027 (not yet effective)
 **Working App Name:** Glascend (`Glascend: Glass Widgets` — pending final trademark & owner approval)
 **Package ID:** `com.liquidglass.widgets`  
-**Version:** `1.4.2` candidate (`versionCode = 10`)
+**Version:** `1.4.4-hotfix.4` candidate (`versionCode = 20`)
 **Contact Email:** *[REPLACE WITH YOUR SUPPORT EMAIL BEFORE PUBLISHING]*
 
 ## 1. Summary
@@ -15,12 +15,12 @@ Glascend is a privacy-first, ad-free Android 14+ home-screen personalization stu
 - **No developer-operated servers or cloud analytics.**
 - **No precise GPS (`ACCESS_FINE_LOCATION`) or background location permissions.**
 - **No Health Connect permission or cloud health sync.**
-- **Paid features (`Glascend Pro`) are currently disabled** — zero in-app purchases or payment collection in the `v1.4.2` candidate.
-- **Preferences, presets, collections, custom card templates, mesh wallpapers, notes, tasks, hydration logs, expense entries, photos, and widget configurations stay locally on your device.**
+- **Paid features (`Glascend Pro`) are currently disabled** — zero in-app purchases or payment collection in the `v1.4.4-hotfix.4` candidate.
+- The app stores widget settings and personal entries on your device. You control exports, sharing and Android device transfer. Weather and exchange-rate providers receive the requests described below.
 
 ## 2. Information Accessed & How It Is Used
 
-All sensitive permissions are **optional** and requested only when you enable the related widget feature:
+Permissions are optional. During setup you can allow approximate location for weather and, if supported, physical activity for steps. Nearby devices is a separate choice. You may skip all requests and review them later in Settings.
 
 | Permission | Feature | Where Data Goes |
 | :--- | :--- | :--- |
@@ -62,6 +62,8 @@ These API providers receive standard HTTP request metadata (such as IP address, 
 
 - **Local Storage:** Settings, presets, custom collections, Builder V2 templates, custom mesh specs, notes, tasks, hydration logs, expense entries, step carry-over, and per-widget overrides are stored locally in Android DataStore.
 - **Export / Backup & QR Sharing:** Versioned JSON backups (`v3`, backward-compatible with `v1`–`v2`) may include the stored personal content described above when you choose to export. Portable widget profiles default to appearance only and may include supported personal content if enabled. QR preset codes contain visual preset settings. Android cloud backup excludes the main preferences file, but device-to-device transfer rules may allow it. Photo URI access may need to be granted again after transfer. Review exports before sharing. Imports are size-capped (`256 KB`), strictly validated (including `content://`-only image URI checks), and applied atomically.
+- A style pack contains appearance settings, widget types, text sizes and any custom gradient colors and positions. It excludes widget IDs, photos, tasks, notes and locations. If you select the Custom Card option, the file can contain text you wrote, including personal details. Review the file before sharing it. Android saves it to the location you choose, which may be a cloud provider.
+- Android backup rules exclude the main preferences file and cached media art from cloud backup. Android device-to-device transfer can copy preferences. Media art is excluded from that transfer.
 - **Diagnostics Report:** Generated locally on-device with redacted fields; raw network error text and weather coordinates are not included in the report; review the contents before copying or sharing.
 - **Data Deletion:** Clear app storage or uninstall **Glascend** to remove its local app data. User-exported files, OS backups and copies shared with others may remain separately.
 

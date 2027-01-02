@@ -1,15 +1,15 @@
 # Glascend: Glass Widgets (Android) — Build & Project Summary
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
+> **QA baseline · 2 January 2027** — [v1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1) (code 19, `b32fee5`) passed fresh, permission and 18 → 19 upgrade checks on Android 14–16 at 4 KB. **Source candidate** `1.4.4-hotfix.4` (code 20) needs Android CI. [QA instructions](QUICK_SETUP_QA.md).
 
 > **Historical branding PR #17 (merged; CI & historical upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 **Brand:** **Glascend** (*Elevate your everyday.*) — formerly *Glasora* and *Liquid Glass* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md); **pre-release trademark & Play Store name availability check pending**)
-**Latest published QA:** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1), code 10, main `27b62a3`; see quality handoff for evidence.
+**Historical QA:** [v1.4.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.2-qa1), code 10, main `27b62a3`; see quality handoff for evidence.
 **Historical branding build (PR #17):** **`0e0b7c7`** ([Matrix + Upgrade `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) PASS, **`Glascend-v1.4.1-qa1`** / `18066576792`, `67,689,172` B, SHA-256 `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c`)
 **Historical QA baseline (`main` @ `c6d5a7c`):** [`v1.4.0-qa1`](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) — [**Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) (`67,196,648` B, SHA-256 `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555`, stable QA cert `589a65cbed4d114b5405959e67568dace73630b6054b3d5ce5f9a8ab02e5a7dc`)
 **SDK Targets:** `minSdk = 34` (Android 14) · `compileSdk = 36` · `targetSdk = 36` (Android 16) · **`35` native widgets (frozen)**
-**QA Signing:** **Stable QA signing verified for v1.4.2** (`QA_CERT_SHA256 = 589a65cb…a7dc`, QA sideload only — **never** for Google Play).
+**QA Signing:** **Stable QA signing verified for v1.4.4-hotfix.3** (`QA_CERT_SHA256 = 589a65cb…a7dc`, QA sideload only — **never** for Google Play).
 **Production Release AAB:** **SKIPPED** — production environment configuration and signing execution not verified. Debug/QA keys are never substituted for production.
 **Parity Registry:** [widget-parity-manifest.json](registry/widget-parity-manifest.json) (`34` Java widgets ported + `custom_builder` = **`35` Kotlin widgets**)
 

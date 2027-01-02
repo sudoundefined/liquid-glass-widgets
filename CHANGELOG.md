@@ -1,6 +1,12 @@
 # Glascend — Changelog
 
-## 1.4.4-hotfix.3 · code 19 · source candidate
+## 1.4.4-hotfix.4 · code 20 · source candidate
+
+- Transfer up to 12 styles from My Widgets. Match each to a distinct placed widget of the same type. Custom gradients travel with styles. Custom Card layout and text require separate consent on both devices. Photos, private app records and launcher IDs stay local.
+- Adapt Home and Bedside to large type and available width. Simplify Calculator, World Clock and compact Quick Toggles. Adjust forecast density in native samples and placed widgets.
+- Retire disconnected launcher resources. Check app readiness during emulator starts and screen the hosted privacy notice before production builds.
+
+## 1.4.4-hotfix.3 · code 19 · published QA
 
 - Verify all three emulator journeys against one signed APK and one source commit. Add a 16 KB option for API 35.
 - Keep permission denial feedback with the affected control and leave navigation reachable. Make large-text navigation responsive.

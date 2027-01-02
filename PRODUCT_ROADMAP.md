@@ -1,15 +1,21 @@
 # Glascend (formerly Glasora) — Product Management Roadmap (Updated 2027-01-01)
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
+> **QA baseline · 2 January 2027** — [v1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1) (code 19, `b32fee5`) passed fresh, permission and 18 → 19 upgrade checks on Android 14–16 at 4 KB. **Source candidate** `1.4.4-hotfix.4` (code 20) needs Android CI. [QA instructions](QUICK_SETUP_QA.md).
 
 > **Historical branding PR #17 (merged; CI & upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 **Brand Identity:** **Glascend** (`Glascend: Glass Widgets`) · *"Elevate your everyday."* (see [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — **trademark & Play Store name availability verification required before release**)
-**Canonical App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, v1.4.3 source candidate, code 11, API 34–36, **35 widgets frozen**)
+**Canonical App:** `app/` (Kotlin/Compose, `com.liquidglass.widgets`, v1.4.4-hotfix.4 source candidate, code 20, API 34–36, **35 widgets frozen**)
 **Transitional Sideload Reference:** `LiquidGlassApk/` (pure Java, `34` widgets, preserved historically outside repo root)
-**Progression:** `v1.3.1` (`8c3b826`, `5`) → `v1.3.2` (`17561e0`, `6`) → `v1.3.3` (`9191859`, `7`) → `v1.4.0` (`c6d5a7c`, `8`, `v1.4.0-qa1` published) → `v1.4.1` (code 9) → `v1.4.2-qa1` (code 10, published) → **v1.4.3 (code 11, source candidate)**
+**Early progression:** `v1.3.1` (`8c3b826`, `5`) → `v1.3.2` (`17561e0`, `6`) → `v1.3.3` (`9191859`, `7`) → `v1.4.0` (`c6d5a7c`, `8`, `v1.4.0-qa1` published) → `v1.4.1` (code 9) → `v1.4.2-qa1` (code 10, published) → **v1.4.3 (code 11, source candidate)**
 
-## v1.4.3 quality milestone (source candidate)
+## Code 20 · P2 candidate
+
+- Transfer up to 12 styles from My Widgets. Match each to a distinct placed widget of the same type. Custom gradients travel with styles. Custom Card layout and text require separate consent on both devices. Photos, private app records and launcher IDs stay local.
+- Adapt Home and Bedside to large type and available width. Simplify Calculator, World Clock and compact Quick Toggles. Adjust forecast density in native samples and placed widgets.
+- Retire disconnected launcher resources. Check app readiness during emulator starts and screen the hosted privacy notice before production builds.
+
+## Historical v1.4.3 quality milestone
 
 - P0: publish only the exact digest-tested QA artifact from a successful exact-commit matrix.
 - P1: localize initial RemoteViews labels and expose key glyph controls / bitmap values to accessibility services.
@@ -36,7 +42,7 @@
 | P1 | State | **PASS (Unit + CI)** — raw preference flow deduplication before JSON decode; single-snapshot style/mesh resolution. |
 | P0 | Signing / Release | **BLOCKED (Secrets)** — `0` secrets configured; `v1.4.0-qa1` release tag, historical upgrade (`NOT_RUN`), and production `.aab` await owner-controlled keys. |
 | P1 | Measured quality | **PENDING** — physical-device render timing, PSS/memory, idle battery, actual pixel contrast, screenshot visual inspection, and TalkBack/16 KB runtime evidence. |
-| P2 | Remaining portability | **PLANNED** — multi-widget bundle mapping, advanced custom meshes/templates, and other instance content require a separate scoped design. |
+| P2 | Remaining portability | Code 20 adds bundle mapping, custom meshes and optional photo-free cards. Other instance data stays local. |
 
 See [V140_MERGE_FINDINGS_AND_NEXT_STEPS.md](V140_MERGE_FINDINGS_AND_NEXT_STEPS.md) and [V140_ARCHITECTURE_HANDOFF.md](V140_ARCHITECTURE_HANDOFF.md). Verified by post-merge `main` CI [`#51965230472`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51965230472) (`1926ade`, artifact `17919245834`) and full emulator matrix [`#51962158621`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/51962158621) (`7342e23`, `94/94` Android tests, `7/7` Python tests, `194` lint warnings / `0` errors, `16 KB` static OK, artifact `Glasora-v1.4.0-qa1` / `17917871083`).
 

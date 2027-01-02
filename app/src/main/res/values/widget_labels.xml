@@ -20,7 +20,6 @@
     </plurals>
     <string name="widget_ui_phone_pending">Phone battery level unavailable</string>
     <string name="widget_ui_accessory_pending">Accessory battery level unavailable</string>
-    <string name="widget_ui_breathing_prompt">4–7–8 Calm · Tap</string>
     <string name="widget_ui_breathing_ring">4–7–8 breathing phase ring</string>
     <string name="widget_ui_calc_add">Add</string>
     <string name="widget_ui_calc_clear">Clear calculator</string>
@@ -52,15 +51,11 @@
     <string name="widget_ui_media_title">Media Controls</string>
     <string name="widget_ui_memory_percent">Memory used: %1$d%%</string>
     <string name="widget_ui_memory_unavailable">Memory usage unavailable</string>
-    <string name="widget_ui_network_ring">Active network status ring</string>
-    <string name="widget_ui_network_status">Network status: %1$s</string>
     <string name="widget_ui_next_note">Tap for next note</string>
     <string name="widget_ui_note">GLASS NOTE</string>
     <string name="widget_ui_phone">Phone</string>
     <string name="widget_ui_playing">Audio Playing</string>
-    <string name="widget_ui_pomodoro">POMODORO FOCUS</string>
     <string name="widget_ui_pomodoro_default" translatable="false">25:00</string>
-    <string name="widget_ui_primary_city">Primary city</string>
     <string name="widget_ui_quote_mark" translatable="false">“</string>
     <string name="widget_ui_rain_empty">No rain data yet</string>
     <string name="widget_ui_rain_header">RAIN FORECAST</string>
@@ -80,9 +75,6 @@
     <string name="widget_ui_studio">Studio</string>
     <string name="widget_ui_swap">⇄ Swap</string>
     <string name="widget_ui_swap_action">Swap conversion direction</string>
-    <string name="widget_ui_tap_refresh">Tap to refresh</string>
-    <string name="widget_ui_tasks">TASKS</string>
-    <string name="widget_ui_time">TIME</string>
     <string name="widget_ui_today">Today</string>
     <string name="widget_ui_unavailable_mark" translatable="false">—</string>
     <string name="widget_ui_uv_unavailable">UV index unavailable</string>
@@ -95,7 +87,6 @@
     <string name="widget_ui_water_sub">Remove 250 milliliters</string>
     <string name="widget_ui_web">Web</string>
     <string name="widget_ui_world_clock">WORLD CLOCK</string>
-    <string name="widget_ui_world_clock_initial">Cities</string>
     <string name="widget_ui_zero" translatable="false">0</string>
     <string name="widget_ui_open_calendar">Open calendar</string>
     <string name="widget_ui_water">Water</string>
@@ -118,4 +109,19 @@
         <item quantity="one">%1$d city</item>
         <item quantity="other">%1$d cities</item>
     </plurals>
+    <string name="widget_ui_tasks_empty">No tasks · Tap the heading to add one</string>
+    <string name="widget_ui_tasks_empty_header">Tasks · Empty</string>
+    <string name="widget_ui_tasks_progress">Tasks · %1$d/%2$d done</string>
+    <string name="widget_ui_now">Now</string>
+    <string name="widget_ui_sync_city">%1$s · Tap to sync</string>
+    <string name="widget_ui_weather_span">%1$s · %2$s · %3$s</string>
+    <plurals name="widget_ui_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="widget_ui_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="widget_ui_day_number">Day %1$d</string>
 </resources>

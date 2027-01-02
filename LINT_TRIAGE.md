@@ -1,8 +1,10 @@
 # Glascend — Android lint triage
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
+> **QA baseline · 2 January 2027** — [v1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1) (code 19, `b32fee5`) passed fresh, permission and 18 → 19 upgrade checks on Android 14–16 at 4 KB. **Source candidate** `1.4.4-hotfix.4` (code 20) needs Android CI. [QA instructions](QUICK_SETUP_QA.md).
 
-[Code 18 CI](https://github.com/sudoundefined/liquid-glass-widgets/commit/df956135cd860e88b998da933dfa65a7e2df4ba7#commitcomment-218154656) reports zero errors and 72 warnings, down from 77. The three RTL and two plural warnings are gone. Remaining counts are 37 NestedWeights, 21 UnusedResources, 10 GradleDependency, 2 IconXmlAndPng, 1 DiscouragedApi and 1 ObsoleteSdkInt. Compare the code 19 host metrics and launcher layouts before changing nested weights.
+[Code 19 CI](https://github.com/sudoundefined/liquid-glass-widgets/commit/b32fee51d481f481fe368b983302fa5f1bb4a25e#commitcomment-218157202) reports zero errors and 72 warnings. There are 37 NestedWeights, 21 UnusedResources, 10 GradleDependency, 2 IconXmlAndPng, 1 DiscouragedApi and 1 ObsoleteSdkInt.
+
+Code 20 addresses the unused resource list, retires the legacy v26 launcher files and replaces three weighted grids. Re-run lintDebug and compare issue IDs, then review the launcher and large-type captures. The new total is unknown. Keep active Glascend density icons until device checks confirm any replacement.
 
 ## Historical reports
 

@@ -61,7 +61,7 @@ class CityCompareWidget : BaseGlassWidgetProvider() {
         val wxB = if (secondName.isNotEmpty()) com.liquidglass.widgets.core.data.WeatherRepository(context, prefs).getSecondaryWeather() else null
         val matchesB = wxB != null && wxB.hasData && wxB.cityName.equals(secondName, ignoreCase = true)
 
-        rv.setTextViewText(R.id.cc_city_b, secondName.ifEmpty { "2nd city" })
+        rv.setTextViewText(R.id.cc_city_b, secondName.ifEmpty { context.getString(R.string.widget_ui_second_city) })
         rv.setTextColor(R.id.cc_city_b, palette.secondaryText)
         if (matchesB && wxB != null) {
             rv.setViewVisibility(R.id.cc_icon_b, android.view.View.VISIBLE)
@@ -79,7 +79,7 @@ class CityCompareWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(
             R.id.cc_cond_b,
             when {
-                secondName.isEmpty() -> "Set in Settings"
+                secondName.isEmpty() -> context.getString(R.string.widget_ui_set_in_settings)
                 matchesB -> AppleStyleIconSet.wmoCodeToLabel(wxB!!.weatherCode)
                 !wxB?.lastError.isNullOrBlank() -> "Offline · retry"
                 else -> "Tap to sync"

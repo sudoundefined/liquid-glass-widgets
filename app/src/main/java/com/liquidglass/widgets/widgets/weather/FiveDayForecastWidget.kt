@@ -3,6 +3,7 @@ package com.liquidglass.widgets.widgets.weather
 import android.content.Context
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.widgets.WidgetDensity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.WeatherRepository
 import com.liquidglass.widgets.core.glass.AppleStyleIconSet
@@ -34,7 +35,12 @@ class FiveDayForecastWidget : BaseGlassWidgetProvider() {
         val units = prefs.getUnitsConfig()
         val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
         val city = snap.cityName.ifBlank { units.cityName }
-        rv.setTextViewText(R.id.fd_header, if (snap.hasData) "$city · ${snap.status().shortBadge} · 5-Day" else "$city · Tap to sync")
+        val scale = context.resources.configuration.fontScale
+        val visible = WidgetDensity.daily(rv, heightDp, scale)
+        val span = context.resources.getQuantityString(R.plurals.widget_ui_days, visible, visible)
+        rv.setTextViewText(R.id.fd_header, if (snap.hasData) {
+            context.getString(R.string.widget_ui_weather_span, city, snap.status().shortBadge, span)
+        } else context.getString(R.string.widget_ui_sync_city, city))
         rv.setTextColor(R.id.fd_header, if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.secondaryText)
 
         val days = snap.daily
@@ -47,10 +53,10 @@ class FiveDayForecastWidget : BaseGlassWidgetProvider() {
         val barIds = listOf(R.id.fd_bar1, R.id.fd_bar2, R.id.fd_bar3, R.id.fd_bar4, R.id.fd_bar5)
         val maxIds = listOf(R.id.fd_max1, R.id.fd_max2, R.id.fd_max3, R.id.fd_max4, R.id.fd_max5)
 
-        for (i in 0 until 5) {
+        for (i in 0 until visible) {
             val d = days.getOrNull(i)
-            val label = if (i == 0) "Today" else d?.dateIso?.let {
-                runCatching { LocalDate.parse(it).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }.getOrDefault("Day ${i + 1}")
+            val label = if (i == 0) context.getString(R.string.widget_ui_today) else d?.dateIso?.let {
+                runCatching { LocalDate.parse(it).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }.getOrDefault(context.getString(R.string.widget_ui_day_number, i + 1))
             } ?: LocalDate.now().plusDays(i.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
             rv.setTextViewText(dayIds[i], label)
@@ -74,9 +80,9 @@ class FiveDayForecastWidget : BaseGlassWidgetProvider() {
                 rv.setTextViewText(maxIds[i], UnitConverter.formatTemp(d.maxC, units.useFahrenheit))
                 rv.setTextColor(maxIds[i], palette.primaryText)
             } else {
-                rv.setTextViewText(minIds[i], "—")
+                rv.setTextViewText(minIds[i], context.getString(R.string.widget_ui_unavailable_mark))
                 rv.setTextColor(minIds[i], palette.tertiaryText)
-                rv.setTextViewText(maxIds[i], "—")
+                rv.setTextViewText(maxIds[i], context.getString(R.string.widget_ui_unavailable_mark))
                 rv.setTextColor(maxIds[i], palette.primaryText)
             }
         }

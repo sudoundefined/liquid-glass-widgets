@@ -47,11 +47,6 @@
         <item name="android:textColor">@color/widget_text_dark</item>
     </style>
 
-    <style name="Widget.GlassValue.Compact" parent="Widget.GlassValue">
-        <item name="android:textSize">36sp</item>
-        <item name="android:letterSpacing">-0.028</item>
-    </style>
-
     <style name="Widget.GlassCaption" parent="Widget.GlassText">
         <item name="android:textSize">11sp</item>
         <item name="android:textColor">@color/widget_secondary_dark</item>
