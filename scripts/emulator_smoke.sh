@@ -96,12 +96,19 @@ if [ "$RCV_COUNT" -ne "$EXPECTED_WIDGETS" ]; then
   exit 1
 fi
 
+require_live_app() {
+  if ! python3 scripts/wait_for_app.py "$PKG"; then
+    echo "- App readiness failed before $1" >> "$SUMMARY"
+    adb shell dumpsys activity exit-info "$PKG" 2>/dev/null | grep -E 'reason=|timestamp=' | head -n 8 || true
+    exit 1
+  fi
+}
 echo "[3/10] Fresh launch / onboarding check (animator_duration_scale=1.0, font_scale=1.0)..."
 adb shell logcat -c || true
 adb shell settings put global animator_duration_scale 1.0 || true
 adb shell settings put system font_scale 1.0 || true
 adb shell am start -W -n "$PKG/$ACT" || { echo "am start failed"; exit 1; }
-sleep 5
+require_live_app first-launch
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_01_launch.png" || true
 PID_NORMAL="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 echo "- Normal motion / onboarding PID: \`${PID_NORMAL:-NOT_RUNNING}\`" >> "$SUMMARY"
@@ -112,13 +119,14 @@ sleep 1
 adb shell input keyevent KEYCODE_DPAD_RIGHT || true
 sleep 1
 adb shell input keyevent KEYCODE_DPAD_LEFT || true
-sleep 1
+require_live_app keyboard
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_02_keyboard_nav.png" || true
 
 echo "[5/10] Live reduced-motion toggle (no force-stop) & 1.3x large font check..."
 adb shell settings put global animator_duration_scale 0.0 || true
 adb shell settings put system font_scale 1.3 || true
-sleep 4
+sleep 2
+require_live_app live-font-change
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_03_live_reduced_motion_large_font.png" || true
 PID_LIVE="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 echo "- Live reduced-motion / 1.3x font PID: \`${PID_LIVE:-NOT_RUNNING}\`" >> "$SUMMARY"
@@ -128,7 +136,7 @@ adb shell settings put system font_scale 1.0 || true
 adb shell am force-stop "$PKG" || true
 sleep 1
 adb shell am start -W -n "$PKG/$ACT" || { echo "am start (reduced motion) failed"; exit 1; }
-sleep 4
+require_live_app reduced-cold
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_04_reduced_cold.png" || true
 PID_REDUCED="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 echo "- Reduced motion cold PID: \`${PID_REDUCED:-NOT_RUNNING}\`" >> "$SUMMARY"
@@ -155,7 +163,7 @@ adb shell pm revoke "$PKG" android.permission.ACTIVITY_RECOGNITION >/dev/null 2>
 adb shell am force-stop "$PKG" || true
 sleep 1
 adb shell am start -W -n "$PKG/$ACT" || { echo "am start (perms revoked) failed"; exit 1; }
-sleep 4
+require_live_app permissions-revoked
 PID_NOPERM="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 adb exec-out screencap -p > "$OUT_DIR/emu_api${API_LVL}_05_perms_revoked.png" || true
 echo "- Permission-revoked launch PID: \`${PID_NOPERM:-NOT_RUNNING}\`" >> "$SUMMARY"
@@ -186,7 +194,7 @@ echo "- Synthetic broadcasts: 10 representative providers (unbound IDs 101,102) 
 echo "[10/11] Upgrade-style in-place reinstall check (adb install -r)..."
 adb install -r -t "$APK" || { echo "Upgrade reinstall failed"; exit 1; }
 adb shell am start -W -n "$PKG/$ACT" || { echo "Post-upgrade launch failed"; exit 1; }
-sleep 3
+require_live_app reinstalled
 PID_UPGRADE="$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 echo "- In-place reinstall (\`adb install -r\`) PID: \`${PID_UPGRADE:-NOT_RUNNING}\`" >> "$SUMMARY"
 

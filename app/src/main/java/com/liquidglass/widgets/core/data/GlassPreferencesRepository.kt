@@ -423,6 +423,91 @@ class GlassPreferencesRepository(private val context: Context) {
         return style to mesh
     }
 
+    private fun checkedType(id: Int, type: String) {
+        val entry = WidgetRegistry.catalog.first { it.id == type }
+        require(WidgetOwnershipValidator.isOwnedWidget(context, id, entry.providerClass)) {
+            "Widget no longer matches the selected provider"
+        }
+    }
+
+    // Decode strictly so an unreadable library can never be replaced by an empty list.
+    private fun packTemplates(prefs: Preferences): List<CustomCardTemplateV2> {
+        val cards = prefs[Keys.CUSTOM_TEMPLATES_V2]?.let {
+            json.decodeFromString<List<CustomCardTemplateV2>>(it)
+        }.orEmpty()
+        if (cards.isNotEmpty()) return cards
+        val legacy = prefs[Keys.CUSTOM_WIDGET_TEMPLATE]?.let {
+            json.decodeFromString<CustomWidgetTemplate>(it)
+        } ?: CustomWidgetTemplate()
+        return listOf(legacy.toDeclarativeV2("tpl_default"))
+    }
+
+    internal suspend fun exportStylePack(sources: List<Pair<Int, String>>, withCards: Boolean): String {
+        require(sources.size in 1..StylePackCodec.LIMIT && sources.map { it.first }.distinct().size == sources.size)
+        val prefs = context.glassDataStore.data.first()
+        val snapshot = WidgetPreferencesSnapshot(prefs)
+        val cards by lazy { packTemplates(prefs) }
+        return StylePackCodec.encode(sources.map { (id, type) ->
+            checkedType(id, type)
+            val local = snapshot.getWidgetOverride(id)
+            val style = resolveGlassStyle(prefs, id, type).config
+            val mesh = style.customMeshSpecId?.takeIf { it.isNotBlank() }?.let {
+                StylePackCodec.mesh(requireNotNull(snapshot.getMeshSpecById(it)))
+            }
+            val card = if (withCards && type == "custom_builder") {
+                val selected = local.customTemplateId
+                StylePackCodec.template(if (selected == null) cards.first() else cards.first { it.id == selected })
+            } else null
+            val appearance = PortableGlassAppearance.fromStyle(style).let {
+                if (mesh == null) it else it.copy(wallpaperBlur = style.wallpaperBlurEnabled)
+            }
+            StylePackItem(PortableWidgetProfile(PortableWidgetProfileCodec.SCHEMA,
+                PortableWidgetProfileCodec.VERSION, type, appearance, local.textScalePct), mesh, card)
+        })
+    }
+
+    /** One transaction for every override and referenced library item. Never evict local designs. */
+    internal suspend fun importStylePack(pack: WidgetStylePack, targets: List<Int>, withCards: Boolean) {
+        StylePackCodec.checkTargets(pack, targets)
+        context.glassDataStore.edit { prefs ->
+            val useCards = withCards && pack.items.any { it.template != null }
+            val useMeshes = pack.items.any { it.mesh != null }
+            val cards = if (useCards) packTemplates(prefs).toMutableList() else mutableListOf()
+            val meshes = if (useMeshes) prefs[Keys.CUSTOM_MESH_SPECS]?.let {
+                json.decodeFromString<List<com.liquidglass.widgets.core.glass.MeshWallpaperSpec>>(it)
+            }.orEmpty().toMutableList() else mutableListOf()
+            fun newId(prefix: String) = prefix + java.util.UUID.randomUUID().toString().replace("-", "").take(24)
+            pack.items.forEachIndexed { index, item ->
+                val id = targets[index]
+                checkedType(id, item.profile.widgetTypeId)
+                val key = Keys.widgetOverride(id)
+                val local = prefs[key]?.let { json.decodeFromString<WidgetConfigOverride>(it) } ?: WidgetConfigOverride()
+                var updated = item.profile.applyTo(local, includeContent = false)
+                item.mesh?.let { spec ->
+                    val resolved = meshes.firstOrNull { StylePackCodec.mesh(it) == spec }
+                        ?: spec.copy(id = newId("mesh_"), name = "Imported mesh ${meshes.size + 1}").also {
+                            require(meshes.size < 12)
+                            meshes.add(it)
+                        }
+                    updated = updated.copy(visualConfig = requireNotNull(updated.visualConfig).copy(
+                        customMeshSpecId = resolved.id, customMeshSignature = resolved.contentSignature()))
+                }
+                if (withCards) item.template?.let { card ->
+                    val resolved = cards.firstOrNull {
+                        it.copy(id = card.id, name = card.name) == card
+                    } ?: card.copy(id = newId("card_"), name = "Imported card ${cards.size + 1}").also {
+                        require(cards.size < CustomBuilderValidator.MAX_TEMPLATES)
+                        cards.add(it)
+                    }
+                    updated = updated.copy(customTemplateId = resolved.id)
+                }
+                prefs[key] = json.encodeToString(updated)
+            }
+            if (useMeshes) prefs[Keys.CUSTOM_MESH_SPECS] = json.encodeToString(meshes)
+            if (useCards) prefs[Keys.CUSTOM_TEMPLATES_V2] = json.encodeToString(cards)
+        }
+    }
+
     /** Read the appearance and optional personal content from one immutable snapshot. */
     suspend fun exportWidgetProfile(id: Int, typeId: String, includeContent: Boolean): PortableWidgetProfile {
         val entry = WidgetRegistry.catalog.first { it.id == typeId }

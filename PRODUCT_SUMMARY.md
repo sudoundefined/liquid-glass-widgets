@@ -1,13 +1,13 @@
 # Glascend — Product Summary
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
+> **QA baseline · 2 January 2027** — [v1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1) (code 19, `b32fee5`) passed fresh, permission and 18 → 19 upgrade checks on Android 14–16 at 4 KB. **Source candidate** `1.4.4-hotfix.4` (code 20) needs Android CI. [QA instructions](QUICK_SETUP_QA.md).
 
 > **Historical branding PR #17 (merged; CI & upgrade verified):** Glascend: Glass Widgets · *Elevate your everyday.* · `v1.4.1` (`versionCode = 9`), based on `main` @ `c6d5a7c` (PR #16). [Brand guidelines](BRAND_GUIDELINES.md).
 
 > **Tagline:** *Elevate your everyday.*
 > **Positioning:** A premium, privacy-first Android home-screen personalization studio.
 > **Play Store Title (planned):** `Glascend: Glass Widgets`
-> **Package ID:** `com.liquidglass.widgets` · **Source candidate:** `v1.4.3` (code 11) · **Published QA baseline:** `v1.4.2-qa1` (code 10)
+> **Package ID:** `com.liquidglass.widgets` · **Source candidate:** `v1.4.4-hotfix.4` (code 20) · **Published QA baseline:** `v1.4.4-hotfix.3-qa1` (code 19)
 > **SDK:** `minSdk 34` (Android 14) / `targetSdk 36` (Android 16) · **Widgets:** **35 native providers (frozen)**
 
 ---
@@ -16,7 +16,8 @@
 
 | Build | Version | Package ID | Size | SHA-256 | Download |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Glascend v1.4.2-qa1 (latest published)** | `1.4.2` (code 10) | `com.liquidglass.widgets` | 67,693,272 B | `06b9a3e6025a5f76afeed821a8277776389d768bc36019e7cc7fb7ce25bb8c05` | [Direct APK](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.2-qa1/Glascend-v1.4.2-qa1.apk) |
+| **Glascend v1.4.4-hotfix.3-qa1** | `1.4.4-hotfix.3` (code 19) | `com.liquidglass.widgets` | 68,406,107 B | `a51da087124d8de4e6f18673178bc8cd6d30680a1d27ecc8c82e28f6691633ad` | [Direct APK](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.4-hotfix.3-qa1/Glascend-v1.4.4-hotfix.3-qa1.apk) |
+| **Glascend v1.4.2-qa1 (historical)** | `1.4.2` (code 10) | `com.liquidglass.widgets` | 67,693,272 B | `06b9a3e6025a5f76afeed821a8277776389d768bc36019e7cc7fb7ce25bb8c05` | [Direct APK](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.2-qa1/Glascend-v1.4.2-qa1.apk) |
 | **Glascend `v1.4.1` QA Candidate (historical PR #17 CI)** | `1.4.1` (`code 9`) | `com.liquidglass.widgets` | `67,689,172` B | `33066ce1aa947f8896ee892ea490787d95855ea4e00b471a4880f100851e793c` | [CI Run `#52333632260`](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/52333632260) → **`Glascend-v1.4.1-qa1`** (`18066576792`, ZIP, stable QA-signed) |
 | **Glasora `v1.4.0` QA (`main` / `v1.4.0-qa1`)** | `1.4.0` (`code 8`) | `com.liquidglass.widgets` | `67,196,648` B | `0f326e4e279f69f6a7a9fa2147ed375ca615150e45f22409ad1701ac51616555` | [**Download Glasora-v1.4.0-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.0-qa1/Glasora-v1.4.0-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.0-qa1) |
 | **Glasora `v1.3.1` QA (previous)** | `1.3.1` (`v1.3.1-qa1`) | `com.liquidglass.widgets` | `66,950,888` B | `a23f670c2292d08791e75bad629d592d1ddef6f0e5d2e0021891f0edf9cb90a4` | [**Download Glasora-v1.3.1-qa1.apk**](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.3.1-qa1/Glasora-v1.3.1-qa1.apk) · [Release Page](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.3.1-qa1) |

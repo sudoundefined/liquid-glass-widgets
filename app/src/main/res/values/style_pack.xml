@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pack_transfer">Transfer widget styles</string>
+    <string name="pack_explain">Choose up to 12 widgets. Styles include custom gradients. Photos, location, tasks, notes and live data stay on this device.</string>
+    <string name="pack_import">Open a style file</string>
+    <string name="pack_choose">Choose widgets to export</string>
+    <string name="pack_export">Export (%1$d)</string>
+    <string name="pack_include">Include Custom Card layouts and their text</string>
+    <string name="pack_warning">Card text may be private. Photo blocks cannot transfer. Imported cards open Glascend when tapped.</string>
+    <string name="pack_target">Match placed widgets</string>
+    <string name="pack_mapping">Choose a different widget for each style. Applying replaces only the selected styles and adds any custom gradients to your library.</string>
+    <string name="pack_source">%1$d. %2$s · %3$s</string>
+    <string name="pack_missing">Place a matching widget first.</string>
+    <string name="pack_apply">Apply styles</string>
+    <string name="pack_cancel">Cancel</string>
+    <string name="pack_done">Widget styles applied</string>
+    <string name="pack_refresh">Styles saved. Refresh the widgets to update the launcher.</string>
+    <string name="pack_saved">Style file saved</string>
+    <string name="pack_read_error">Cannot read this style file. Choose a Glascend style pack up to 256 KB.</string>
+    <string name="pack_write_error">Could not export. Check the destination and selected widgets. For photo cards, leave card layouts off.</string>
+    <string name="pack_apply_error">Nothing changed. Check the selected widgets and available space in the mesh and card libraries.</string>
+</resources>

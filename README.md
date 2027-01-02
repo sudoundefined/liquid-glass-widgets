@@ -13,11 +13,17 @@ Formerly *Liquid Glass* and *Glasora*, **Glascend** is a standalone, ad-free nat
 
 ## Latest QA and source candidate
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
+> **QA baseline · 2 January 2027** — [v1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1) (code 19, `b32fee5`) passed fresh, permission and 18 → 19 upgrade checks on Android 14–16 at 4 KB. **Source candidate** `1.4.4-hotfix.4` (code 20) needs Android CI. [QA instructions](QUICK_SETUP_QA.md).
 
 Setup has four screens. Choose glass, review optional access, optionally pin a widget and open the dashboard. The recommended action requests approximate location and, on devices with a step counter, physical activity. Nearby devices access is separate.
 
-[Stable QA APK · code 18](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.4-hotfix.2-qa1/Glascend-v1.4.4-hotfix.2-qa1.apk) · [Fresh](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53105306466) · [Permissions](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53105310162) · [Upgrade](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53105313051)
+[Stable QA APK · code 19](https://github.com/sudoundefined/liquid-glass-widgets/releases/download/v1.4.4-hotfix.3-qa1/Glascend-v1.4.4-hotfix.3-qa1.apk) · [Fresh](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53110375609) · [Permissions](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53108992030) · [Upgrade](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53108994899)
+
+### Changes awaiting Android verification
+
+- Transfer up to 12 styles from My Widgets. Match each to a distinct placed widget of the same type. Custom gradients travel with styles. Custom Card layout and text require separate consent on both devices. Photos, private app records and launcher IDs stay local.
+- Adapt Home and Bedside to large type and available width. Simplify Calculator, World Clock and compact Quick Toggles. Adjust forecast density in native samples and placed widgets.
+- Retire disconnected launcher resources. Check app readiness during emulator starts and screen the hosted privacy notice before production builds.
 
 ## Historical QA release (`v1.4.2-qa1`)
 
@@ -127,7 +133,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - **Visual & physical-device QA pending:** Real Pixel / One UI / Nova launcher testing (adaptive icon masks, themed icons, cached label refresh, Quick Settings tile, splash timing, TalkBack, `1.3×`/`2.0×` font scale, live reduced motion, sensors, reboot, and `PAGE_SIZE=16384` runtime). Emulator PNG screenshots are archived on fresh CI run `#52963567806` for code 17.
 - **Performance & pixel contrast benchmarks pending:** Real-device latency (`p50`/`p95`), `dumpsys meminfo` PSS, battery drain, and rendered pixel contrast measurements via `scripts/measure_device_baseline.sh`.
 - **Play Store & legal prerequisites:** *Glascend* trademark / Play Store title clearance, replacement support email & publicly hosted HTTPS privacy policy, Open-Meteo commercial licensing decision, Google Play Billing SDK integration, Data Safety / Health apps forms, real-device screenshots, `1024 × 500` feature graphic, and offline production upload keystore (`RELEASE_*`).
-- **Lint baseline** — 72 warnings and zero errors on code 18. See [triage](LINT_TRIAGE.md).
+- **Lint baseline** — 72 warnings and zero errors on code 19. See [triage](LINT_TRIAGE.md).
 
 ---
 

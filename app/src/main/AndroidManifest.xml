@@ -99,7 +99,6 @@
         <activity
             android:name=".studio.StandByActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.LiquidGlassWidgets" />
 
         <service

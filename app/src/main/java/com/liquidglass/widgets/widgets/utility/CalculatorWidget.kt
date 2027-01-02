@@ -3,6 +3,7 @@ package com.liquidglass.widgets.widgets.utility
 import android.content.Context
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.widgets.WidgetDensity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.glass.GalleryGlass
 import com.liquidglass.widgets.core.glass.GlassPalette
@@ -34,8 +35,9 @@ class CalculatorWidget : BaseGlassWidgetProvider() {
         val rv = RemoteViews(context.packageName, R.layout.widget_calculator)
         applyGlassBackground(context, rv, widthDp, heightDp, config, cornerOverrideDp = 25f)
 
+        WidgetDensity.calculator(rv, heightDp, context.resources.configuration.fontScale)
         val state = prefs.getCalculatorState()
-        applyHeaderStyle(rv, R.id.calc_header, "Calculator", palette)
+        applyHeaderStyle(rv, R.id.calc_header, context.getString(R.string.widget_ui_calculator), palette)
         rv.setTextViewText(R.id.calc_expr, state.expression)
         rv.setTextColor(R.id.calc_expr, palette.tertiaryText)
         rv.setTextViewText(R.id.calc_display, state.display)

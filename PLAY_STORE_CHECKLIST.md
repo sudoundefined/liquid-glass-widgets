@@ -1,9 +1,9 @@
 # Glascend — Google Play Store launch checklist
 
-> **QA baseline · 1 January 2027** — [v1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1) (code 18, `df95613`) passed fresh, permission and 17 → 18 upgrade tests on Android 14–16 with 4 KB pages. **Source candidate** `1.4.4-hotfix.3` (code 19) needs new Android evidence. See [QA instructions](QUICK_SETUP_QA.md).
+> **QA baseline · 2 January 2027** — [v1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1) (code 19, `b32fee5`) passed fresh, permission and 18 → 19 upgrade checks on Android 14–16 at 4 KB. **Source candidate** `1.4.4-hotfix.4` (code 20) needs Android CI. [QA instructions](QUICK_SETUP_QA.md).
 
 **Working Brand:** Glascend (`Glascend: Glass Widgets`) — **pending owner approval & trademark clearance**
-**Package ID** `com.liquidglass.widgets` · **Target SDK** 36 · **Code 18** ZIP and ELF alignment passed. The emulator runs used 4096-byte pages. A 16 KB runtime check is still pending.
+**Package ID** `com.liquidglass.widgets` · **Target SDK** 36 · **Code 19** ZIP and ELF alignment passed. The emulator runs used 4096-byte pages. A 16 KB runtime check is still pending.
 
 ---
 

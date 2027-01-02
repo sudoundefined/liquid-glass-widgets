@@ -1,6 +1,6 @@
-# Glascend code 19 verification
+# Glascend code 20 verification
 
-The published baseline is [1.4.4-hotfix.2-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.2-qa1), version code 18. The new code 19 source requires independent checks. Preserve com.liquidglass.widgets and the stable QA signer. Never supply production keys to debug builds.
+The published baseline is [1.4.4-hotfix.3-qa1](https://github.com/sudoundefined/liquid-glass-widgets/releases/tag/v1.4.4-hotfix.3-qa1), version code 19. The new code 20 source requires independent checks. Preserve com.liquidglass.widgets and the stable QA signer. Never supply production keys to debug builds.
 
 ## Build and verify
 
@@ -16,18 +16,26 @@ gradle --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroi
 Once the reviewed workflow is on main, keep main at one commit for all three dispatches. Confirm the run SHA in Actions. Use disposable English-language emulators. The following commands use GitHub CLI from an authenticated checkout. Each dispatch creates jobs for API 34, 35 and 36.
 
 ```bash
-gh workflow run android-ci.yml --ref main -f run_emulator=true -f runtime_16k=true
+gh workflow run android-ci.yml --ref main -f run_emulator=true
 gh workflow run android-ci.yml --ref main -f run_emulator=true -f permission_journey=true
-gh workflow run android-ci.yml --ref main -f run_emulator=true -f baseline_run_id=53105313051 -f baseline_sha256=6f8c0f7defb6a30a14d3e0c4e8c1414c6b9512c2e479234d0bb58002a96487aa
+gh workflow run android-ci.yml --ref main -f run_emulator=true -f baseline_run_id=53110375609 -f baseline_sha256=a51da087124d8de4e6f18673178bc8cd6d30680a1d27ecc8c82e28f6691633ad
 ```
 
 | Run | Required evidence |
 | --- | --- |
-| Fresh | Complete setup without grants, retain Smoked and completion after relaunch, inspect Home, Library and Permissions at 1× and 2×. Check three cold starts and both widget reports. The recommended first command uses the 16 KB image only for API 35. |
+| Fresh | Complete setup without grants, retain Smoked and completion after relaunch, inspect Home, Library and Permissions at 1× and 2×. Check three cold starts and both widget reports. |
 | Permissions | API 34 denies approximate location. Off should display inline without covering Back or Continue. APIs 35 and 36 grant foreground access, return from app settings and revoke before cold launch. Check LOCATION_DIALOG on all three, LOCATION_REVOKE on 35 and 36. |
-| Upgrade | Confirm version 18 → 19, the exact historical APK digest, expected certificate and retained private-data probe. Do not use a same-version reinstall or reset app data. |
+| Upgrade | Confirm version 19 → 20, the exact historical APK digest, expected certificate and retained private-data probe. Do not use a same-version reinstall or reset app data. |
 
 All three runs must use byte-identical candidate APKs. The tag and production workflows reject missing journeys, mixed API evidence, different APK digests and differing baselines between APIs. Production additionally pins the historical digest via PRODUCTION_BASELINE_SHA256. Confirm the historical run still retains its liquid-glass-debug-artifacts archive. If expired, select a retained run of the identical signed baseline. Never substitute an unverified digest.
+
+## Separate 16 KB verification
+
+[Both API 35 attempts on code 19](https://github.com/sudoundefined/liquid-glass-widgets/actions/runs/53108989102) reached 16384-byte pages but failed startup checks. Check the foreground activity, PID, screenshot and logcat if the new readiness wait times out. Preserve a failure for a missing or crashing app.
+
+```bash
+gh workflow run android-ci.yml --ref main -f run_emulator=true -f runtime_16k=true
+```
 
 The 16 KB input selects google_apis_ps16k and requires getconf PAGE_SIZE to return 16384. If unavailable, keep that check open. Standard 4096-byte jobs still validate the ordinary matrix. The release script enforces three journeys and does not require a 16 KB job. Review this extra runtime result before production.
 
@@ -37,13 +45,21 @@ The 16 KB input selects google_apis_ps16k and requires getconf PAGE_SIZE to retu
 - Review metrics.log and metrics-large.log. Host time includes service delivery, idle waits, 150 ms polling and layout. The median and p95 summarize 35 different providers. Inspect the named ellipsized or height-constrained labels. Some are intentional, so the counts are diagnostic. A missing provider, phase or wrong actual font scale fails the run.
 - Inspect all three emulator screenshot sets. Confirm readable labels, no dock overlap and a single completion action. Keep both large text and accessibility service testing in scope.
 
+## P2 acceptance tests
+
+1. At 1×, 1.3× and 2×, check the full Home feature title, sizes and Explore button. Rotate Bedside and reach every action in portrait and landscape, including on a narrow screen.
+2. Resize Calculator, World Clock and compact Quick Toggles. Test all 20 keys and six toggles. Check all four city/time pairs. Compare the forecast row and hour counts between same-sized samples and placed widgets. Check the headings and rain row after growing and shrinking. Inspect both text metrics and images.
+3. From My Widgets, transfer two different clocks of the same type plus a Custom Card and a custom gradient. Inspect the JSON for private data. Apply to distinct matching instances on a second device. Confirm an untouched control instance, retained local content and unchanged existing library entries. Check again after relaunch.
+4. Verify the default file omits card text. Opt in on export, decline on import, then repeat with import consent. Check the text preview and imported tap action. Reject photo layouts when card sharing is enabled. Test picker cancellation, a missing target, repeated mapping, a full library with a new design, damaged JSON and a file over 256 KB. Confirm no partial writes on failure.
+5. Review the hosted privacy page and contact against the current app, listing and Data Safety form. The production check is a basic content check. Review accessibility, accuracy and legal requirements separately.
+
 ## Physical devices and visual parity
 
 Connect one authorized test device or set ANDROID_SERIAL. The first command collects only redacted system indicators. It never changes permissions or settings. Repeat before and after a manual change. The optional second command explicitly requires 16 KB. The third changes the foreground and force-stops the app on a designated performance device.
 
 ```bash
-python3 scripts/device_review.py --expected-code 19
-python3 scripts/device_review.py --expected-code 19 --require-16k
+python3 scripts/device_review.py --expected-code 20
+python3 scripts/device_review.py --expected-code 20 --require-16k
 bash scripts/measure_device_baseline.sh
 ```
 

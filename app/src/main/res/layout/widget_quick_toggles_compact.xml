@@ -3,7 +3,6 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <ImageView
         android:id="@+id/glass_bg"
         android:layout_width="match_parent"
@@ -11,96 +10,121 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_glass_fallback"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center_vertical"
         android:padding="4dp">
-        <LinearLayout
+        <GridLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:orientation="horizontal">
+            android:columnCount="3"
+            android:rowCount="2"
+            android:useDefaultMargins="false">
             <TextView
-                android:id="@+id/qt_torch"
-                style="@style/Widget.GlassText.Medium"
+                android:id="@+id/qt_torch" style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_height="0dp"
                 android:layout_margin="1dp"
                 android:gravity="center"
                 android:background="@drawable/bg_glass_pill"
                 android:padding="1dp"
                 android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
+                android:textColor="@color/ink_light_primary"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:layout_row="0"
+                android:layout_column="0"
+                android:layout_gravity="fill"
+                android:maxLines="1"
+                android:ellipsize="end" />
             <TextView
-                android:id="@+id/qt_dnd"
-                style="@style/Widget.GlassText.Medium"
+                android:id="@+id/qt_dnd" style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_height="0dp"
                 android:layout_margin="1dp"
                 android:gravity="center"
                 android:background="@drawable/bg_glass_pill"
                 android:padding="1dp"
                 android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
+                android:textColor="@color/ink_light_primary"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:layout_row="0"
+                android:layout_column="1"
+                android:layout_gravity="fill"
+                android:maxLines="1"
+                android:ellipsize="end" />
             <TextView
-                android:id="@+id/qt_ringer"
-                style="@style/Widget.GlassText.Medium"
+                android:id="@+id/qt_ringer" style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_height="0dp"
                 android:layout_margin="1dp"
                 android:gravity="center"
                 android:background="@drawable/bg_glass_pill"
                 android:padding="1dp"
                 android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
+                android:textColor="@color/ink_light_primary"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:layout_row="0"
+                android:layout_column="2"
+                android:layout_gravity="fill"
+                android:maxLines="1"
+                android:ellipsize="end" />
             <TextView
-                android:id="@+id/qt_rotate"
-                style="@style/Widget.GlassText.Medium"
+                android:id="@+id/qt_rotate" style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_height="0dp"
                 android:layout_margin="1dp"
                 android:gravity="center"
                 android:background="@drawable/bg_glass_pill"
                 android:padding="1dp"
                 android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
+                android:textColor="@color/ink_light_primary"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:layout_row="1"
+                android:layout_column="0"
+                android:layout_gravity="fill"
+                android:maxLines="1"
+                android:ellipsize="end" />
             <TextView
-                android:id="@+id/qt_internet"
-                style="@style/Widget.GlassText.Medium"
+                android:id="@+id/qt_internet" style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_height="0dp"
                 android:layout_margin="1dp"
                 android:gravity="center"
                 android:background="@drawable/bg_glass_pill"
                 android:padding="1dp"
                 android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
+                android:textColor="@color/ink_light_primary"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:layout_row="1"
+                android:layout_column="1"
+                android:layout_gravity="fill"
+                android:maxLines="1"
+                android:ellipsize="end" />
             <TextView
-                android:id="@+id/qt_bt"
-                style="@style/Widget.GlassText.Medium"
+                android:id="@+id/qt_bt" style="@style/Widget.GlassText.Medium"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_height="0dp"
                 android:layout_margin="1dp"
                 android:gravity="center"
                 android:background="@drawable/bg_glass_pill"
                 android:padding="1dp"
                 android:textSize="11sp"
-                android:textColor="@color/ink_light_primary" />
-        </LinearLayout>
+                android:textColor="@color/ink_light_primary"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:layout_row="1"
+                android:layout_column="2"
+                android:layout_gravity="fill"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </GridLayout>
     </LinearLayout>
 </FrameLayout>

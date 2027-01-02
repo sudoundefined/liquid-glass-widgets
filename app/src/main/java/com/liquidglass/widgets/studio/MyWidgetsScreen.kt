@@ -1,5 +1,7 @@
 package com.liquidglass.widgets.studio
 
+import androidx.compose.ui.res.stringResource
+import com.liquidglass.widgets.R
 import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -292,7 +294,8 @@ fun MyWidgetsScreen(
         val hasLoc = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val hasAct = ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         val hasBt = ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-        val units = prefs.getUnitsConfig()
+        val snapshot = prefs.widgetPreferencesSnapshot()
+        val units = snapshot.getUnitsConfig()
 
         val found = mutableListOf<ManagedWidgetItem>()
         WidgetRegistry.catalog.forEach { entry ->
@@ -300,9 +303,9 @@ fun MyWidgetsScreen(
                 mgr.getAppWidgetIds(ComponentName(context, entry.providerClass))
             }.getOrDefault(IntArray(0))
             if (ids.isEmpty()) return@forEach
-            val typeDefault = prefs.getTypeDefault(entry.id)
+            val typeDefault = snapshot.getTypeDefault(entry.id)
             ids.forEach { id ->
-                val override = prefs.getWidgetOverride(id)
+                val override = snapshot.getWidgetOverride(id)
                 val resolved = ConfigHierarchyResolver.resolve(override, typeDefault, glassConfig)
                 val instWx = if (entry.category == WidgetCategory.WEATHER) {
                     if (!override.instanceCityName.isNullOrBlank()) {
@@ -339,6 +342,14 @@ fun MyWidgetsScreen(
         }
         instances = found
     }
+
+    val styleTargets = remember(instances) {
+        instances.map { item ->
+            val label = item.override.customLabel?.takeIf { it.isNotBlank() } ?: item.entry.title
+            StyleTarget(item.appWidgetId, item.entry.id, "$label · #${item.appWidgetId}")
+        }
+    }
+    val transfer = rememberStyleTransfer(prefs, styleTargets, onToast) { reloadTick++ }
 
     val filtered = remember(instances, search, selectedCategory) {
         val q = search.trim().lowercase()
@@ -417,6 +428,17 @@ fun MyWidgetsScreen(
                         text = "+ Add",
                         minHeight = PrismaticSize.touchMinimum,
                         onClick = onOpenLibrary
+                    )
+                }
+            }
+
+            if (pendingStyle == null && instances.isNotEmpty()) {
+                item(key = "transfer_styles") {
+                    StudioGhostButton(
+                        text = stringResource(R.string.pack_transfer),
+                        onClick = transfer,
+                        enabled = !profileBusy,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

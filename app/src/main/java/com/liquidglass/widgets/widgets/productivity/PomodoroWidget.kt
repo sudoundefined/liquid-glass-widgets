@@ -62,7 +62,7 @@ class PomodoroWidget : BaseGlassWidgetProvider() {
         rv.setTextViewText(R.id.pomo_toggle, context.getString(if (state.running && remMs > 0L) R.string.widget_ui_pause else R.string.widget_ui_start))
         rv.setTextColor(R.id.pomo_toggle, GalleryGlass.ink)
         rv.setTextColor(R.id.pomo_reset, palette.secondaryText)
-        rv.setTextViewText(R.id.pomo_mode, if (state.isBreak) "Focus" else "Break")
+        rv.setTextViewText(R.id.pomo_mode, context.getString(if (state.isBreak) R.string.widget_ui_focus else R.string.widget_ui_break))
         rv.setTextColor(R.id.pomo_mode, palette.accentColor)
 
         rv.setOnClickPendingIntent(R.id.pomo_toggle, actionPendingIntent(context, WidgetActionReceiver.ACTION_POMO_TOGGLE, appWidgetId, requestCodeOffset = 1))

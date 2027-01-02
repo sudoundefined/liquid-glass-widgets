@@ -3,6 +3,7 @@ package com.liquidglass.widgets.widgets.weather
 import android.content.Context
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.widgets.WidgetDensity
 import com.liquidglass.widgets.core.data.GlassPreferencesRepository
 import com.liquidglass.widgets.core.data.WeatherRepository
 import com.liquidglass.widgets.core.glass.AppleStyleIconSet
@@ -32,7 +33,12 @@ class HourlyForecastWidget : BaseGlassWidgetProvider() {
         val units = prefs.getUnitsConfig()
         val snap = WeatherRepository(context, prefs).getWeatherForWidget(appWidgetId, forceRefresh = false)
         val city = snap.cityName.ifBlank { units.cityName }
-        rv.setTextViewText(R.id.hr_header, if (snap.hasData) "$city · ${snap.status().shortBadge} · 6 Hours" else "$city · Tap to sync")
+        val scale = context.resources.configuration.fontScale
+        val visible = WidgetDensity.hourly(rv, widthDp, scale)
+        val span = context.resources.getQuantityString(R.plurals.widget_ui_hours, visible, visible)
+        rv.setTextViewText(R.id.hr_header, if (snap.hasData) {
+            context.getString(R.string.widget_ui_weather_span, city, snap.status().shortBadge, span)
+        } else context.getString(R.string.widget_ui_sync_city, city))
         rv.setTextColor(R.id.hr_header, if (GalleryGlass.matches(config)) GalleryGlass.blue else palette.secondaryText)
 
         val timeIds = listOf(R.id.hr_t1, R.id.hr_t2, R.id.hr_t3, R.id.hr_t4, R.id.hr_t5, R.id.hr_t6)
@@ -41,9 +47,9 @@ class HourlyForecastWidget : BaseGlassWidgetProvider() {
         val popIds = listOf(R.id.hr_p1, R.id.hr_p2, R.id.hr_p3, R.id.hr_p4, R.id.hr_p5, R.id.hr_p6)
         val fmt = DateTimeFormatter.ofPattern(if (units.use24HourClock) "HH" else "ha")
 
-        for (i in 0 until 6) {
+        for (i in 0 until visible) {
             val pt = snap.hourly.getOrNull(i)
-            val label = if (i == 0 && pt != null) "Now" else pt?.timeIso?.let {
+            val label = if (i == 0 && pt != null) context.getString(R.string.widget_ui_now) else pt?.timeIso?.let {
                 runCatching { LocalDateTime.parse(it).format(fmt).lowercase() }.getOrDefault("+${i}h")
             } ?: "+${i}h"
             val wmo = pt?.weatherCode
@@ -54,10 +60,10 @@ class HourlyForecastWidget : BaseGlassWidgetProvider() {
             rv.setTextColor(timeIds[i], palette.tertiaryText)
             rv.setViewVisibility(iconIds[i], if (wmo == null) android.view.View.INVISIBLE else android.view.View.VISIBLE)
             if (wmo != null) rv.setImageViewBitmap(iconIds[i], AppleStyleIconSet.renderWeatherGlyph(AppleStyleIconSet.wmoCodeToGlyph(wmo, isDay), 64))
-            rv.setTextViewText(tempIds[i], if (pt != null) UnitConverter.formatTemp(pt.tempC, units.useFahrenheit) else "—")
+            rv.setTextViewText(tempIds[i], if (pt != null) UnitConverter.formatTemp(pt.tempC, units.useFahrenheit) else context.getString(R.string.widget_ui_unavailable_mark))
             rv.setTextColor(tempIds[i], palette.primaryText)
-            rv.setViewVisibility(popIds[i], if (heightDp >= 124f && pop != null) android.view.View.VISIBLE else android.view.View.GONE)
-            rv.setTextViewText(popIds[i], if (pop != null) "$pop%" else "—")
+            rv.setViewVisibility(popIds[i], if (WidgetDensity.showRain(heightDp, scale) && pop != null) android.view.View.VISIBLE else android.view.View.GONE)
+            rv.setTextViewText(popIds[i], if (pop != null) "$pop%" else context.getString(R.string.widget_ui_unavailable_mark))
             rv.setTextColor(popIds[i], palette.accentColor)
         }
 

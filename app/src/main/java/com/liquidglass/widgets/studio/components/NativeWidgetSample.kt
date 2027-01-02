@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import com.liquidglass.widgets.R
+import com.liquidglass.widgets.widgets.WidgetDensity
 import com.liquidglass.widgets.core.data.SmartStackConfig
 import com.liquidglass.widgets.core.data.WidgetConfigOverride
 import com.liquidglass.widgets.core.glass.AppleStyleIconSet
@@ -133,7 +134,7 @@ internal class NativeWidgetSample(
         when (id) {
             "analog_clock" -> ClockFaces.analog(rv, R.id.analog_clock, palette, 320)
             "digital_pill" -> ClockFaces.digital(context, rv, palette, width, height, use24, alarm)
-            "world_clock" -> WorldClockWidget.bindCities(context, rv, palette, instance.worldZones.take(4), use24, width)
+            "world_clock" -> WorldClockWidget.bindCities(context, rv, palette, instance.worldZones.take(4), use24, width, height)
             "flip_date" -> if (instance.flipModeOverride == "DATE") {
                 ClockFaces.date(context, rv, palette)
             } else ClockFaces.flip(rv, palette, use24)
@@ -211,26 +212,30 @@ internal class NativeWidgetSample(
                 if (!strip) rv.setViewVisibility(R.id.wx_badge, View.GONE)
             }
             "hourly_forecast" -> {
-                text(R.id.hr_header, "HOURLY FORECAST", blue)
+                val scale = context.resources.configuration.fontScale
+                val visible = WidgetDensity.hourly(rv, width, scale)
+                text(R.id.hr_header, context.resources.getQuantityString(R.plurals.widget_ui_hours, visible, visible), blue)
                 val times = intArrayOf(R.id.hr_t1, R.id.hr_t2, R.id.hr_t3, R.id.hr_t4, R.id.hr_t5, R.id.hr_t6)
                 val icons = intArrayOf(R.id.hr_i1, R.id.hr_i2, R.id.hr_i3, R.id.hr_i4, R.id.hr_i5, R.id.hr_i6)
                 val temps = intArrayOf(R.id.hr_v1, R.id.hr_v2, R.id.hr_v3, R.id.hr_v4, R.id.hr_v5, R.id.hr_v6)
                 val rain = intArrayOf(R.id.hr_p1, R.id.hr_p2, R.id.hr_p3, R.id.hr_p4, R.id.hr_p5, R.id.hr_p6)
-                for (i in times.indices) {
-                    text(times[i], if (i == 0) "Now" else "${10 + i}:00", sub)
+                for (i in 0 until visible) {
+                    rv.setViewVisibility(rain[i], if (WidgetDensity.showRain(height, scale)) View.VISIBLE else View.GONE)
+                    text(times[i], if (i == 0) context.getString(R.string.widget_ui_now) else "${10 + i}", sub)
                     sky(icons[i], if (i < 3) WeatherGlyph.CLEAR_DAY else WeatherGlyph.CLOUDY)
                     text(temps[i], "${23 + minOf(i, 3)}°")
                     text(rain[i], "${i * 5}%", accent)
                 }
             }
             "five_day" -> {
-                text(R.id.fd_header, "5-DAY FORECAST", blue)
+                val visible = WidgetDensity.daily(rv, height, context.resources.configuration.fontScale)
+                text(R.id.fd_header, context.resources.getQuantityString(R.plurals.widget_ui_days, visible, visible), blue)
                 val days = intArrayOf(R.id.fd_d1, R.id.fd_d2, R.id.fd_d3, R.id.fd_d4, R.id.fd_d5)
                 val icons = intArrayOf(R.id.fd_i1, R.id.fd_i2, R.id.fd_i3, R.id.fd_i4, R.id.fd_i5)
                 val lows = intArrayOf(R.id.fd_min1, R.id.fd_min2, R.id.fd_min3, R.id.fd_min4, R.id.fd_min5)
                 val highs = intArrayOf(R.id.fd_max1, R.id.fd_max2, R.id.fd_max3, R.id.fd_max4, R.id.fd_max5)
                 val bars = intArrayOf(R.id.fd_bar1, R.id.fd_bar2, R.id.fd_bar3, R.id.fd_bar4, R.id.fd_bar5)
-                for (i in days.indices) {
+                for (i in 0 until visible) {
                     val low = 18 + i % 3
                     val high = 26 + i
                     text(days[i], listOf("Tue", "Wed", "Thu", "Fri", "Sat")[i])
@@ -391,6 +396,7 @@ internal class NativeWidgetSample(
                 text(R.id.br_title, "Inhale", sub)
             }
             "calculator" -> {
+                WidgetDensity.calculator(rv, height, context.resources.configuration.fontScale)
                 rv.setTextColor(R.id.calc_header, accent)
                 text(R.id.calc_display, "128")
                 text(R.id.calc_expr, "64 × 2", sub)

@@ -10,7 +10,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -516,7 +514,7 @@ fun SettingsScreen(
                     onToggle = { toggleGroup("Bedside Mode") }
                 ) {
                     Text(
-                        text = "Full-screen landscape bedside clock with OLED pixel shift and battery/cached weather display. Screen stays awake only while Bedside Mode is open.",
+                        text = "Adaptive full-screen bedside clock with OLED pixel shift and battery/cached weather display. Screen stays awake only while Bedside Mode is open.",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.sub
                     )
@@ -588,6 +586,7 @@ fun SettingsScreen(
                     expanded = "About & Privacy" == openGroup,
                     onToggle = { toggleGroup("About & Privacy") }
                 ) {
+                    Text(stringResource(R.string.app_play_title), style = MaterialTheme.typography.titleMedium, color = c.ink)
                     Text(stringResource(R.string.settings_privacy_summary),
                         style = MaterialTheme.typography.bodyMedium, color = c.ink)
                     val linkError = stringResource(R.string.settings_privacy_link_error)
